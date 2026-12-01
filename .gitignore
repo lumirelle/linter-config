@@ -166,3 +166,7 @@ mise.*.local.lock
 
 # https://mise.jdx.dev/configuration.html#tool-versions
 #.tool-versions
+
+# Keep skills locally, sync skills with skills-lock.json
+.agents/skills
+.claude/skills

@@ -1,191 +1,229 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "ask-matt": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/starting/ask-matt/SKILL.md",
-      "computedHash": "1d4a4372a7e2a83fe5d73210644180e5e4feff0ba01b7a108d10646c37e8b75f"
+      "computedHash": "7df8e4da10302117e7d27049d7d4bb07f77ebf595e0862803a0f7c94754b805e"
     },
     "code-review": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/building/code-review/SKILL.md",
-      "computedHash": "64a30a0fa8fa9ca29d7ae6a8e621903b1384afa90adc0b8277a82a14380059a1"
+      "computedHash": "1de0582a66555b6a7ef767b60f01d311c34a0138876f4a37ab42a88b897fec52"
     },
     "codebase-design": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
-      "skillPath": "skills/reference/codebase-design/SKILL.md",
-      "computedHash": "ca13698a4dd5938e2e769d626a94468125e4afbf84eabffed8f32c561522f298"
+      "skillPath": "skills/maintaining/codebase-design/SKILL.md",
+      "computedHash": "fb426f0ca3a6fa658429ea3a4e482961107e29c02f796f7565ab136941b11f04"
     },
     "diagnosing-bugs": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/maintaining/diagnosing-bugs/SKILL.md",
-      "computedHash": "65aa85d9491055eeeb87c58acb49ddf27f61af59ee6b59f20f928a6ec04f5df7"
+      "computedHash": "f7bae16b4f53f3c4a6a9804a0fc5a8fb8adcc4e3396083b9f59d698c3e3b3d46"
     },
     "domain-modeling": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
-      "skillPath": "skills/reference/domain-modeling/SKILL.md",
-      "computedHash": "4549d334f1a17759b37c6c10071685cfc496658663b5d7fdab697c353c4fbc95"
+      "skillPath": "skills/shaping/domain-modeling/SKILL.md",
+      "computedHash": "5eca17d114338252f6b1ba08b8046fd69b366b6e5a5a092b176eca04bdcf3034"
+    },
+    "grill-me": {
+      "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
+      "sourceType": "github",
+      "skillPath": "skills/shaping/grill-me/SKILL.md",
+      "computedHash": "d2b2c4ac70a662c51086336143ead48a6a9d9835a979ba083ba1e4660ae1fe49"
     },
     "grill-with-docs": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/shaping/grill-with-docs/SKILL.md",
-      "computedHash": "4d63ca9227507a01a199d5372148f6fc424fca86ea53df8788f25faef569377e"
+      "computedHash": "8b8000f8fc2cde51a9f6856760c42e3e5c3da6c1eb782d419baf1d0abc146c63"
     },
     "grilling": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
-      "skillPath": "skills/reference/grilling/SKILL.md",
-      "computedHash": "2849d687e25edca6189221c8557de44916daff93f4e7e127b0a9d8062f7eede9"
+      "skillPath": "skills/shaping/grilling/SKILL.md",
+      "computedHash": "d70dab6ad85977b4d357bc7e38ce5b942309db26e17a79931d3acc174827781c"
     },
     "handoff": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
-      "skillPath": "skills/maintaining/handoff/SKILL.md",
-      "computedHash": "d4b478fd4a5a33550147082181c1cd9fc9beb2520187c31093f2b6e3b6dddb03"
+      "skillPath": "skills/shaping/handoff/SKILL.md",
+      "computedHash": "c26547eaf0c7b6b3d5b554a771ed0afba069612c73ad35de1417a632aa0dc719"
     },
     "implement": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/building/implement/SKILL.md",
-      "computedHash": "79bcd6d43aeceeafd7d35413b96da594cdd44f8540a30f8b04aa7e38d36cd075"
+      "computedHash": "b23931f449909afeef6f7782f61445c8f2c49593da63198e1fed62edc838f79c"
     },
     "implement-spec": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/building/implement-spec/SKILL.md",
-      "computedHash": "f619ce0e21152bd7c963493ca0ad9b32d2054cdffeee2b18b4f4d34e0efd6d90"
+      "computedHash": "e0af6a645b784725e1eff6218e1362eceeb22ea902d4ad2aab50954e0d3356bf"
     },
     "improve-codebase-architecture": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/maintaining/improve-codebase-architecture/SKILL.md",
-      "computedHash": "1fd1dac71a4d0123e9e7c1136658bd10eee48c03da0e998912a3e0a98a59e932"
+      "computedHash": "333c176490533eea58ae883529362530eedc60e1b62a121cdd5a7c47d14623ef"
     },
     "justbump": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/maintaining/justbump/SKILL.md",
-      "computedHash": "4826d06300cdd8de818b976964472659afe3621b77292ab35411a4db809ad99e"
-    },
-    "mcp-builder": {
-      "source": "lumirelle/skills",
-      "sourceType": "github",
-      "skillPath": "skills/building/mcp-builder/SKILL.md",
-      "computedHash": "93a9b18be678508195c212c59bd373c1e301bc6371ac651e53924ed95f716856"
+      "computedHash": "1bf3f45233185969e5d372ae48ae5afae504fdf4c70775d73cfddf9e59789429"
     },
     "migrate-to-shoehorn": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
-      "skillPath": "skills/maintaining/migrate-to-shoehorn/SKILL.md",
-      "computedHash": "35ee7c5b4bf75a9f6e7e5e883f6bd6dba9a6541b0980f086cc1b48bac026b918"
+      "skillPath": "skills/building/migrate-to-shoehorn/SKILL.md",
+      "computedHash": "c4843140f4b9061959956a47fcb4a092b092736518fc491eae493346f6f43eaa"
     },
     "mise": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/toolchain/mise/SKILL.md",
-      "computedHash": "6b83c0d419f51c9bc0c376858084f4b5172f0771b4731b572a540a220764faaa"
+      "computedHash": "b16282e31e0b508bd3755efb59672a7fdabf3083958346ddd34dc77c7e95232f"
     },
     "pr": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
-      "skillPath": "skills/restraining/pr/SKILL.md",
-      "computedHash": "e6d04454839dbc7c012ae03efc48155f1ea3516ec26f6a332441ec6734ae25b9"
+      "skillPath": "skills/building/pr/SKILL.md",
+      "computedHash": "c2a881b4f11ec1cfc3ea110221bb502744744cba3663d314ab46f8b1d6746a5b"
     },
     "prototype": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/shaping/prototype/SKILL.md",
-      "computedHash": "b397610938be45ff23ba7fda000d89d6ab6f8257b58fb5d2c330b08b9aff6807"
+      "computedHash": "13fdcebc05bfd85e02e7f980b63304f5c63ff1627c4d9fb0f184ab92f03dc8e2"
     },
     "research": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/shaping/research/SKILL.md",
-      "computedHash": "b9f3f207de752ae52813f46c8711956681d2d007a83d83f5c463a9bb9a13c63a"
+      "computedHash": "49084b130921914eaa709fc5f2a3cdf369391edb60c9ccb6a2d5a93c78f6b138"
     },
     "retro": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/maintaining/retro/SKILL.md",
-      "computedHash": "74bb6d0addaab1ffb6f0fa689331d2094a5e721a5feaa018673c5e1df7c96a4b"
+      "computedHash": "e8175bfdd51172859b5cfcc0781728dc66657ac3de6de9379ce93ef20bb8b258"
     },
     "setup-matt-pocock-skills": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/starting/setup-matt-pocock-skills/SKILL.md",
-      "computedHash": "57e487867176e9c041df14d8d241851b90de88c1d2272afe342feb56c3146aff"
-    },
-    "skill-creator": {
-      "source": "lumirelle/skills",
-      "sourceType": "github",
-      "skillPath": "skills/building/skill-creator/SKILL.md",
-      "computedHash": "e8a79827df2d9dd4b6e2c75e888e6c8763e08f36bb288284aaf5fe0a58463ddf"
+      "computedHash": "cd4bad301572f9959fe4183c4f984309ed8736e8a5103928981c1197d34fa8be"
     },
     "tdd": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
-      "skillPath": "skills/reference/tdd/SKILL.md",
-      "computedHash": "01847a45954c9b823ba54892c1283096af64ee23083d79e0ad79ea7d086598aa"
+      "skillPath": "skills/shaping/tdd/SKILL.md",
+      "computedHash": "b523506e138626c252f2842e11f4eed106c3d3c9fcdc74b4d7cf4d501c248aa5"
+    },
+    "teach": {
+      "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
+      "sourceType": "github",
+      "skillPath": "skills/shaping/teach/SKILL.md",
+      "computedHash": "5ea35b796e4b490c2dfeec3867946940c06577e3b463bea92a6e1188cb648e21"
     },
     "to-questionnaire": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/shaping/to-questionnaire/SKILL.md",
-      "computedHash": "791513b21806ff6608b8b98d844aff48058ef9f9f186fadcd97a3c0deee81881"
+      "computedHash": "0ee8cbc912ef52e554540ef9920e80752d480c745ebcb2a6ad27c861a84c9d9a"
     },
     "to-spec": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/building/to-spec/SKILL.md",
-      "computedHash": "a7e88d677c0f39f6473bf39952b1441f0d8e3ea526fec99bd82839ebee01c885"
+      "computedHash": "4f1784274e92d313830ea4d304f75435189c90d4eb4cc6accfed660f6ae91e5d"
     },
     "to-tickets": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/building/to-tickets/SKILL.md",
-      "computedHash": "062ffff4edc83b2a99676ae6ce9e98381a7dc01d38e201d4def012204e69619c"
+      "computedHash": "b8ab0d42860178d770749d8b1c5a0cfd64263b996f0d9ab1479f18e07a55777b"
     },
     "triage": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/maintaining/triage/SKILL.md",
-      "computedHash": "55b754223a8509e82f7af4fe5e9d6300c0609a33d2c96f3c87d5b664b623edcf"
+      "computedHash": "426b6771370ca44a0cc5004246ff74d3d279fa8b59b943b20f31117bb7466004"
+    },
+    "unslop": {
+      "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
+      "sourceType": "github",
+      "skillPath": "skills/shaping/unslop/SKILL.md",
+      "computedHash": "a75bcf626804a2987bea68559aded21fdf8a4c8e9562b70a3e7bae055b06cdef"
     },
     "wait-what": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/shaping/wait-what/SKILL.md",
-      "computedHash": "93179d927d395ef84002c669783825af654303940c60e9c3efc12209b2c03b10"
+      "computedHash": "843a3eb823795b10c9f90f80504888acc4c5d8e2271b5e231fff5a0cd84f53f3"
     },
     "wayfinder": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/shaping/wayfinder/SKILL.md",
-      "computedHash": "c7a5ca749b136cd0446e675f9d491ec8a583aa0a881aa47115b7b899b58046ed"
+      "computedHash": "19bca30b02a711de65752e34d2cd058cb3745afd1d0d9ec471209569f956194e"
     },
     "web-design-guidelines": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/shaping/web-design-guidelines/SKILL.md",
-      "computedHash": "aa1029be674ad4d66c21d17cd29fec9b64536cad92ff61f81e341a92794186e9"
+      "computedHash": "1f7b56d38856513feb0c1613b9d422830e777cea24a80065a4f39d69990eeafe"
     },
     "wizard": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
       "skillPath": "skills/building/wizard/SKILL.md",
-      "computedHash": "52168908fb93c2008f319332a617aed49194e73e4e9468aaf42bc973a5e02f0e"
+      "computedHash": "50c2a2434e55d014bd2cfd60169d794c8843fab0a08098330598b3526c41f6f1"
     },
     "writing-for-agents": {
       "source": "lumirelle/skills",
+      "commit": "d39c5a544b6f78732dc647da7f4da25085ebc661",
       "sourceType": "github",
-      "skillPath": "skills/building/writing-for-agents/SKILL.md",
-      "computedHash": "aa80448b79f1c688a11ce1d965a483977c8fd5a53198d3af2678f82375d47664"
+      "skillPath": "skills/starting/writing-for-agents/SKILL.md",
+      "computedHash": "e11401019e9a743ef2af78cd1383723a733340bce2e3ddd2c8c786e93d04b80a"
     }
   }
 }

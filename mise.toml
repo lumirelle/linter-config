@@ -12,7 +12,12 @@ stylua = 'latest'
 pkl = 'latest'
 
 [hooks.postinstall]
+# Skills are a local-development aid; skip them on CI.
 run = '''
+if [ -n "${CI:-}" ]; then
+  echo CI detected, skipping the skills install.
+  exit 0
+fi
 if command -v npx >/dev/null 2>&1; then
   npx skills@latest install --yes
 else
@@ -21,12 +26,16 @@ else
 fi
 '''
 run_windows = '''
-where npx >nul 2>nul & ^
-if errorlevel 1 ( ^
-  echo npx was not found in your PATH, so the skills install was skipped. Install Node.js globally, or run: mise use node@latest -g. Then run mise install again. & ^
-  exit /b 1 ^
+if defined CI ( ^
+  echo CI detected, skipping the skills install. ^
 ) else ( ^
-  npx skills@latest install --yes ^
+  where npx >nul 2>nul & ^
+  if errorlevel 1 ( ^
+    echo npx was not found in your PATH, so the skills install was skipped. Install Node.js globally, or run: mise use node@latest -g. Then run mise install again. & ^
+    exit /b 1 ^
+  ) else ( ^
+    npx skills@latest install --yes ^
+  ) ^
 )
 '''
 

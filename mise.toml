@@ -48,6 +48,7 @@ auto = true
 
 [monorepo]
 config_roots = ["docs/", "packages/*"]
+lockfile = true
 
 [env]
 _.path = ['{{config_root}}/node_modules/.bin']

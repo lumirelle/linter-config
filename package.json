@@ -2,11 +2,11 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "nub@0.9.6",
+  "packageManager": "nub@0.11.3",
   "devEngines": {
     "packageManager": {
       "name": "nub",
-      "version": "^0.9.6",
+      "version": "^0.11.3",
       "onFail": "ignore"
     }
   },

@@ -1,8 +1,8 @@
-amends "package://github.com/jdx/hk/releases/download/v2.6.0/hk@2.6.0#/Config.pkl"
+amends "hk:/Config.pkl"
 
-import "package://github.com/jdx/hk/releases/download/v2.6.0/hk@2.6.0#/Builtins.pkl"
+import "hk:/Builtins.pkl"
 
-local linters = new Mapping<String, Step> {
+steps {
   // Code
   ["oxlint"] = (Builtins.ox_lint) {
     check = new CommandSpec {
@@ -99,7 +99,13 @@ local linters = new Mapping<String, Step> {
       effect = "read"
     }
   }
-  ["pkl-format"] = Builtins.pkl_format
+  ["pkl-format"] = (Builtins.pkl_format) {
+    shell = null
+    fix = new CommandSpec {
+      command = new Command { argv = List("pkl", "format", "--write", "{{ files }}") }
+      effect = "write"
+    }
+  }
   // Publish configurations
   ["attw"] {
     glob = List("packages/**/*")
@@ -120,20 +126,5 @@ local linters = new Mapping<String, Step> {
       }
       effect = "write"
     }
-  }
-}
-
-hooks {
-  ["pre-commit"] {
-    fix = true
-    stash = "git"
-    steps = linters
-  }
-  ["fix"] {
-    fix = true
-    steps = linters
-  }
-  ["check"] {
-    steps = linters
   }
 }

@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   release:
-    uses: lumirelle/workflows/.github/workflows/release.yml@v11
+    uses: lumirelle/workflows/.github/workflows/release.yml@v12
     permissions:
       contents: write
       id-token: write

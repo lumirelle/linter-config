@@ -25,9 +25,6 @@ lockfile = true
 [env]
 _.path = ['{{config_root}}/node_modules/.bin']
 
-# See https://github.com/webpro-nl/knip/issues/1813 & https://github.com/oxc-project/oxc/issues/11834
-KNIP_DISABLE_RAW_TRANSFER = 1
-
 [tasks.dev]
 description = "Run the development build with hot reloading."
 run = { task = "//packages/...:dev" }

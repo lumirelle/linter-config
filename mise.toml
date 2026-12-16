@@ -11,11 +11,14 @@ hk = 'latest'
 stylua = 'latest'
 pkl = 'latest'
 
+[hooks.postinstall]
+run = 'nub pm pin'
+
 [deps.nub]
 description = 'Automatically install Node.js dependencies via nub.'
 sources = ['mise.toml', 'mise.lock', 'package.json', 'nub.lock']
 outputs = ['node_modules/']
-run = 'nub pm pin && nub install'
+run = 'nub install'
 auto = true
 
 [monorepo]

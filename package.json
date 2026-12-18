@@ -22,7 +22,7 @@
       },
       "types": {
         "@lumirelle/tsconfig": "^0.2.0",
-        "@types/node": "^26.6.5",
+        "@types/node": "^22.20.8",
         "typescript": "npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2"
       },
       "build": {

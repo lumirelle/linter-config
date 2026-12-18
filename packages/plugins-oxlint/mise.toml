@@ -2,10 +2,10 @@
 _.path = ['{{config_root}}/node_modules/.bin']
 
 [tasks.dev]
-run = "tsdown --watch"
+run = "tsdown --tsconfig tsconfig.lib.json --watch"
 
 [tasks.build]
-run = "tsdown"
+run = "tsdown --tsconfig tsconfig.lib.json"
 
 [tasks.start]
 run = "nub ./src/index.ts"

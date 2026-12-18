@@ -23,15 +23,6 @@ return {
           filetypes = eslint_support_filetypes,
         },
       },
-      formatting = {
-        format_on_save = false,
-        filter = function(_)
-          if vim.tbl_contains(eslint_support_filetypes, vim.bo.filetype) then
-            return false
-          end
-          return true
-        end,
-      },
       autocmds = {
         eslint_fix_all = {
           cond = function(client, _)

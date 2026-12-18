@@ -21,7 +21,7 @@
         "taze": "^21.3.0"
       },
       "types": {
-        "@lumirelle/tsconfig": "^0.1.6",
+        "@lumirelle/tsconfig": "^0.2.0",
         "@types/node": "^26.6.5",
         "typescript": "npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2"
       },

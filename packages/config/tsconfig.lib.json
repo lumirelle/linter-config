@@ -5,6 +5,6 @@
     "types": ["node"],
     "declaration": true
   },
-  "include": ["src/**/*", "scripts/**/*", "test/**/*", "*.config.ts"],
+  "include": ["src/**/*", "test/**/*"],
   "exclude": ["test/fixtures/**/*"]
 }

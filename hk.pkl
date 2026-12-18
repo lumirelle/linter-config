@@ -1,6 +1,6 @@
-amends "hk:/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Config.pkl"
 
-import "hk:/Builtins.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Builtins.pkl"
 
 steps {
   // Code
@@ -75,12 +75,14 @@ steps {
     }
     depends = List("oxlint")
   }
-  ["oxfmt"] = (Builtins.oxfmt) {
-    // Formatting runs last: ESLint's fixes are the ones that can leave a file unformatted, and no
-    // rule of this repository's config reports what Oxfmt would only reformat.
-    depends = List("eslint")
-  }
+  ["oxfmt"] = Builtins.oxfmt
   ["tsc"] = (Builtins.tsc) {
+    check = new CommandSpec {
+      command = new Command {
+        argv = List("tsc", "--build", "--noEmit", "{{workspace_indicator}}")
+      }
+      effect = "write"
+    }
     exclude = List("playground/**")
   }
   // Unused
@@ -91,14 +93,9 @@ steps {
   }
 
   // Configurations
+  ["mise"] = Builtins.mise
   ["stylua"] = Builtins.stylua
-  ["hk"] {
-    glob = List("hk.pkl")
-    check = new CommandSpec {
-      command = new Command { argv = List("hk", "validate") }
-      effect = "read"
-    }
-  }
+  ["hk"] = Builtins.hk_validate
   ["pkl-format"] = (Builtins.pkl_format) {
     shell = null
     fix = new CommandSpec {

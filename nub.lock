@@ -265,8 +265,8 @@ catalogs:
       version: 5.0.4
   types:
     '@lumirelle/tsconfig':
-      specifier: ^0.1.6
-      version: 0.1.6
+      specifier: ^0.2.0
+      version: 0.2.0
     '@types/node':
       specifier: ^26.6.5
       version: 26.6.5
@@ -297,7 +297,7 @@ importers:
         version: link:packages/config
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@types/node':
         specifier: catalog:types
         version: 26.6.5
@@ -366,7 +366,7 @@ importers:
         version: 1.2.4
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@shikijs/vitepress-twoslash':
         specifier: catalog:docs
         version: 4.5.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -454,7 +454,7 @@ importers:
         version: link:../plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@next/eslint-plugin-next':
         specifier: catalog:peer
         version: 16.4.2(eslint@10.12.0)
@@ -617,7 +617,7 @@ importers:
     devDependencies:
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       eslint:
         specifier: catalog:check
         version: 10.12.0
@@ -651,7 +651,7 @@ importers:
     devDependencies:
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       oxlint:
         specifier: catalog:check
         version: 1.88.0(oxlint-tsgolint@7.0.2004)
@@ -678,7 +678,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@next/eslint-plugin-next':
         specifier: catalog:peer
         version: 16.4.2(eslint@10.12.0)
@@ -711,7 +711,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -741,7 +741,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -774,7 +774,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       eslint:
         specifier: catalog:check
         version: 10.12.0
@@ -801,7 +801,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       eslint:
         specifier: catalog:check
         version: 10.12.0
@@ -828,7 +828,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -858,7 +858,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       eslint:
         specifier: catalog:check
         version: 10.12.0
@@ -885,7 +885,7 @@ importers:
         version: link:../../../packages/plugins-eslint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@next/eslint-plugin-next':
         specifier: catalog:peer
         version: 16.4.2(eslint@10.12.0)
@@ -912,7 +912,7 @@ importers:
         version: link:../../../packages/plugins-eslint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -936,7 +936,7 @@ importers:
         version: link:../../../packages/plugins-eslint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -963,7 +963,7 @@ importers:
         version: link:../../../packages/plugins-eslint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       eslint:
         specifier: catalog:check
         version: 10.12.0
@@ -984,7 +984,7 @@ importers:
         version: link:../../../packages/plugins-eslint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       eslint:
         specifier: catalog:check
         version: 10.12.0
@@ -1005,7 +1005,7 @@ importers:
         version: link:../../../packages/plugins-eslint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -1029,7 +1029,7 @@ importers:
         version: link:../../../packages/plugins-eslint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       eslint:
         specifier: catalog:check
         version: 10.12.0
@@ -1053,7 +1053,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@next/eslint-plugin-next':
         specifier: catalog:peer
         version: 16.4.2(eslint@10.12.0)
@@ -1080,7 +1080,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -1104,7 +1104,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -1131,7 +1131,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       oxlint:
         specifier: catalog:check
         version: 1.88.0(oxlint-tsgolint@7.0.2004)
@@ -1152,7 +1152,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       oxlint:
         specifier: catalog:check
         version: 1.88.0(oxlint-tsgolint@7.0.2004)
@@ -1173,7 +1173,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       '@unocss/eslint-plugin':
         specifier: catalog:peer
         version: 66.11.0(eslint@10.12.0)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
@@ -1197,7 +1197,7 @@ importers:
         version: link:../../../packages/plugins-oxlint
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       oxlint:
         specifier: catalog:check
         version: 1.88.0(oxlint-tsgolint@7.0.2004)
@@ -1761,8 +1761,8 @@ packages:
   '@loaderkit/resolve@1.0.6':
     resolution: {integrity: sha512-G8FdIoF5CypfwmD9rl8BXod5HDn8JqB0CCNBXDTaRZ+yRYhARrrSToX1zg1zy9jX3zLqigsELwhT4gNtkdQAUg==}
 
-  '@lumirelle/tsconfig@0.1.6':
-    resolution: {integrity: sha512-DoLCGBi7qB5plBEkhuFsOc1NbgwNlHPPSwTaP2pFeIHdWJCT+UulcWOuylRdS7npxlqXDsm98DC4CL9oWW4kJg==}
+  '@lumirelle/tsconfig@0.2.0':
+    resolution: {integrity: sha512-CBDdCYr3fnCD+UjFgTcGR9buWpDziZFYRhotW4ni6T6TrpS2ogdFEujyc4ozxNsx8/wDFVF+HgLpKKKE8LaM+w==}
     engines: {bun: '>1', node: '>22'}
     peerDependencies:
       typescript: '>=6.0.2'
@@ -7375,7 +7375,7 @@ snapshots:
     dependencies:
       '@braidai/lang': 1.1.2
 
-  '@lumirelle/tsconfig@0.1.6(typescript@6.0.3-bridge.18.tsgo.7.0.2)':
+  '@lumirelle/tsconfig@0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)':
     dependencies:
       typescript: 6.0.3-bridge.18.tsgo.7.0.2
 

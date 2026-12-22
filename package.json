@@ -12,6 +12,7 @@
   },
   "workspaces": {
     "packages": [
+      "benchmark",
       "docs",
       "packages/*",
       "playground/*",

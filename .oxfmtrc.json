@@ -9,7 +9,10 @@
   "experimentalOperatorPosition": "start",
   "sortPackageJson": false,
   "ignorePatterns": [
+    "/README.md",
     ".agents/**",
+    "benchmark/evidence.json",
+    "benchmark/fixtures/**",
     "test/__snapshots__/**",
     "test/fixtures/**",
     "packages/config/test/fixtures/**"

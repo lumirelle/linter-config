@@ -180,6 +180,18 @@ importers:
         specifier: catalog:test
         version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
 
+  benchmark:
+    devDependencies:
+      '@lumirelle/linter-config':
+        specifier: workspace:*
+        version: link:../packages/config
+      oxlint:
+        specifier: 1.98.0
+        version: 1.98.0(oxlint-tsgolint@7.0.2004)
+      tsrs:
+        specifier: 7.1.0
+        version: 7.1.0
+
   docs:
     devDependencies:
       '@iconify-json/svg-spinners':

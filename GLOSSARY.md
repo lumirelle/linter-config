@@ -70,8 +70,3 @@ A kind of example project registered as a directory `playground/<stack>/` with a
 Oxlint configuration. The supported Stack names are `astro`, `javascript`, `monorepo`, `next`,
 `node`, `react`, `svelte`, `typescript` and `vue`.
 _Avoid_: template, scaffold
-
-**Flavor**:
-The linter dimension of a surviving legacy example directory under `playground/<flavor>/<stack>/`.
-The current playground keeps the `oxlint` flavor until Stack examples replace the Flavor matrix.
-_Avoid_: variant, mode

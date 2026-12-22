@@ -70,6 +70,7 @@ or workspace hoisting as project identity.
 - **Accessibility** applies to JSX/TSX files by default when React or Vue is active. Configure
   `jsx.a11y` or disable it with `jsx: false`.
 - Explicit booleans override detection, and an option object enables its target.
+- **Type-aware backends** and `tsconfig` files never activate TypeScript or semantic linting.
 
 The `javascript`, `typescript`, `jsx`, `react`, `nextjs`, `vue`, `node`, `jest`, `vitest` and
 `typeAware`, `typeCheck`, `ignores` and `overrides` options are supported. `ignores` extends the
@@ -81,6 +82,10 @@ Override precedence runs from built-in selections and conditions through `overri
 module `<block>.overrides`, then `typescript.overridesTypeAware`, then appended native configurations
 and finally Composer edits. Disabled targets stay disabled.
 
+See the [configuration guide][docs-configuration] for activation, toggles, scopes, ignores, override
+precedence and composition, [components][docs-components] for Vue, Svelte and Astro limits, and
+[CLI and editors][docs-usage] for discovery, invocation and formatting handoff.
+
 ### Type-Aware Linting
 
 `typeAware` and `typeCheck` are root-only options; Oxlint reports an error if either is set in a
@@ -91,10 +96,13 @@ defaults, and `--type-check` never selects semantic rules.
 For nested configs, use this package in the root config and set `typeAware` on the factory. The
 factory records this setting on `globalThis` in Oxlint's JavaScript runtime. Nested configs use that
 record to select rules, not to enable semantic linting. This requires a compatible registry protocol
-and a shared JavaScript context, and the root config must evaluate first. Native roots, isolated
-contexts, protocol mismatches, wrappers and later Composer or editor changes have documented limits.
-See the [Oxlint nested configuration reference][oxlint-nested] and the
-[package native notes][native-notes] for the full contract.
+and a shared JavaScript context.
+
+The root config must evaluate first, and compatible package copies share the versioned registry
+protocol. Native roots, isolated contexts, protocol mismatches, wrappers and later Composer or
+editor changes have limits documented in the [type-aware guide][docs-type-aware] and the
+[package native notes][native-notes]. See the
+[Oxlint nested configuration reference][oxlint-nested] for root-only option validation.
 
 ## Composition and Overrides
 
@@ -119,19 +127,21 @@ export default oxlint({
   })
 ```
 
-The named blocks are `lumirelle/type-aware`, `lumirelle/javascript`,
+The primary named blocks are `lumirelle/type-aware`, `lumirelle/javascript`,
 `lumirelle/typescript`, `lumirelle/jsx-a11y`, `lumirelle/react`, `lumirelle/nextjs`,
-`lumirelle/vue`, `lumirelle/node`, `lumirelle/jest` and `lumirelle/vitest`.
+`lumirelle/vue`, `lumirelle/node`, `lumirelle/jest` and `lumirelle/vitest`. Conditional blocks such
+as `lumirelle/ignores`, `lumirelle/base`, `lumirelle/javascript/esm`, `lumirelle/typescript/esm`,
+`lumirelle/typescript/vue`, `lumirelle/node/commonjs`, `lumirelle/react/routes` and
+`lumirelle/tests` are also addressable by the Composer.
 
 ## Examples
 
-[`playground/`][playground] holds runnable Oxlint examples for Next.js, Nuxt, React, TypeScript,
-TypeScript monorepos, Vue and browser extensions. The shared Stack harness lints the nine native
-Stack directories as they are added.
+[`playground/`][playground] holds runnable Oxlint examples, including the incrementally added Stack
+examples and the surviving consumer projects. The shared Stack harness lints the nine native Stack
+directories as they are added.
 
 ```sh
 mise run play ts          # Print one stack's Oxlint configuration
-mise run play oxlint/ts   # Print one flavor-qualified example
 mise run play --all       # Print every surviving example
 mise run play:stacks      # Lint every registered Stack example
 ```
@@ -177,4 +187,8 @@ See the [playground index][playground] for the layout and the projects each exam
 
 [playground]: https://github.com/lumirelle/linter-config/blob/main/playground/README.md
 [native-notes]: https://github.com/lumirelle/linter-config/blob/main/packages/config/src/native/README.md
+[docs-configuration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md
+[docs-type-aware]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/type-aware.md
+[docs-components]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/components.md
+[docs-usage]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/usage.md
 [oxlint-nested]: https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect

@@ -1,6 +1,6 @@
 # Astro Stack Example
 
-An Astro page consumer of the public native Oxlint configuration. Oxlint natively extracts Astro frontmatter and eligible `<script>` regions and lints them with the project language baseline; there is no dedicated Astro preset or manifest target.
+An Astro page consumer of the public native Oxlint configuration. Oxlint natively extracts Astro frontmatter and eligible `<script>` regions and lints them with the project language baseline; there is no dedicated Astro block or manifest target.
 
 ## What It Demonstrates
 

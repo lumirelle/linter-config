@@ -137,8 +137,8 @@ condition metadata, plus scoped blocks for targets:
   TypeScript is disabled. Its ESM-only condition covers `.mjs` or `.js`/`.jsx`/`.mjs` depending on
   module kind.
 - **TypeScript** (`lumirelle/typescript`): `**/*.{ts,tsx,mts,cts,svelte,astro}`, plus `**/*.vue`
-  when Vue is inactive. When Vue is active, `lumirelle/typescript/vue` layers typed checks on the
-  Vue scope and retires JavaScript-only rules there.
+  when Vue is inactive. When Vue is active, `lumirelle/typescript/vue` applies the typed baseline and
+  retires JavaScript-only rules on every `**/*.vue` file, independent of `vue.files`.
 - **Accessibility** (`lumirelle/jsx-a11y`) and **React** (`lumirelle/react`): `**/*.{jsx,tsx}`.
 - **Next.js** (`lumirelle/nextjs`): `**/*.{js,jsx,ts,tsx}`.
 - **Vue** (`lumirelle/vue`): `**/*.vue`.
@@ -147,16 +147,18 @@ condition metadata, plus scoped blocks for targets:
 - **Jest** (`lumirelle/jest`) and **Vitest** (`lumirelle/vitest`): the conventional test globs by
   default.
 
-Only `jsx.a11y`, `react`, `nextjs`, `vue`, `jest` and `vitest` accept replacement `files`. A module's
-`files` **replaces the default scope for all of its contributions**, including plugin rules, Vue
-macro globals, overrides and conditional exceptions. `javascript`, `typescript` and `node` do not
-accept `files`.
+Only `jsx.a11y`, `react`, `nextjs`, `vue`, `jest` and `vitest` accept replacement `files`. A
+target's `files` **replaces the default scope for all of its contributions**, including plugin rules,
+Vue macro globals, overrides and conditional exceptions. `javascript`, `typescript` and `node` do
+not accept `files`.
 
 Important scope interactions:
 
 - **Independent language baselines.** JavaScript and TypeScript overrides do not propagate to each
-  other. `vue.files` narrows Vue contributions, but language baselines remain outside the Vue scope,
-  so `.vue` files outside a narrowed Vue scope still receive baseline linting.
+  other. `vue.files` narrows Vue plugin, setup and override contributions, but language baselines
+  remain outside the Vue scope: `.vue` files outside a narrowed scope keep the JavaScript baseline in
+  a JavaScript project, or the typed baseline with retired JavaScript-only rules in a TypeScript
+  project, without Vue plugin rules or macro globals.
 - **Module kind.** `.mjs` is always ESM and `.cjs` is always CommonJS. Ambiguous `.js`, `.jsx`,
   `.ts` and `.tsx` files are CommonJS only when the owning manifest declares `"type": "commonjs"`;
   otherwise they use the ESM selection.
@@ -199,7 +201,7 @@ Rule selections layer from low to high precedence:
 
 1. Built-in selected rules and conditions from the approved inventory.
 2. Top-level `overrides[block]` keyed by a short `BlockName`.
-3. Module-level `<block>.overrides` (merged after top-level overrides).
+3. Block-level `<block>.overrides` (merged after top-level overrides).
 4. TypeScript semantic overrides through `typescript.overridesTypeAware`.
 5. Extra `userConfigs` appended after the built-in blocks.
 6. Composer edits on the returned value.

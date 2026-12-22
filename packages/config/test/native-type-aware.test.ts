@@ -1,3 +1,4 @@
+import type { OxlintConfig } from 'oxlint'
 import { Buffer } from 'node:buffer'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -6,13 +7,7 @@ import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import {
-  extractConfigLocation,
-  findCallerConfigLocation,
-  hasTypeAwareFlag,
-  normalizeConfigLocation,
-  selectTypeAware,
-} from '../src/native/semantic'
+import { effectiveRules } from './helpers/effective-config'
 import {
   lintNativeWorkspace,
   NATIVE_OXLINT_BIN,
@@ -24,31 +19,26 @@ import { scratchDirectory } from './helpers/oxlint-binary'
 
 const { default: oxlint } = await import('../dist/index.mjs')
 
-function rulesOf(config: {
-  rules?: Record<string, unknown>
-  overrides?: { rules?: Record<string, unknown> }[]
-}): Record<string, unknown> {
-  const rules: Record<string, unknown> = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    Object.assign(rules, override.rules ?? {})
-  }
-  return rules
-}
-
-function withWorkspace(run: (directory: string) => void): void {
+async function withWorkspace(run: (directory: string) => Promise<void> | void): Promise<void> {
   const { directory, remove } = scratchDirectory('lumirelle-type-aware-')
   try {
-    run(directory)
+    await run(directory)
   } finally {
     remove()
   }
 }
 
-function configFile(directory: string, relative = 'oxlint.config.ts'): string {
-  const file = join(directory, relative)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, 'export default {}\n')
-  return file
+let importSequence = 0
+
+async function importConfig(
+  file: string,
+  specifier: string = pathToFileURL(file).href,
+): Promise<OxlintConfig> {
+  const module = (await import(/* @vite-ignore */ `${specifier}?cache=${++importSequence}`)) as {
+    default: OxlintConfig | PromiseLike<OxlintConfig>
+  }
+  const config = await module.default
+  return config
 }
 
 function writeWorkspaceFile(directory: string, relative: string, contents: string): void {
@@ -61,6 +51,16 @@ function factoryConfig(options: string, specifier = JSON.stringify(PACKAGE_ENTRY
   return `import oxlint from ${specifier}
 export default oxlint(${options})
 `
+}
+
+function writeFactoryConfig(directory: string, relative: string, options: string): string {
+  const file = join(directory, relative)
+  writeWorkspaceFile(directory, relative, factoryConfig(options))
+  return file
+}
+
+function typeAwareRule(config: OxlintConfig, file = 'src/throw.ts'): unknown {
+  return effectiveRules(config, file)['no-throw-literal']
 }
 
 const BARE_PACKAGE_SPECIFIER = JSON.stringify('@lumirelle/linter-config')
@@ -168,134 +168,169 @@ function createNestedWorkspace(
 }
 
 describe('type-aware selection protocol', () => {
-  it('selects only an exact --type-aware token before the first separator', () => {
-    expect(hasTypeAwareFlag([])).toBe(false)
-    expect(hasTypeAwareFlag(['--type-aware'])).toBe(true)
-    expect(hasTypeAwareFlag(['--config', 'oxlint.config.ts', '--type-aware'])).toBe(true)
-    expect(hasTypeAwareFlag(['--type-check'])).toBe(false)
-    expect(hasTypeAwareFlag(['--type-aware=true'])).toBe(false)
-    expect(hasTypeAwareFlag(['--', '--type-aware'])).toBe(false)
-    expect(hasTypeAwareFlag(['--type-aware', '--', '--type-check'])).toBe(true)
-  })
-
-  it('normalizes separators, case and real paths for one location key', () => {
-    withWorkspace(directory => {
-      mkdirSync(join(directory, 'nested'))
-      const file = configFile(directory)
-      const normalized = normalizeConfigLocation(file)
-      const variants = [
-        join(directory, '.', 'oxlint.config.ts'),
-        join(directory, 'nested', '..', 'oxlint.config.ts'),
-      ]
-      if (process.platform === 'win32') {
-        variants.push(file.replaceAll('/', '\\'), file.toUpperCase())
-      }
-      for (const variant of variants) {
-        expect(normalizeConfigLocation(variant)).toBe(normalized)
-      }
-      expect(normalized).not.toContain('\\')
-    })
-  })
-
-  it('extracts a normalized location from cache-busted config file URLs', () => {
-    withWorkspace(directory => {
-      const file = configFile(directory)
-      const scriptName = `${pathToFileURL(file).href}?cache=12345`
-      expect(extractConfigLocation(scriptName)).toBe(normalizeConfigLocation(file))
-      expect(extractConfigLocation('node:internal/modules/esm/loader')).toBeUndefined()
-    })
-  })
-
-  it('prefers a config stack frame over helper imports', () => {
-    withWorkspace(directory => {
-      const root = configFile(directory)
-      const child = configFile(directory, 'child/oxlint.config.ts')
-      const wrapper = join(directory, 'wrapper.mjs')
-      writeFileSync(
-        wrapper,
-        'export default function wrap(factory, options) { return factory(options) }\n',
+  it('rewrites and evicts ancestor settings shared by nested configs', async () => {
+    await withWorkspace(async directory => {
+      const root = writeFactoryConfig(
+        directory,
+        'oxlint.config.mjs',
+        '{ typescript: true, typeAware: false }',
       )
-      const sites = [
-        { scriptName: pathToFileURL(wrapper).href },
-        { scriptName: `${pathToFileURL(child).href}?cache=7` },
-        { scriptName: pathToFileURL(root).href },
+      const child = writeFactoryConfig(directory, 'child/oxlint.config.mjs', '{ typescript: true }')
+
+      expect(typeAwareRule(await importConfig(root))).toBe('error')
+      expect(typeAwareRule(await importConfig(child))).toBe('error')
+
+      writeWorkspaceFile(
+        directory,
+        'oxlint.config.mjs',
+        factoryConfig('{ typescript: true, typeAware: true }'),
+      )
+      expect(typeAwareRule(await importConfig(root))).toBe('off')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
+
+      writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true, typeAware: false }')
+      expect(typeAwareRule(await importConfig(root))).toBe('error')
+      expect(typeAwareRule(await importConfig(child))).toBe('error')
+
+      writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true, typeAware: true }')
+      expect(typeAwareRule(await importConfig(root))).toBe('off')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
+
+      writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true }')
+      expect(typeAwareRule(await importConfig(root))).toBe('error')
+      expect(typeAwareRule(await importConfig(child))).toBe('error')
+    })
+  })
+
+  it('keys the shared registry by normalized config location', async () => {
+    await withWorkspace(async directory => {
+      const real = join(directory, 'real')
+      mkdirSync(join(real, 'nested'), { recursive: true })
+      const root = writeFactoryConfig(
+        real,
+        'oxlint.config.mjs',
+        '{ typescript: true, typeAware: true }',
+      )
+      const child = writeFactoryConfig(real, 'child/oxlint.config.mjs', '{ typescript: true }')
+      const alias = join(directory, 'alias')
+      symlinkSync(real, alias, process.platform === 'win32' ? 'junction' : 'dir')
+      const variants = [
+        root,
+        join(alias, 'oxlint.config.mjs'),
+        join(real, 'nested', '..', 'oxlint.config.mjs'),
+        ...(process.platform === 'win32' ? [root.replaceAll('/', '\\').toUpperCase()] : []),
       ]
-      expect(findCallerConfigLocation(sites)).toBe(normalizeConfigLocation(child))
+      for (const [index, variant] of variants.entries()) {
+        expect(
+          typeAwareRule(await importConfig(root, pathToFileURL(variant).href)),
+          `variant ${index}`,
+        ).toBe('off')
+        expect(typeAwareRule(await importConfig(child)), `variant ${index}`).toBe('off')
+      }
     })
   })
 
-  it('overwrites explicit settings, evicts omissions and follows evaluated ancestors', () => {
-    withWorkspace(directory => {
-      const root = configFile(directory)
-      const child = configFile(directory, 'child/oxlint.config.ts')
+  it('prefers the calling configuration frame over a helper module', async () => {
+    await withWorkspace(async directory => {
+      writeWorkspaceFile(
+        directory,
+        'shared/helper.mjs',
+        `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
-      expect(selectTypeAware(root, false, [])).toBe(false)
-      expect(selectTypeAware(child, undefined, [])).toBe(false)
+export function createConfig() {
+  return oxlint({ typescript: true, typeAware: true })
+}
+`,
+      )
+      writeWorkspaceFile(
+        directory,
+        'oxlint.config.mjs',
+        `import { createConfig } from './shared/helper.mjs'
 
-      expect(selectTypeAware(root, true, [])).toBe(true)
-      expect(selectTypeAware(child, undefined, [])).toBe(true)
+export default createConfig()
+`,
+      )
+      const child = writeFactoryConfig(directory, 'child/oxlint.config.mjs', '{ typescript: true }')
 
-      expect(selectTypeAware(root, false, [])).toBe(false)
-      expect(selectTypeAware(child, undefined, [])).toBe(false)
-
-      expect(selectTypeAware(root, true, [])).toBe(true)
-      expect(selectTypeAware(root, undefined, [])).toBe(false)
-      expect(selectTypeAware(child, undefined, [])).toBe(false)
+      expect(typeAwareRule(await importConfig(join(directory, 'oxlint.config.mjs')))).toBe('off')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
     })
   })
 
-  it('lets the CLI override a disabled setting without changing the explicit value', () => {
-    withWorkspace(directory => {
-      const root = configFile(directory)
-      expect(selectTypeAware(root, false, ['--type-aware'])).toBe(true)
-      expect(selectTypeAware(root, false, ['--type-check'])).toBe(false)
-      expect(selectTypeAware(root, false, ['--', '--type-aware'])).toBe(false)
-      expect(selectTypeAware(root, false, ['--type-aware=false'])).toBe(false)
-    })
-  })
+  it('discards missing or revised cached ancestors when a nested config evaluates', async () => {
+    await withWorkspace(async directory => {
+      const root = writeFactoryConfig(
+        directory,
+        'oxlint.config.mjs',
+        '{ typescript: true, typeAware: true }',
+      )
+      const child = writeFactoryConfig(directory, 'child/oxlint.config.mjs', '{ typescript: true }')
 
-  it('invalidates missing or revised cached ancestors on lookup', () => {
-    withWorkspace(directory => {
-      const root = configFile(directory)
-      const child = configFile(directory, 'child/oxlint.config.ts')
+      expect(typeAwareRule(await importConfig(root))).toBe('off')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
 
-      expect(selectTypeAware(root, true, [])).toBe(true)
-      expect(selectTypeAware(child, undefined, [])).toBe(true)
+      writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true, typeAware: false }')
+      expect(typeAwareRule(await importConfig(child))).toBe('error')
 
-      writeFileSync(root, 'export default { options: { typeAware: false } }\n')
-      expect(selectTypeAware(child, undefined, [])).toBe(false)
+      expect(typeAwareRule(await importConfig(root))).toBe('error')
+      expect(typeAwareRule(await importConfig(child))).toBe('error')
 
-      expect(selectTypeAware(root, true, [])).toBe(true)
-      expect(selectTypeAware(child, undefined, [])).toBe(true)
+      writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true, typeAware: true }')
+      expect(typeAwareRule(await importConfig(root))).toBe('off')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
 
       rmSync(root)
-      expect(selectTypeAware(child, undefined, [])).toBe(false)
+      expect(typeAwareRule(await importConfig(child))).toBe('error')
 
-      writeFileSync(root, 'export default {}\n')
-      expect(selectTypeAware(child, undefined, [])).toBe(false)
-      expect(selectTypeAware(root, true, [])).toBe(true)
-      expect(selectTypeAware(child, undefined, [])).toBe(true)
+      writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true }')
+      expect(typeAwareRule(await importConfig(root))).toBe('error')
+      expect(typeAwareRule(await importConfig(child))).toBe('error')
+      writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true, typeAware: true }')
+      expect(typeAwareRule(await importConfig(root))).toBe('off')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
     })
   })
 
-  it('uses the nearest evaluated ancestor and keeps workspaces isolated', () => {
-    withWorkspace(directory => {
-      const root = configFile(directory)
-      const middle = configFile(directory, 'packages/middle/oxlint.config.ts')
-      const child = configFile(directory, 'packages/middle/child/oxlint.config.ts')
+  it('uses the nearest evaluated ancestor and keeps workspaces isolated', async () => {
+    await withWorkspace(async directory => {
+      const root = writeFactoryConfig(
+        directory,
+        'oxlint.config.mjs',
+        '{ typescript: true, typeAware: true }',
+      )
+      const middle = writeFactoryConfig(
+        directory,
+        'packages/middle/oxlint.config.mjs',
+        '{ typescript: true, typeAware: false }',
+      )
+      const child = writeFactoryConfig(
+        directory,
+        'packages/middle/child/oxlint.config.mjs',
+        '{ typescript: true }',
+      )
 
-      expect(selectTypeAware(root, true, [])).toBe(true)
-      expect(selectTypeAware(middle, false, [])).toBe(false)
-      expect(selectTypeAware(child, undefined, [])).toBe(false)
+      expect(typeAwareRule(await importConfig(root))).toBe('off')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
+      expect(typeAwareRule(await importConfig(middle))).toBe('error')
+      expect(typeAwareRule(await importConfig(child))).toBe('error')
 
-      expect(selectTypeAware(middle, undefined, [])).toBe(true)
-      expect(selectTypeAware(child, undefined, [])).toBe(true)
+      writeFactoryConfig(directory, 'packages/middle/oxlint.config.mjs', '{ typescript: true }')
+      expect(typeAwareRule(await importConfig(middle))).toBe('off')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
 
-      const otherRoot = configFile(directory, 'other/oxlint.config.ts')
-      const otherChild = configFile(directory, 'other/child/oxlint.config.ts')
-      expect(selectTypeAware(otherRoot, false, [])).toBe(false)
-      expect(selectTypeAware(otherChild, undefined, [])).toBe(false)
-      expect(selectTypeAware(child, undefined, [])).toBe(true)
+      const otherRoot = writeFactoryConfig(
+        directory,
+        'other/oxlint.config.mjs',
+        '{ typescript: true, typeAware: false }',
+      )
+      const otherChild = writeFactoryConfig(
+        directory,
+        'other/child/oxlint.config.mjs',
+        '{ typescript: true }',
+      )
+      expect(typeAwareRule(await importConfig(otherRoot))).toBe('error')
+      expect(typeAwareRule(await importConfig(otherChild))).toBe('error')
+      expect(typeAwareRule(await importConfig(child))).toBe('off')
     })
   })
 })
@@ -303,43 +338,47 @@ describe('type-aware selection protocol', () => {
 describe('type-aware rule selection', () => {
   it('selects conditional throw rules from explicit typeAware but never from typeCheck', async () => {
     const omitted = await oxlint({ typescript: true })
-    expect(rulesOf(omitted)['no-throw-literal']).toBe('error')
-    expect(rulesOf(omitted)['typescript/only-throw-error']).toBe('error')
+    expect(typeAwareRule(omitted)).toBe('error')
+    expect(effectiveRules(omitted, 'src/throw.ts')['typescript/only-throw-error']).toBe('error')
     expect(omitted.options).toBeUndefined()
 
     const disabled = await oxlint({ typescript: true, typeAware: false, typeCheck: true })
-    expect(rulesOf(disabled)['no-throw-literal']).toBe('error')
+    expect(typeAwareRule(disabled)).toBe('error')
     expect(disabled.options).toEqual({ typeAware: false, typeCheck: true })
 
     const compilerOnly = await oxlint({ typescript: true, typeCheck: true })
-    expect(rulesOf(compilerOnly)['no-throw-literal']).toBe('error')
+    expect(typeAwareRule(compilerOnly)).toBe('error')
 
     const enabled = await oxlint({ typescript: true, typeAware: true })
-    expect(rulesOf(enabled)['no-throw-literal']).toBe('off')
-    expect(rulesOf(enabled)['typescript/only-throw-error']).toBe('error')
+    expect(typeAwareRule(enabled)).toBe('off')
+    expect(effectiveRules(enabled, 'src/throw.ts')['typescript/only-throw-error']).toBe('error')
     expect(enabled.options).toEqual({ typeAware: true })
   })
 
-  it('uses the CLI flag only before the separator and preserves emitted defaults', async () => {
+  it('lets an exact --type-aware token before -- override a disabled setting without changing emitted defaults', async () => {
     const original = process.argv
+    const cases: [string[], 'error' | 'off'][] = [
+      [[], 'error'],
+      [['--type-aware'], 'off'],
+      [['--config', 'oxlint.config.ts', '--type-aware'], 'off'],
+      [['--type-check'], 'error'],
+      [['--type-aware=true'], 'error'],
+      [['--', '--type-aware'], 'error'],
+      [['--type-aware', '--', '--type-check'], 'off'],
+      [['--type-check', '--', '--type-aware'], 'error'],
+    ]
     try {
-      process.argv = [...original.slice(0, 2), '--type-aware']
-      const enabled = await oxlint({ typescript: true, typeAware: false })
-      expect(enabled.options).toEqual({ typeAware: false })
-      expect(rulesOf(enabled)['no-throw-literal']).toBe('off')
-
-      process.argv = [...original.slice(0, 2), '--type-check']
-      const compilerOnly = await oxlint({ typescript: true, typeAware: false })
-      expect(rulesOf(compilerOnly)['no-throw-literal']).toBe('error')
-
-      process.argv = [...original.slice(0, 2), '--', '--type-aware']
-      const afterSeparator = await oxlint({ typescript: true, typeAware: false })
-      expect(rulesOf(afterSeparator)['no-throw-literal']).toBe('error')
+      for (const [args, expected] of cases) {
+        process.argv = [...original.slice(0, 2), ...args]
+        const config = await oxlint({ typescript: true, typeAware: false })
+        expect(typeAwareRule(config), args.join(' ')).toBe(expected)
+        expect(config.options, args.join(' ')).toEqual({ typeAware: false })
+      }
 
       process.argv = [...original.slice(0, 2), '--type-aware']
       const override = await oxlint({ typescript: true, typeAware: true })
       expect(override.options).toEqual({ typeAware: true })
-      expect(rulesOf(override)['no-throw-literal']).toBe('off')
+      expect(typeAwareRule(override)).toBe('off')
     } finally {
       process.argv = original
     }

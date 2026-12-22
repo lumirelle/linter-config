@@ -1,6 +1,6 @@
 # Svelte Stack Example
 
-A Svelte component consumer of the public native Oxlint configuration. Oxlint natively extracts the component's `<script>` region and lints it with the project language baseline; there is no dedicated Svelte preset or manifest target.
+A Svelte component consumer of the public native Oxlint configuration. Oxlint natively extracts the component's `<script>` region and lints it with the project language baseline; there is no dedicated Svelte block or manifest target.
 
 ## What It Demonstrates
 

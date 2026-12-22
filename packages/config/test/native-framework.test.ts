@@ -104,7 +104,7 @@ describe('native framework rule inventory', () => {
     expect(frameworkRulesOf(effectiveRules(disabled, 'src/Card.tsx'))).toEqual({})
   })
 
-  it('replaces module scopes and confines the route exception to the intersection', async () => {
+  it('replaces block scopes and confines the route exception to the intersection', async () => {
     const config = await oxlint({
       jsx: { a11y: { files: ['a11y/**/*.tsx'] } },
       react: { files: ['web/**/*.tsx'] },
@@ -179,7 +179,7 @@ describe('native framework rule inventory', () => {
     expect(frameworkRulesOf(effectiveRules(config, 'other/Card.tsx'))).toEqual({})
   })
 
-  it('keeps custom react/jsx-filename-extension options through module overrides', async () => {
+  it('keeps custom react/jsx-filename-extension options through block overrides', async () => {
     const options: RuleConfig = ['error', { extensions: ['jsx'] }]
     const config = await oxlint({
       react: {

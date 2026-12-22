@@ -134,7 +134,7 @@ describe('native Oxlint factory', () => {
     expect(second.ignorePatterns).not.toContain('/mutated/**')
   })
 
-  it('merges flat block and module override precedence into named blocks', async () => {
+  it('merges flat block and target override precedence into named blocks', async () => {
     const config = await oxlint({
       overrides: {
         javascript: { 'no-alert': 'error', 'no-console': 'warn' },

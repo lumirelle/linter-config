@@ -1,26 +1,8 @@
-import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src'
-import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
+import { effectiveGlobals, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
 const { default: oxlint } = await import('../dist/index.mjs')
-
-function matches(pattern: string, file: string): boolean {
-  return minimatch(file, pattern, { dot: true })
-}
-
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    const included = (override.files ?? ['**/*']).some(pattern => matches(pattern, file))
-    const excluded = (override.excludeFiles ?? []).some(pattern => matches(pattern, file))
-    if (included && !excluded) {
-      Object.assign(rules, override.rules ?? {})
-    }
-  }
-  return rules
-}
 
 function configSource(options: string): string {
   return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
@@ -100,8 +82,12 @@ describe('native component properties', () => {
       expect(rules['no-debugger']).toBe('error')
       expect(rules['no-undef']).toBeUndefined()
     }
-    const globalScopes = (config.overrides ?? []).filter(override => override.globals !== undefined)
-    expect(globalScopes.map(override => override.files)).toEqual([['**/*.vue']])
+    expect(effectiveGlobals(config, 'src/Card.vue')).toMatchObject({
+      defineProps: 'readonly',
+      defineModel: 'readonly',
+    })
+    expect(effectiveGlobals(config, 'src/Card.svelte')).not.toHaveProperty('defineProps')
+    expect(effectiveGlobals(config, 'src/Card.astro')).not.toHaveProperty('defineProps')
   })
 })
 

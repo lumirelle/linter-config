@@ -34,7 +34,7 @@ function registry(): TypeAwareRegistry {
 }
 
 /** Canonical key for a config location: real path, forward slashes and platform case folding. */
-export function normalizeConfigLocation(location: string): string {
+function normalizeConfigLocation(location: string): string {
   let canonical = resolve(location)
   try {
     canonical = realpathSync(canonical)
@@ -46,7 +46,7 @@ export function normalizeConfigLocation(location: string): string {
 }
 
 /** Converts a stack script name (including Oxlint's cache-busted file URLs) into a location. */
-export function extractConfigLocation(scriptName: string | null | undefined): string | undefined {
+function extractConfigLocation(scriptName: string | null | undefined): string | undefined {
   if (!scriptName || scriptName.startsWith('node:')) {
     return undefined
   }
@@ -56,7 +56,7 @@ export function extractConfigLocation(scriptName: string | null | undefined): st
     url.hash = ''
     return normalizeConfigLocation(fileURLToPath(url))
   }
-  return normalizeConfigLocation(scriptName)
+  return normalizeConfigLocation(scriptName.replace(/[?#].*$/u, ''))
 }
 
 function isInternalScript(scriptName: string): boolean {
@@ -93,7 +93,7 @@ export function findCallerConfigLocation(
 }
 
 /** True only for an exact `--type-aware` token before the first `--` separator. */
-export function hasTypeAwareFlag(args: readonly string[] = process.argv.slice(2)): boolean {
+function hasTypeAwareFlag(args: readonly string[] = process.argv.slice(2)): boolean {
   for (const arg of args) {
     if (arg === '--') {
       break

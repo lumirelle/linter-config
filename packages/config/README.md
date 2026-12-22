@@ -75,11 +75,11 @@ or workspace hoisting as project identity.
 The `javascript`, `typescript`, `jsx`, `react`, `nextjs`, `vue`, `node`, `jest`, `vitest` and
 `typeAware`, `typeCheck`, `ignores` and `overrides` options are supported. `ignores` extends the
 built-in list, or a callback receives a fresh copy and replaces it; repository `.gitignore` files
-stay in Oxlint's native discovery. `files` replaces the complete scope of a module, including its
+stay in Oxlint's native discovery. `files` replaces the complete scope of a target, including its
 rules, globals, overrides and exceptions, for accessibility, React, Next.js, Vue, Jest and Vitest.
 
 Override precedence runs from built-in selections and conditions through `overrides[block]`, then
-module `<block>.overrides`, then `typescript.overridesTypeAware`, then appended native configurations
+block `<block>.overrides`, then `typescript.overridesTypeAware`, then appended native configurations
 and finally Composer edits. Disabled targets stay disabled.
 
 See the [configuration guide][docs-configuration] for activation, toggles, scopes, ignores, override

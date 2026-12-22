@@ -1,9 +1,6 @@
 import type { Rules } from './types'
 import { conditions, rules as inventory } from './rules'
-
-function asRules(source: object): Rules {
-  return { ...source }
-}
+import { asRules } from './rules/as-rules'
 
 /**
  * Approved JSX accessibility, React (including React performance) and Next.js selections from the

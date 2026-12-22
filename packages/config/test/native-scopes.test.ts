@@ -1,6 +1,5 @@
-import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src'
 import { describe, expect, it } from 'vitest'
+import { effectiveGlobals, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
 const { default: oxlint } = await import('../dist/index.mjs')
@@ -15,27 +14,6 @@ const VUE_MACRO_GLOBALS = {
   withDefaults: 'readonly',
 }
 
-/** All rule entries the resolved native Oxlint configuration sets, at root or in overrides. */
-function rulesOf(config: OxlintConfig): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    Object.assign(rules, override.rules ?? {})
-  }
-  return rules
-}
-
-/** The resolved override carrying `ruleId`; a missing override fails loudly. */
-function overrideWith(
-  config: OxlintConfig,
-  ruleId: string,
-): NonNullable<OxlintConfig['overrides']>[number] {
-  const override = (config.overrides ?? []).find(item => ruleId in (item.rules ?? {}))
-  if (!override) {
-    throw new Error(`No resolved Oxlint override carries "${ruleId}".`)
-  }
-  return override
-}
-
 describe('native file scopes', () => {
   it('scopes all Vue contributions to replacement files while keeping language baselines', async () => {
     const config = await oxlint({
@@ -47,52 +25,51 @@ describe('native file scopes', () => {
       },
     })
 
-    const vueOverride = overrideWith(config, 'vue/define-emits-declaration')
-    expect(vueOverride.files).toEqual(['apps/web/**/*.vue'])
-    expect(vueOverride.globals).toEqual(VUE_MACRO_GLOBALS)
-    expect(vueOverride.rules).toMatchObject({
+    const typedVue = effectiveRules(config, 'apps/web/Card.vue')
+    expect(typedVue).toMatchObject({
       'vue/no-import-compiler-macros': 'warn',
       'vue/define-emits-declaration': 'error',
       'vue/define-props-declaration': 'error',
       'vue/require-typed-ref': 'error',
+      'typescript/no-explicit-any': 'error',
+      'no-debugger': 'error',
+      'no-undef': 'off',
     })
+    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toEqual(VUE_MACRO_GLOBALS)
 
-    const jsFiles = overrideWith(config, 'no-debugger').files
-    expect(jsFiles).toEqual(
-      expect.arrayContaining(['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.vue']),
-    )
-    expect(jsFiles).not.toContain('**/*.tsx')
-    expect(jsFiles).not.toContain('**/*.svelte')
-    expect(jsFiles).not.toContain('**/*.astro')
+    const outsideVue = effectiveRules(config, 'apps/admin/Card.vue')
+    expect(outsideVue['vue/no-import-compiler-macros']).toBeUndefined()
+    expect(outsideVue['vue/define-emits-declaration']).toBeUndefined()
+    expect(outsideVue['vue/define-props-declaration']).toBeUndefined()
+    expect(outsideVue['typescript/no-explicit-any']).toBe('error')
+    expect(outsideVue['no-debugger']).toBe('error')
+    expect(outsideVue['no-undef']).toBe('off')
+    expect(effectiveGlobals(config, 'apps/admin/Card.vue')).not.toHaveProperty('defineProps')
 
-    const tsFiles = overrideWith(config, 'typescript/no-explicit-any').files
-    expect(tsFiles).toEqual(
-      expect.arrayContaining([
-        '**/*.ts',
-        '**/*.tsx',
-        '**/*.mts',
-        '**/*.cts',
-        '**/*.svelte',
-        '**/*.astro',
-      ]),
-    )
-    expect(tsFiles).not.toContain('**/*.vue')
+    const javascript = effectiveRules(config, 'src/example.js')
+    expect(javascript['no-debugger']).toBe('error')
+    expect(javascript['no-undef']).toBe('error')
+    expect(javascript['typescript/no-explicit-any']).toBeUndefined()
+    expect(javascript).not.toHaveProperty('vue/define-emits-declaration')
 
-    const typescriptVue = (config.overrides ?? []).find(
-      override =>
-        override.files?.length === 1
-        && override.files[0] === 'apps/web/**/*.vue'
-        && 'typescript/no-explicit-any' in (override.rules ?? {}),
-    )
-    expect(typescriptVue?.rules).toMatchObject({ 'typescript/no-explicit-any': 'error' })
+    const typescript = effectiveRules(config, 'src/example.ts')
+    expect(typescript['typescript/no-explicit-any']).toBe('error')
+    expect(typescript).not.toHaveProperty('vue/define-emits-declaration')
 
     const jsOnly = await oxlint({
       typescript: false,
       vue: { files: ['apps/web/**/*.vue'] },
     })
-    const jsVue = overrideWith(jsOnly, 'vue/no-import-compiler-macros')
-    expect(jsVue.files).toEqual(['apps/web/**/*.vue'])
-    expect(jsVue.rules).not.toHaveProperty('vue/define-emits-declaration')
+    const jsVue = effectiveRules(jsOnly, 'apps/web/Card.vue')
+    expect(jsVue['vue/no-import-compiler-macros']).toBe('error')
+    expect(jsVue).not.toHaveProperty('vue/define-emits-declaration')
+    expect(jsVue['no-undef']).toBe('error')
+    expect(effectiveGlobals(jsOnly, 'apps/web/Card.vue')).toEqual(VUE_MACRO_GLOBALS)
+
+    const jsOutside = effectiveRules(jsOnly, 'apps/admin/Card.vue')
+    expect(jsOutside['vue/no-import-compiler-macros']).toBeUndefined()
+    expect(jsOutside['no-undef']).toBe('error')
+    expect(effectiveGlobals(jsOnly, 'apps/admin/Card.vue')).not.toHaveProperty('defineProps')
   })
 
   it('reports Vue scoped rules and globals only inside the replacement scope', () => {
@@ -279,10 +256,12 @@ export default oxlint({
         },
       },
     })
-    const a11y = overrideWith(config, 'jsx-a11y/alt-text')
-    expect(a11y.files).toEqual(['web/**/*.tsx'])
-    expect(a11y.rules?.['jsx-a11y/alt-text']).toBe('error')
-    expect(a11y.rules?.['jsx-a11y/anchor-is-valid']).toBe('error')
+    const web = effectiveRules(config, 'web/Card.tsx')
+    expect(web['jsx-a11y/alt-text']).toBe('error')
+    expect(web['jsx-a11y/anchor-is-valid']).toBe('error')
+    const admin = effectiveRules(config, 'admin/Card.tsx')
+    expect(admin['jsx-a11y/alt-text']).toBeUndefined()
+    expect(admin['jsx-a11y/anchor-is-valid']).toBeUndefined()
 
     const fixture = createNativeProject(
       'lumirelle-native-a11y-scope-',
@@ -329,12 +308,13 @@ export default oxlint({
         react: { 'react/rules-of-hooks': 'error' },
       },
     })
-    expect(rulesOf(disabled)['jsx-a11y/alt-text']).toBeUndefined()
-    expect(rulesOf(disabled)['react/rules-of-hooks']).toBeUndefined()
-    expect(rulesOf(disabled)['react/only-export-components']).toBeUndefined()
+    const disabledRules = effectiveRules(disabled, 'src/Card.tsx')
+    expect(disabledRules['jsx-a11y/alt-text']).toBeUndefined()
+    expect(disabledRules['react/rules-of-hooks']).toBeUndefined()
+    expect(disabledRules['react/only-export-components']).toBeUndefined()
 
     const noNext = await oxlint({ react: true, nextjs: false })
-    expect(rulesOf(noNext)['react/only-export-components']).toBe('error')
+    expect(effectiveRules(noNext, 'src/Card.tsx')['react/only-export-components']).toBe('error')
   })
 
   it('keeps route exception and module rules inside custom React and Next.js scopes', () => {

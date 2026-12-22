@@ -232,7 +232,7 @@ describe('the public documentation contract', () => {
       'Root Entry Imports',
       'Removing Shared Configuration',
       'Option and Flag Mapping',
-      'Module and Rule ID Mapping',
+      'Legacy Module and Rule ID Mapping',
       'Overrides and Composition',
       'Ignores and Native Git Discovery',
       'Type-Aware Linting and Backends',

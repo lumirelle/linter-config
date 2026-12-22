@@ -1,15 +1,13 @@
 import { spawnSync } from 'node:child_process'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { parseStackReport, runCleanStackGate } from '../playground/stack-harness'
+import { pathToFileURL } from 'node:url'
+import { runCleanStackGate } from '../playground/stack-harness'
+import { requireOxlintReport } from './oxlint-report'
 import { runFormatterGate } from './formatter-gate'
+import { differingFiles, OXLINT_BIN, REPO_ROOT } from './tooling'
 
-export const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url))
-export const PACKAGE_ENTRY_PATH = join(REPO_ROOT, 'packages/config/dist/index.mjs')
-const resolver = createRequire(join(REPO_ROOT, 'package.json'))
-const OXLINT_BIN = join(dirname(resolver.resolve('oxlint/package.json')), 'bin', 'oxlint')
+export { PACKAGE_ENTRY_PATH, REPO_ROOT } from './tooling'
 
 export interface RehearsalLint {
   name: string
@@ -40,19 +38,11 @@ function runOxlint(
 }
 
 function parseLint(name: string, cwd: string, result: ReturnType<typeof runOxlint>): RehearsalLint {
-  if (result.status !== 0 && result.status !== 1) {
-    throw new Error(
-      `Oxlint failed for ${name} with status ${result.status}: ${result.stderr}${result.stdout}`,
-    )
-  }
-  if (!result.stdout.includes('{')) {
-    throw new Error(`Oxlint produced no JSON report for ${name}: ${result.stderr}`)
-  }
-  const report = parseStackReport(result.stdout, cwd)
+  const { status, report } = requireOxlintReport(name, result)
   return {
     name,
-    status: result.status,
-    files: report.files,
+    status,
+    files: report.number_of_files,
     diagnostics: report.diagnostics.length,
     stderr: result.stderr,
   }
@@ -79,12 +69,8 @@ export async function runRehearsal(): Promise<RehearsalReport> {
   const repository = rehearseRepository()
   const stacks = await runCleanStackGate()
   const formatter = runFormatterGate()
-  const changedByLint = Object.keys(formatter.firstFormatted).filter(
-    path => !formatter.initial[path]!.equals(formatter.lintFixFirst[path]!),
-  ).length
-  const changedByFormat = Object.keys(formatter.firstFormatted).filter(
-    path => !formatter.lintFixFirst[path]!.equals(formatter.firstFormatted[path]!),
-  ).length
+  const changedByLint = differingFiles(formatter.initial, formatter.lintFixFirst).length
+  const changedByFormat = differingFiles(formatter.lintFixFirst, formatter.firstFormatted).length
   return {
     repository,
     stacks: stacks.map(result => ({

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   FORMATTER_FIXTURE_FILES,
   runFormatterGate,
-  verifyRepeatedWrites,
+  verifyRepeatedWrite,
 } from '../scripts/formatter-gate'
 
 describe('the Oxlint and Oxfmt formatter gate', () => {
@@ -30,14 +30,18 @@ describe('the Oxlint and Oxfmt formatter gate', () => {
     expect(result.repeatedFormat.status).toBe(0)
   })
 
-  it('fails when the second formatter write hides a rewrite by the repeated lint fix', () => {
+  it('fails immediately when a repeated lint write rewrites bytes even if format would restore them', () => {
     const baseline = { 'src/Card.vue': 'formatted' }
+    const rewritten = { 'src/Card.vue': 'rewritten' }
 
     expect(() => {
-      verifyRepeatedWrites(baseline, { 'src/Card.vue': 'rewritten' }, baseline, 'second lint fix')
-    }).toThrow(/second lint fix.*Card\.vue/u)
+      verifyRepeatedWrite(baseline, rewritten, 'second oxlint --fix')
+    }).toThrow(/second oxlint --fix.*Card\.vue/u)
     expect(() => {
-      verifyRepeatedWrites(baseline, baseline, { 'src/Card.vue': 'rewritten' }, 'second format')
-    }).toThrow(/second format.*Card\.vue/u)
+      verifyRepeatedWrite(baseline, baseline, 'second oxfmt --write')
+    }).not.toThrow()
+    expect(() => {
+      verifyRepeatedWrite(baseline, rewritten, 'second oxfmt --write')
+    }).toThrow(/second oxfmt --write.*Card\.vue/u)
   })
 })

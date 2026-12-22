@@ -81,7 +81,7 @@ describe('native file scopes', () => {
     const typescriptVue = (config.overrides ?? []).find(
       override =>
         override.files?.length === 1
-        && override.files[0] === '**/*.vue'
+        && override.files[0] === 'apps/web/**/*.vue'
         && 'typescript/no-explicit-any' in (override.rules ?? {}),
     )
     expect(typescriptVue?.rules).toMatchObject({ 'typescript/no-explicit-any': 'error' })
@@ -130,6 +130,7 @@ export default oxlint({
         'admin/Card.vue:no-var',
         'admin/Card.vue:no-debugger',
         'web/Card.vue:vue/no-import-compiler-macros',
+        'web/Card.vue:vue/valid-define-props',
         'web/Card.vue:no-var',
         'web/Card.vue:no-debugger',
       ])

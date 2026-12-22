@@ -26,9 +26,27 @@ The `lumirelle/node` block applies the approved Node selections by default and c
 
 TypeScript activates from a direct `typescript` or `@typescript/native-preview` dependency in the nearest manifest, or explicitly through `options.typescript` with a boolean or option object. Backends such as `tsrs` or `oxlint-tsgolint` and `tsconfig` files do not activate it. An explicit `typescript: false` disables the typed baseline and keeps the JavaScript fallback on TypeScript and component files.
 
-The baseline uses the 410 approved selections from the native rule draft, including semantic `typescript/*` declarations kept for CLI `--type-aware` activation. Its unconditional scope covers `**/*.{ts,tsx,mts,cts,svelte,astro}`, plus `**/*.vue` when Vue is inactive; declarations, tests and config scripts follow the same extension scopes. When Vue is active, `lumirelle/typescript/vue` layers typed checks on all Vue files and retires JavaScript-only rules; Vue setup rules and macro globals stay in the Vue block. The JavaScript scope excludes typed files while TypeScript is active and expands to them when it is disabled. Both language baselines keep independent overrides: JavaScript overrides do not propagate to TypeScript files and vice versa.
+The baseline uses the 410 approved selections from the native rule draft, including semantic `typescript/*` declarations kept for CLI `--type-aware` activation. Its unconditional scope covers `**/*.{ts,tsx,mts,cts,svelte,astro}`, plus `**/*.vue` when Vue is inactive; declarations, tests and config scripts follow the same extension scopes. When Vue is active, `lumirelle/typescript/vue` layers typed checks on the Vue replacement scope and retires JavaScript-only rules; Vue setup rules and macro globals stay in the Vue block. The JavaScript scope excludes typed files while TypeScript is active and expands to them when it is disabled. Both language baselines keep independent overrides: JavaScript overrides do not propagate to TypeScript files and vice versa.
 
 The TypeScript conditional selections apply `conditions.typescript.esmOnly` after the unconditional rules. In a manifest with `"type": "commonjs"`, only `**/*.mts` receives `unicorn/prefer-module` and `typescript/no-require-imports`; otherwise `**/*.{ts,tsx,mts}` receives them, so ambiguous `.ts` files follow the manifest type and `.cts` stays CommonJS. When type-aware mode is off, the seven nonsemantic fallbacks from `conditions.typescript.typeAware.off` stay enabled; when on, they are turned off while the semantic declarations remain. `typescript.overridesTypeAware` sits after top-level and module TypeScript overrides and before appended user configs and Composer edits.
+
+## Vue and Native Component Scripts
+
+`lumirelle/vue` applies the approved `rules.vue` selections, the JavaScript script-setup rule (`vue/no-import-compiler-macros`) and readonly script-setup macro globals (`defineProps`, `defineEmits`, `defineExpose`, `defineOptions`, `defineSlots`, `defineModel`, `withDefaults`) to the Vue replacement scope. When TypeScript is active, the same block layers `vue/define-emits-declaration`, `vue/define-props-declaration` and `vue/require-typed-ref` over that JavaScript baseline. An explicit `typescript: true` forces the typed layer without a manifest dependency, and `typescript: false` keeps only the JavaScript Vue checks.
+
+Regular `rules.vue` checks run on both JavaScript and typed Vue scripts, while the TypeScript Vue overlay retires JavaScript-only baseline rules such as `no-undef`. `vue.files` narrows every Vue contribution: plugin rules, script-setup checks, macro globals, top-level and module overrides, and the typed Vue overlay. Independent language baselines stay active outside the Vue scope, so `.vue` files outside a narrowed scope keep the JavaScript baseline (including `no-undef`) without Vue plugin rules or macro globals. For a known JavaScript-only Vue path in a mixed TypeScript project, append a scoped override to restore `no-undef`:
+
+```ts
+export default oxlint(
+  {},
+  {
+    files: ['components/Plain.vue'],
+    rules: { 'no-undef': 'error' },
+  },
+)
+```
+
+Svelte and Astro have no dedicated presets or module options. Oxlint natively extracts Svelte scripts and Astro frontmatter plus eligible `<script>` blocks, and those physical files receive the independent TypeScript baseline while TypeScript is active or the JavaScript baseline while it is disabled. Svelte markup and Astro templates, expressions, markup and styles are not promised. Component rules match the physical file path rather than each embedded script's language: a JavaScript `<script>` in a typed project uses the typed baseline and loses `no-undef`, while a `lang="ts"` script in a JavaScript project uses the JavaScript baseline and loses typed checks. The same physical-path limit applies to Vue `<script>` and `<script lang="ts">` regions in one component; scoped overrides can restore rules for known JavaScript-only paths.
 
 ## Shared Registry and Evaluation Order
 
@@ -50,3 +68,4 @@ See the [Oxlint nested configuration reference](https://oxc.rs/docs/guide/usage/
 - **Wrappers:** A helper module that calls the factory is not a configuration file. The factory prefers the calling config frame when available, but wrappers may not forward CLI arguments or preserve the original config location; pass the setting in the root config itself.
 - **Editor and Composer changes:** Editor language servers that launch outside the workspace still resolve a config from the edited document, but reloads depend on Oxlint re-evaluating the config in a shared context. The registry records factory evaluation input; later Composer edits or editor-side option changes do not rewrite a root record or emit inherited options. Metadata validation also cannot observe arbitrary dependency changes, only the config file's revision.
 - **Backend and project references:** The factory does not install or resolve a type-aware backend, crawl workspaces or manage project references. Unmatched files, project references and backend initialization failures remain Oxlint and backend concerns.
+- **Physical component paths:** Native overrides match the physical `.vue`, `.svelte` or `.astro` path, not individual script languages. A typed project applies the typed baseline and retires JavaScript-only checks across the component, even on a JavaScript `<script>`; a JavaScript project applies JavaScript checks to `lang="ts"` scripts. Use a scoped override for known JavaScript-only component paths, or narrow the Vue module scope when only some components should receive Vue-specific checks.

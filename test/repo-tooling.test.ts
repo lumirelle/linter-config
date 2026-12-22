@@ -63,6 +63,7 @@ describe('the repository tooling after the native cutover', () => {
       'packages/*',
       'playground/*',
       'playground/*/*',
+      'playground/monorepo/packages/*',
     ])
     expect(mise).toContain('[tasks."play:stacks"]')
     expect(mise).toContain('[tasks.rehearsal]')

@@ -82,9 +82,9 @@ describe('the playground documentation', () => {
     }
 
     expect(broken, 'relative links that do not resolve').toEqual([])
-    // Non-vacuous: the walk found the index and every example's README, and the matrix's links are
+    // Non-vacuous: the walk found the index, both example sets' READMEs, and the matrix's links are
     // among the ones it resolved.
-    expect(files.length).toBeGreaterThanOrEqual(8)
-    expect(checked).toBeGreaterThanOrEqual(7)
+    expect(files.length).toBeGreaterThanOrEqual(10)
+    expect(checked).toBeGreaterThanOrEqual(11)
   })
 })

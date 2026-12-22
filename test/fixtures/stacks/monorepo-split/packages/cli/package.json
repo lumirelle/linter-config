@@ -1,0 +1,8 @@
+{
+  "name": "monorepo-split-fixture-cli",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "jest": "*"
+  }
+}

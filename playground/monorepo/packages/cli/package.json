@@ -1,0 +1,24 @@
+{
+  "name": "@lumirelle/example-monorepo-cli",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@lumirelle/example-monorepo-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@jest/globals": "catalog:test",
+    "@lumirelle/tsconfig": "catalog:types",
+    "jest": "catalog:test",
+    "typescript": "catalog:types"
+  }
+}

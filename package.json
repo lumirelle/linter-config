@@ -15,7 +15,8 @@
       "docs",
       "packages/*",
       "playground/*",
-      "playground/*/*"
+      "playground/*/*",
+      "playground/monorepo/packages/*"
     ],
     "catalogs": {
       "dev": {
@@ -58,7 +59,9 @@
         "tsrs": "^7.1.0"
       },
       "test": {
+        "@jest/globals": "^30.5.2",
         "@vitest/coverage-v8": "^5.0.4",
+        "jest": "^30.5.2",
         "minimatch": "^10.2.6",
         "tsnapi": "^1.5.0",
         "vitest": "^5.0.4"

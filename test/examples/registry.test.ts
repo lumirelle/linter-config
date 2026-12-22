@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { listExamples, listStacks, resolveExample, resolveStack } from '../../playground/examples'
 
 /** Every surviving Oxlint example, sorted. */
-const STACKS = ['next', 'nuxt', 'react', 'ts', 'ts-monorepo', 'vue', 'webext']
+const STACKS = ['next', 'nuxt', 'react', 'vue', 'webext']
 const EXAMPLE_NAMES = STACKS.map(stack => `oxlint/${stack}`).toSorted()
 
 describe('the example registry', () => {
@@ -12,21 +12,21 @@ describe('the example registry', () => {
   })
 
   it('resolves a flavor-qualified name and a bare stack name', async () => {
-    const example = await resolveExample('oxlint/ts')
-    expect(example.name).toBe('oxlint/ts')
+    const example = await resolveExample('oxlint/next')
+    expect(example.name).toBe('oxlint/next')
     expect(example.flavor).toBe('oxlint')
-    expect(example.stack).toBe('ts')
+    expect(example.stack).toBe('next')
     expect(example.oxlint).toBeDefined()
 
-    const stack = await resolveStack('ts')
-    expect(stack.map(item => item.name)).toEqual(['oxlint/ts'])
+    const stack = await resolveStack('next')
+    expect(stack.map(item => item.name)).toEqual(['oxlint/next'])
   })
 
   it('rejects unknown names with the registered vocabulary', async () => {
-    await expect(resolveExample('eslint/ts')).rejects.toThrow(/Valid examples: oxlint\/next/)
+    await expect(resolveExample('eslint/next')).rejects.toThrow(/Valid examples: oxlint\/next/)
 
     await expect(resolveStack('unknown')).rejects.toThrow(
-      'Unknown stack "unknown". Valid stacks: next, nuxt, react, ts, ts-monorepo, vue, webext',
+      'Unknown stack "unknown". Valid stacks: next, nuxt, react, vue, webext',
     )
   })
 

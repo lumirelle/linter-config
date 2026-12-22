@@ -57,12 +57,34 @@ describe('native file scopes', () => {
       'vue/require-typed-ref': 'error',
     })
 
-    expect(overrideWith(config, 'no-debugger').files).toEqual(
-      expect.arrayContaining(['**/*.js', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    const jsFiles = overrideWith(config, 'no-debugger').files
+    expect(jsFiles).toEqual(
+      expect.arrayContaining(['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.vue']),
     )
-    expect(overrideWith(config, 'typescript/no-explicit-any').files).toEqual(
-      expect.arrayContaining(['**/*.ts', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    expect(jsFiles).not.toContain('**/*.tsx')
+    expect(jsFiles).not.toContain('**/*.svelte')
+    expect(jsFiles).not.toContain('**/*.astro')
+
+    const tsFiles = overrideWith(config, 'typescript/no-explicit-any').files
+    expect(tsFiles).toEqual(
+      expect.arrayContaining([
+        '**/*.ts',
+        '**/*.tsx',
+        '**/*.mts',
+        '**/*.cts',
+        '**/*.svelte',
+        '**/*.astro',
+      ]),
     )
+    expect(tsFiles).not.toContain('**/*.vue')
+
+    const typescriptVue = (config.overrides ?? []).find(
+      override =>
+        override.files?.length === 1
+        && override.files[0] === '**/*.vue'
+        && 'typescript/no-explicit-any' in (override.rules ?? {}),
+    )
+    expect(typescriptVue?.rules).toMatchObject({ 'typescript/no-explicit-any': 'error' })
 
     const jsOnly = await oxlint({
       typescript: false,
@@ -143,9 +165,11 @@ export default oxlint({
       expect(
         result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
+        'web/other/app/page.tsx:react/only-export-components',
         'web/site/app/layout.tsx:react/only-export-components',
         'web/site/app/nested/page.tsx:react/only-export-components',
         'web/site/app/route.tsx:react/only-export-components',
+        'web/site/Card.tsx:react/only-export-components',
       ])
     } finally {
       fixture.remove()
@@ -295,7 +319,7 @@ export default oxlint({
     expect(rulesOf(disabled)['react/only-export-components']).toBeUndefined()
 
     const noNext = await oxlint({ react: true, nextjs: false })
-    expect(rulesOf(noNext)['react/only-export-components']).toBeUndefined()
+    expect(rulesOf(noNext)['react/only-export-components']).toBe('error')
   })
 
   it('keeps route exception and module rules inside custom React and Next.js scopes', () => {
@@ -331,11 +355,14 @@ export default oxlint({
       ).toEqual([
         'admin/site/app/page.tsx:no-bitwise',
         'web/Card.tsx:no-control-regex',
+        'web/Card.tsx:react/only-export-components',
         'web/other/app/page.tsx:no-control-regex',
+        'web/other/app/page.tsx:react/only-export-components',
         'web/site/app/page.tsx:no-control-regex',
         'web/site/app/page.tsx:no-bitwise',
         'web/site/Card.tsx:no-control-regex',
         'web/site/Card.tsx:no-bitwise',
+        'web/site/Card.tsx:react/only-export-components',
       ])
     } finally {
       fixture.remove()

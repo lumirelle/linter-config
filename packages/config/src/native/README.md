@@ -1,6 +1,10 @@
 # Native Oxlint Coordination
 
-The native factory coordinates type-aware rule selection between root and nested Oxlint configs. Both options are emitted only when explicitly supplied, including `false`. Oxlint owns discovery, validation and backend resolution. The single approved rule inventory lives in `src/native/rules.ts`.
+The native factory coordinates type-aware rule selection between root and nested Oxlint configs. Both options are emitted only when explicitly supplied, including `false`. Oxlint owns discovery, validation and backend resolution. The single approved rule inventory lives in `src/native/rules.ts`; target modules re-export their reviewed slices from it.
+
+## Framework Rule Inventory
+
+`lumirelle/jsx-a11y`, `lumirelle/react` and `lumirelle/nextjs` apply the exact reviewed selections from the approved native rule draft (`rules['jsx-a11y']`, `rules.react` including React performance, `rules.nextjs`, and `conditions.react.nextjsRouteFiles`). Accessibility follows active React or Vue unless `jsx`, `jsx.a11y` or `jsx: false` overrides it. Global and module overrides, including the `jsx` alias, layer over the full inventory with module overrides winning.
 
 ## File Scopes, Ignores, and Overrides
 
@@ -12,11 +16,19 @@ Rule precedence runs from built-in defaults and conditions through top-level `ov
 
 ## JavaScript and Node Baselines
 
-The `lumirelle/javascript` baseline applies the approved `eslint`, `oxc`, `unicorn`, `import`, `promise` and `jsdoc` selections to program files, including scripts and tests. Its conditional `typeAware` fallback changes with the resolved type-aware mode; semantic replacements stay selected for explicit `--type-aware` runs. JavaScript cannot be disabled.
+The `lumirelle/javascript` baseline applies the approved `eslint`, `oxc`, `unicorn`, `import`, `promise` and `jsdoc` selections to JavaScript and JSX files, Vue files, and typed files when TypeScript is disabled, including scripts and tests. Its conditional `typeAware` fallback changes with the resolved type-aware mode; semantic replacements stay selected for explicit `--type-aware` runs. JavaScript cannot be disabled.
 
-Module kind comes from explicit extensions plus the owning manifest: `.mjs` is always ESM and `.cjs` is always CommonJS. Ambiguous `.js` and `.jsx` files follow `package.json` `type`: `module` is ESM; otherwise Node's CommonJS default applies. `lumirelle/javascript/esm` adds the ESM-only condition and `lumirelle/node/commonjs` adds the CommonJS-only Node rules to those scopes.
+Module kind comes from explicit extensions plus the owning manifest: `.mjs` is always ESM and `.cjs` is always CommonJS. Ambiguous `.js` and `.jsx` files are CommonJS only when `package.json` declares `"type": "commonjs"`; otherwise they use the ESM selection. `lumirelle/javascript/esm` adds the ESM-only condition and `lumirelle/node/commonjs` adds the CommonJS-only Node rules to those scopes.
 
 The `lumirelle/node` block applies the approved Node selections by default and can be disabled with `node: false`. Browser and Node globals always stay active from the base environment even when Node rules are disabled. The Node switch controls rules only, not language globals.
+
+## TypeScript Baseline and Module Semantics
+
+TypeScript activates from a direct `typescript` or `@typescript/native-preview` dependency in the nearest manifest, or explicitly through `options.typescript` with a boolean or option object. Backends such as `tsrs` or `oxlint-tsgolint` and `tsconfig` files do not activate it. An explicit `typescript: false` disables the typed baseline and keeps the JavaScript fallback on TypeScript and component files.
+
+The baseline uses the 410 approved selections from the native rule draft, including semantic `typescript/*` declarations kept for CLI `--type-aware` activation. Its unconditional scope covers `**/*.{ts,tsx,mts,cts,svelte,astro}`, plus `**/*.vue` when Vue is inactive; declarations, tests and config scripts follow the same extension scopes. When Vue is active, `lumirelle/typescript/vue` layers typed checks on all Vue files and retires JavaScript-only rules; Vue setup rules and macro globals stay in the Vue block. The JavaScript scope excludes typed files while TypeScript is active and expands to them when it is disabled. Both language baselines keep independent overrides: JavaScript overrides do not propagate to TypeScript files and vice versa.
+
+The TypeScript conditional selections apply `conditions.typescript.esmOnly` after the unconditional rules. In a manifest with `"type": "commonjs"`, only `**/*.mts` receives `unicorn/prefer-module` and `typescript/no-require-imports`; otherwise `**/*.{ts,tsx,mts}` receives them, so ambiguous `.ts` files follow the manifest type and `.cts` stays CommonJS. When type-aware mode is off, the seven nonsemantic fallbacks from `conditions.typescript.typeAware.off` stay enabled; when on, they are turned off while the semantic declarations remain. `typescript.overridesTypeAware` sits after top-level and module TypeScript overrides and before appended user configs and Composer edits.
 
 ## Shared Registry and Evaluation Order
 

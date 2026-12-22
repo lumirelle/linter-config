@@ -62,7 +62,7 @@ export default oxlint(${options})
 `
 }
 
-const THROW_SOURCE = "export function fail() { throw 'bad' }\n"
+const THROW_SOURCE = "export function fail(): never {\n  throw 'bad'\n}\n"
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../', import.meta.url))
 const BUILT_FACTORY = fileURLToPath(new URL(STAGED_FACTORY_URL))

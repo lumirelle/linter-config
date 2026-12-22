@@ -6,6 +6,7 @@ export default oxlint({
   typeCheck: true,
   ignores: [
     'packages/config/test/fixtures/**',
+    'test/fixtures/**',
     'playground/*/*/src/**',
     'playground/*/*/app/**',
     'playground/*/*/packages/*/src/**',

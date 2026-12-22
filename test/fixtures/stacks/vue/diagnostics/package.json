@@ -1,0 +1,12 @@
+{
+  "name": "@lumirelle/fixture-stack-vue-diagnostics",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "vue": "catalog:docs"
+  },
+  "devDependencies": {
+    "typescript": "catalog:types",
+    "vitest": "catalog:test"
+  }
+}

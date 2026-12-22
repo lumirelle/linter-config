@@ -6,6 +6,7 @@ export default defineConfig({
       ...configDefaults.exclude,
       'packages/config/test/fixtures/**',
       'benchmark/fixtures/**',
+      'test/fixtures/**',
       'playground/**',
     ],
     // The first Emission in a worker imports every bundled plugin; the Modules that lean on

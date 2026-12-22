@@ -20,7 +20,6 @@
     "next",
     "react",
     "react-dom",
-    "vue",
   ],
   "workspaces": {
     ".": {
@@ -34,6 +33,7 @@
       ],
       "ignoreFiles": [
         "test/__snapshots__/**",
+        "test/fixtures/**",
         "packages/config/test/fixtures/**",
         "taze.config.js",
       ],

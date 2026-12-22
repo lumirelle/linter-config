@@ -64,7 +64,10 @@ describe('native file scopes', () => {
       expect.arrayContaining(['**/*.ts', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
     )
 
-    const jsOnly = await oxlint({ vue: { files: ['apps/web/**/*.vue'] } })
+    const jsOnly = await oxlint({
+      typescript: false,
+      vue: { files: ['apps/web/**/*.vue'] },
+    })
     const jsVue = overrideWith(jsOnly, 'vue/no-import-compiler-macros')
     expect(jsVue.files).toEqual(['apps/web/**/*.vue'])
     expect(jsVue.rules).not.toHaveProperty('vue/define-emits-declaration')

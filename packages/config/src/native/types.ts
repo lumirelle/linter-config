@@ -39,23 +39,29 @@ export interface JsxOptions {
 }
 
 export interface OxlintOptions {
-  /** Baseline JavaScript rules; always active on program files. */
+  /** Baseline JavaScript rules; always active on program files and cannot be disabled. */
   javascript?: ModuleOptions
-  /** Detect typescript or @typescript/native-preview; a boolean overrides detection. */
+  /**
+   * Detect direct `typescript` or `@typescript/native-preview` declarations in the nearest package
+   * manifest. A boolean overrides detection; an option object enables the target.
+   */
   typescript?: boolean | TypeScriptOptions
-  /** JSX module. `false` disables it; `a11y` controls jsx-a11y activation, files and overrides. */
+  /**
+   * JSX module. `false` disables accessibility; omitted accessibility follows active React or Vue.
+   * `jsx.a11y` controls activation, files and overrides, and an option object enables it.
+   */
   jsx?: boolean | JsxOptions
-  /** Detected from react or react-dom. */
+  /** Detect direct `react` or `react-dom`; a boolean overrides detection and an object enables. */
   react?: boolean | TargetOptions
-  /** Detected from next. */
+  /** Detect direct `next`; a boolean overrides detection and an object enables. */
   nextjs?: boolean | TargetOptions
-  /** Detected from vue. */
+  /** Detect direct `vue`; a boolean overrides detection and an object enables. */
   vue?: boolean | TargetOptions
   /** Enabled by default; `false` disables. No `files` option; covers program files. */
   node?: boolean | ModuleOptions
-  /** Detected from jest. */
+  /** Detect direct `jest`; a boolean overrides detection and an object enables. */
   jest?: boolean | TargetOptions
-  /** Detected from vitest. */
+  /** Detect direct `vitest`; a boolean overrides detection and an object enables. */
   vitest?: boolean | TargetOptions
   /**
    * Root config only. Oxlint reports an error if `options.typeAware` is set

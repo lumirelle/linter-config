@@ -1,15 +1,17 @@
 import type { FlatConfigItem } from 'oxlint-flat-config'
+import type { ProjectContext } from './project'
 import type { BlockName, ModuleOptions, OxlintOptions, Rules } from './types'
 import { globalIgnores } from 'oxlint-flat-config'
+import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
 import { resolveIgnores } from './ignores'
 
 /**
  * Staged native blocks.
  *
- * Project-relative detection arrives with #66, the remaining rule inventory with #69-#74, and
- * full handoff wiring later. This stage keeps named block shapes, replacement file scopes,
- * ignores, override precedence, scoped conditional exceptions and Composer addressability in
- * place.
+ * Project-relative detection is in place. The remaining rule inventory arrives with #69-#74 and
+ * full handoff wiring later. This stage keeps named block shapes, activation, replacement file
+ * scopes, ignores, override precedence, scoped conditional exceptions and Composer addressability
+ * in place.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
@@ -65,54 +67,17 @@ const VUE_SCRIPT_SETUP_GLOBALS: NonNullable<FlatConfigItem['globals']> = {
   withDefaults: 'readonly',
 }
 
-const isModuleObject = <T extends object>(value: boolean | T | undefined): value is T =>
-  typeof value === 'object' && value !== null
-
-const enabled = (value: boolean | object | undefined, fallback: boolean): boolean =>
-  value === undefined ? fallback : value !== false
-
-function enabledTargets(options: OxlintOptions): Record<Exclude<BlockName, 'jsx'>, boolean> {
-  return {
-    javascript: true,
-    // Manifest detection is staged in #66; explicit values and option objects work now.
-    typescript: enabled(options.typescript, false),
-    react: enabled(options.react, false),
-    nextjs: enabled(options.nextjs, false),
-    vue: enabled(options.vue, false),
-    node: enabled(options.node, true),
-    jest: enabled(options.jest, false),
-    vitest: enabled(options.vitest, false),
-  }
-}
-
-function accessibilityEnabled(options: OxlintOptions, react: boolean, vue: boolean): boolean {
-  if (options.jsx === false) {
-    return false
-  }
-  if (typeof options.jsx === 'boolean') {
-    return options.jsx || react || vue
-  }
-  if (isModuleObject(options.jsx)) {
-    const a11y = options.jsx.a11y
-    if (a11y === undefined) {
-      return react || vue
-    }
-    return enabled(a11y, false)
-  }
-  return react || vue
-}
-
 function mergedRules(
   options: OxlintOptions,
   key: BlockName,
-  moduleOptions: ModuleOptions | undefined,
-  defaults: Rules = {},
+  blockOptions: ModuleOptions | undefined,
   typeAwareOverrides?: Rules,
+  defaults: Rules = {},
 ): Rules {
   return {
     ...defaults,
     ...options.overrides?.[key],
-    ...moduleOptions?.overrides,
+    ...blockOptions?.overrides,
     ...typeAwareOverrides,
   }
 }
@@ -148,8 +113,12 @@ function intersectScopes(...scopes: readonly string[][]): string[][] {
 }
 
 /** Builds the staged flat-config blocks, in precedence order, before user configurations. */
-export function createBlocks(options: OxlintOptions, typeAwareMode = false): FlatConfigItem[] {
-  const targets = enabledTargets(options)
+export function createBlocks(
+  options: OxlintOptions,
+  project: ProjectContext,
+  typeAwareMode = false,
+): FlatConfigItem[] {
+  const targets = resolveActivation(options, project.manifest)
   const throwRules = throwConditionRules(typeAwareMode)
   const blocks: FlatConfigItem[] = [
     globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores'),
@@ -172,12 +141,12 @@ export function createBlocks(options: OxlintOptions, typeAwareMode = false): Fla
     scopedBlock(
       'lumirelle/javascript',
       PROGRAM_FILES,
-      mergedRules(options, 'javascript', options.javascript, throwRules),
+      mergedRules(options, 'javascript', options.javascript, undefined, throwRules),
     ),
   )
 
   if (targets.typescript) {
-    const moduleOptions = isModuleObject(options.typescript) ? options.typescript : undefined
+    const typescriptOptions = moduleOptions(options.typescript)
     blocks.push(
       scopedBlock(
         'lumirelle/typescript',
@@ -185,9 +154,9 @@ export function createBlocks(options: OxlintOptions, typeAwareMode = false): Fla
         mergedRules(
           options,
           'typescript',
-          moduleOptions,
+          typescriptOptions,
+          typescriptOptions?.overridesTypeAware,
           throwRules,
-          moduleOptions?.overridesTypeAware,
         ),
       ),
     )
@@ -198,27 +167,23 @@ export function createBlocks(options: OxlintOptions, typeAwareMode = false): Fla
       scopedBlock(
         'lumirelle/node',
         PROGRAM_FILES,
-        mergedRules(options, 'node', isModuleObject(options.node) ? options.node : undefined),
+        mergedRules(options, 'node', moduleOptions(options.node)),
       ),
     )
   }
 
-  if (accessibilityEnabled(options, targets.react, targets.vue)) {
-    const moduleOptions = isModuleObject(options.jsx)
-      ? isModuleObject(options.jsx.a11y)
-        ? options.jsx.a11y
-        : undefined
-      : undefined
+  if (targets.jsx) {
+    const a11yOptions = jsxA11yOptions(options)
     blocks.push(
       scopedBlock(
         'lumirelle/jsx-a11y',
-        moduleOptions?.files ?? JSX_FILES,
-        mergedRules(options, 'jsx', moduleOptions),
+        a11yOptions?.files ?? JSX_FILES,
+        mergedRules(options, 'jsx', a11yOptions),
       ),
     )
   }
 
-  const reactOptions = isModuleObject(options.react) ? options.react : undefined
+  const reactOptions = moduleOptions(options.react)
   const reactFiles = reactOptions?.files ?? JSX_FILES
   if (targets.react) {
     blocks.push(
@@ -226,11 +191,11 @@ export function createBlocks(options: OxlintOptions, typeAwareMode = false): Fla
     )
   }
 
-  const nextOptions = isModuleObject(options.nextjs) ? options.nextjs : undefined
-  const nextFiles = nextOptions?.files ?? NEXT_FILES
+  const nextjsOptions = moduleOptions(options.nextjs)
+  const nextjsFiles = nextjsOptions?.files ?? NEXT_FILES
   if (targets.nextjs) {
     blocks.push(
-      scopedBlock('lumirelle/nextjs', nextFiles, mergedRules(options, 'nextjs', nextOptions)),
+      scopedBlock('lumirelle/nextjs', nextjsFiles, mergedRules(options, 'nextjs', nextjsOptions)),
     )
   }
 
@@ -238,14 +203,14 @@ export function createBlocks(options: OxlintOptions, typeAwareMode = false): Fla
     blocks.push(
       scopedBlock(
         'lumirelle/react/routes',
-        intersectScopes(reactFiles, nextFiles, ROUTE_FILES),
-        mergedRules(options, 'react', reactOptions, ROUTE_EXPORT_RULES),
+        intersectScopes(reactFiles, nextjsFiles, ROUTE_FILES),
+        mergedRules(options, 'react', reactOptions, undefined, ROUTE_EXPORT_RULES),
       ),
     )
   }
 
   if (targets.vue) {
-    const moduleOptions = isModuleObject(options.vue) ? options.vue : undefined
+    const vueOptions = moduleOptions(options.vue)
     const defaults: Rules = {
       ...VUE_SCRIPT_SETUP_RULES,
       ...(targets.typescript ? VUE_TYPESCRIPT_SCRIPT_SETUP_RULES : {}),
@@ -253,8 +218,8 @@ export function createBlocks(options: OxlintOptions, typeAwareMode = false): Fla
     blocks.push(
       scopedBlock(
         'lumirelle/vue',
-        moduleOptions?.files ?? VUE_FILES,
-        mergedRules(options, 'vue', moduleOptions, defaults),
+        vueOptions?.files ?? VUE_FILES,
+        mergedRules(options, 'vue', vueOptions, undefined, defaults),
         { globals: VUE_SCRIPT_SETUP_GLOBALS },
       ),
     )
@@ -266,12 +231,12 @@ export function createBlocks(options: OxlintOptions, typeAwareMode = false): Fla
     if (!targets[key]) {
       continue
     }
-    const moduleOptions = isModuleObject(options[key]) ? options[key] : undefined
+    const runnerOptions = moduleOptions(options[key])
     blocks.push(
       scopedBlock(
         `lumirelle/${key}`,
-        moduleOptions?.files ?? TEST_FILES,
-        mergedRules(options, key, moduleOptions, TEST_EXCEPTION_RULES),
+        runnerOptions?.files ?? TEST_FILES,
+        mergedRules(options, key, runnerOptions, undefined, TEST_EXCEPTION_RULES),
       ),
     )
   }

@@ -117,6 +117,18 @@ function mergedRules(
   }
 }
 
+/**
+ * Minimal conditional replacement scaffold for #68.
+ *
+ * The reviewed inventory replaces this pair with the full type-aware conditions in #69-#71.
+ */
+function throwConditionRules(typeAwareMode: boolean): Rules {
+  return {
+    'no-throw-literal': typeAwareMode ? 'off' : 'error',
+    'typescript/only-throw-error': 'error',
+  }
+}
+
 function scopedBlock(
   name: string,
   files: NonNullable<FlatConfigItem['files']>,
@@ -136,8 +148,9 @@ function intersectScopes(...scopes: readonly string[][]): string[][] {
 }
 
 /** Builds the staged flat-config blocks, in precedence order, before user configurations. */
-export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
+export function createBlocks(options: OxlintOptions, typeAwareMode = false): FlatConfigItem[] {
   const targets = enabledTargets(options)
+  const throwRules = throwConditionRules(typeAwareMode)
   const blocks: FlatConfigItem[] = [
     globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores'),
   ]
@@ -159,7 +172,7 @@ export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
     scopedBlock(
       'lumirelle/javascript',
       PROGRAM_FILES,
-      mergedRules(options, 'javascript', options.javascript),
+      mergedRules(options, 'javascript', options.javascript, throwRules),
     ),
   )
 
@@ -169,7 +182,13 @@ export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
       scopedBlock(
         'lumirelle/typescript',
         TS_FILES,
-        mergedRules(options, 'typescript', moduleOptions, {}, moduleOptions?.overridesTypeAware),
+        mergedRules(
+          options,
+          'typescript',
+          moduleOptions,
+          throwRules,
+          moduleOptions?.overridesTypeAware,
+        ),
       ),
     )
   }

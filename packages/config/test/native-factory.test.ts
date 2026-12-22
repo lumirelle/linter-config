@@ -38,12 +38,16 @@ describe('staged native Oxlint factory', () => {
     expect(namedOxlint).toBe(oxlint)
   })
 
-  it('resolves the empty baseline with correctness disabled and no implicit rules', async () => {
+  it('resolves the empty baseline with correctness disabled and only staged conditional rules', async () => {
     const config = await oxlint()
 
     expect(Array.isArray(config)).toBe(false)
     expect(config.categories).toEqual({ correctness: 'off' })
-    expect(rulesOf(config)).toEqual({ 'max-nested-callbacks': 'off' })
+    expect(rulesOf(config)).toEqual({
+      'max-nested-callbacks': 'off',
+      'no-throw-literal': 'error',
+      'typescript/only-throw-error': 'error',
+    })
     expect(config.options).toBeUndefined()
   })
 
@@ -361,8 +365,10 @@ describe('staged native Oxlint factory', () => {
       },
     })
     expect(rulesOf(disabled)).toEqual({
-      'no-alert': 'off',
       'max-nested-callbacks': 'off',
+      'no-alert': 'off',
+      'no-throw-literal': 'error',
+      'typescript/only-throw-error': 'error',
     })
 
     const noA11y = await oxlint({
@@ -402,6 +408,9 @@ describe('staged native Oxlint factory', () => {
         /@see https:\/\/oxc\.rs\/docs\/guide\/usage\/linter\/nested-config\.html#what-to-expect/g,
       ),
     ).toHaveLength(2)
+    expect(declarations.match(/Root config only\./g)).toHaveLength(2)
+    expect(declarations).toContain('in a nested config, even when set to `false`.')
+    expect(declarations).toContain('The factory records this setting on `globalThis`')
     expect(declarations).not.toContain('nested?:')
     expect(declarations).not.toContain("type: 'lib'")
   })

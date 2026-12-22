@@ -52,7 +52,7 @@ export interface Diagnostic {
 
 interface OxlintReport {
   diagnostics: Array<{
-    code: string
+    code?: string
     severity: string
     filename: string
     labels?: Array<{ span: { line: number; column: number } }>
@@ -222,7 +222,11 @@ export function lint(
 }
 
 /** `eslint(eqeqeq)` -> `eqeqeq`, `antfu(no-top-level-await)` -> `antfu/no-top-level-await`. */
-function ruleIdOf(code: string): string {
+function ruleIdOf(code: string | undefined): string {
+  // Oxlint 1.98 can report a JS-plugin failure (for example an invalid fix range) without a rule code.
+  if (code === undefined) {
+    return '(no-code)'
+  }
   const match = DIAGNOSTIC_CODE.exec(code)
   if (!match) {
     throw new Error(`Oxlint reported an unexpected diagnostic code "${code}".`)

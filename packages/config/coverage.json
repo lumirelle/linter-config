@@ -1,5 +1,5 @@
 {
-  "oxlintVersion": "1.88.0",
+  "oxlintVersion": "1.98.0",
   "jsPlugins": [
     "antfu",
     "command",

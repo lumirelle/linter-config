@@ -5,6 +5,7 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       'packages/config/test/fixtures/**',
+      'benchmark/fixtures/**',
       'test/fixtures/**',
       'playground/**',
     ],

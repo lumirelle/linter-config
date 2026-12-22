@@ -186,6 +186,18 @@ importers:
         specifier: catalog:test
         version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
 
+  benchmark:
+    devDependencies:
+      '@lumirelle/linter-config':
+        specifier: workspace:*
+        version: link:../packages/config
+      oxlint:
+        specifier: 1.98.0
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
+      tsrs:
+        specifier: 7.1.0
+        version: 7.1.0
+
   docs:
     devDependencies:
       '@iconify-json/svg-spinners':
@@ -268,6 +280,15 @@ importers:
         specifier: catalog:test
         version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
 
+  playground/astro:
+    devDependencies:
+      '@lumirelle/linter-config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      oxlint:
+        specifier: catalog:check
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
+
   playground/javascript:
     devDependencies:
       '@lumirelle/linter-config':
@@ -275,7 +296,7 @@ importers:
         version: link:../../packages/config
       oxlint:
         specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
 
   playground/javascript/commonjs: {}
 
@@ -292,7 +313,7 @@ importers:
         version: 30.5.2(@types/node@22.20.8)(supports-color@7.2.0)
       oxlint:
         specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
       tsrs:
         specifier: catalog:check
         version: 7.1.0
@@ -334,6 +355,24 @@ importers:
         specifier: catalog:test
         version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
 
+  playground/next:
+    devDependencies:
+      '@lumirelle/linter-config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@lumirelle/tsconfig':
+        specifier: catalog:types
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+      oxlint:
+        specifier: catalog:check
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
+      typescript:
+        specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
+        version: 6.0.3-bridge.18.tsgo.7.0.2
+      vitest:
+        specifier: catalog:test
+        version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
+
   playground/node:
     devDependencies:
       '@jest/globals':
@@ -347,25 +386,7 @@ importers:
         version: 30.5.2(@types/node@22.20.8)(supports-color@7.2.0)
       oxlint:
         specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
-
-  playground/oxlint/next:
-    devDependencies:
-      '@lumirelle/linter-config':
-        specifier: workspace:*
-        version: link:../../../packages/config
-      '@lumirelle/tsconfig':
-        specifier: catalog:types
-        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
-      oxlint:
-        specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
-      typescript:
-        specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
-        version: 6.0.3-bridge.18.tsgo.7.0.2
-      vitest:
-        specifier: catalog:test
-        version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
 
   playground/oxlint/nuxt:
     devDependencies:
@@ -377,40 +398,7 @@ importers:
         version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       oxlint:
         specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
-      typescript:
-        specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
-        version: 6.0.3-bridge.18.tsgo.7.0.2
-
-  playground/oxlint/react:
-    devDependencies:
-      '@lumirelle/linter-config':
-        specifier: workspace:*
-        version: link:../../../packages/config
-      '@lumirelle/tsconfig':
-        specifier: catalog:types
-        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
-      oxlint:
-        specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
-      typescript:
-        specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
-        version: 6.0.3-bridge.18.tsgo.7.0.2
-      vitest:
-        specifier: catalog:test
-        version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
-
-  playground/oxlint/vue:
-    devDependencies:
-      '@lumirelle/linter-config':
-        specifier: workspace:*
-        version: link:../../../packages/config
-      '@lumirelle/tsconfig':
-        specifier: catalog:types
-        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
-      oxlint:
-        specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
       typescript:
         specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
         version: 6.0.3-bridge.18.tsgo.7.0.2
@@ -425,13 +413,37 @@ importers:
         version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       oxlint:
         specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
       typescript:
         specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
         version: 6.0.3-bridge.18.tsgo.7.0.2
       vitest:
         specifier: catalog:test
         version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
+
+  playground/react:
+    devDependencies:
+      '@lumirelle/linter-config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@lumirelle/tsconfig':
+        specifier: catalog:types
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+      oxlint:
+        specifier: catalog:check
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
+      typescript:
+        specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
+        version: 6.0.3-bridge.18.tsgo.7.0.2
+
+  playground/svelte:
+    devDependencies:
+      '@lumirelle/linter-config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      oxlint:
+        specifier: catalog:check
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
 
   playground/typescript:
     devDependencies:
@@ -443,10 +455,32 @@ importers:
         version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
       oxlint:
         specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.0.2004)
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
       tsrs:
         specifier: catalog:check
         version: 7.1.0
+      typescript:
+        specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
+        version: 6.0.3-bridge.18.tsgo.7.0.2
+      vitest:
+        specifier: catalog:test
+        version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
+
+  playground/vue:
+    dependencies:
+      vue:
+        specifier: ^3.5.44
+        version: 3.5.44(@babel/types@7.29.8)(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+    devDependencies:
+      '@lumirelle/linter-config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@lumirelle/tsconfig':
+        specifier: catalog:types
+        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
+      oxlint:
+        specifier: catalog:check
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
       typescript:
         specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
         version: 6.0.3-bridge.18.tsgo.7.0.2
@@ -1569,19 +1603,9 @@ packages:
       vite-plus:
         optional: true
 
-  '@oxlint-tsgolint/darwin-arm64@7.0.2004':
-    resolution: {integrity: sha512-uJk3ttju7Lz+Nv8WG4CsLyewoL1qf/Ny8S8OksJ7Bm/F14Tc9gMfW6arM1PCc57IzH/X/I79YsCWTgxX1FKibQ==}
-    cpu: [arm64]
-    os: [darwin]
-
   '@oxlint-tsgolint/darwin-arm64@7.1.2000':
     resolution: {integrity: sha512-9HsBJhnfuM/om/Dv6Slh1YQI0zNQ5JWEMqyD3/FhhefyCJRgY6UM1mYy1yRU27nE14ZGtkEN3dA8aRSRjYcikw==}
     cpu: [arm64]
-    os: [darwin]
-
-  '@oxlint-tsgolint/darwin-x64@7.0.2004':
-    resolution: {integrity: sha512-0BFfHTzDxNDFPcu0UZAXT6CyCJHAXM0dZveyDb4KEHa2qF/DSnOKOrmvK/wFuFol9kvijbGM9JfuOsor+zWXRw==}
-    cpu: [x64]
     os: [darwin]
 
   '@oxlint-tsgolint/darwin-x64@7.1.2000':
@@ -1589,19 +1613,9 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@oxlint-tsgolint/linux-arm64@7.0.2004':
-    resolution: {integrity: sha512-TAehQc+qdRXyDN3nl/r/3/oPrBVrbtrDeGMkFyG6mf+XphpoJ2lAMVFLclyvrVZCw02RbKROjyw8h72XwQQHcw==}
-    cpu: [arm64]
-    os: [linux]
-
   '@oxlint-tsgolint/linux-arm64@7.1.2000':
     resolution: {integrity: sha512-JD1BQfmd3ENjR941i+C++xlpESnqh8XbIG1xODNrFapvuoH7ve4RR0xd07S5msWEiVZ9Y+mFtpGqxDhxWlky5A==}
     cpu: [arm64]
-    os: [linux]
-
-  '@oxlint-tsgolint/linux-x64@7.0.2004':
-    resolution: {integrity: sha512-LPunZvm6ZbWPfHMAyfZf9ci3HHvNEzLejO8zdqO3GoVGoSEHqqufHUD7+OgeatVSaJP7uXDJ2HaNOHIoH7go4Q==}
-    cpu: [x64]
     os: [linux]
 
   '@oxlint-tsgolint/linux-x64@7.1.2000':
@@ -1609,19 +1623,9 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@oxlint-tsgolint/win32-arm64@7.0.2004':
-    resolution: {integrity: sha512-FVWplzDImWhiuawnIZVETaQecv4GWom6Jv4Fx2xj7hhXXDZ5okEgiw1gTCImHTIQsi2ycC5oSxVwrn69bMh7iw==}
-    cpu: [arm64]
-    os: [win32]
-
   '@oxlint-tsgolint/win32-arm64@7.1.2000':
     resolution: {integrity: sha512-H/lFX0I2LQCD1iZpiaInQb6PYwKa/Lk3S5BooIsKXPoSPXKMrFR1C5skVmkuuM9IHRTpQQoFuYFaUzhW2a/2RQ==}
     cpu: [arm64]
-    os: [win32]
-
-  '@oxlint-tsgolint/win32-x64@7.0.2004':
-    resolution: {integrity: sha512-7PsxuUx11Ry9DYTWcljTzRbmZY9B6O9fFFfZV+aodQEMy6pfRT3fhoQRv9PtGN/89z1pPz3nFKrsFm6WqNtX7w==}
-    cpu: [x64]
     os: [win32]
 
   '@oxlint-tsgolint/win32-x64@7.1.2000':
@@ -4274,10 +4278,6 @@ packages:
       vite-plus:
         optional: true
 
-  oxlint-tsgolint@7.0.2004:
-    resolution: {integrity: sha512-vQ9WDF3fiZJvRdSDosNOflerOCOpwol6vWzVDxW76RcU19cjTh7engvkHLvmv+tzedR8fAiJUVUGr6IVZdkzXQ==}
-    hasBin: true
-
   oxlint-tsgolint@7.1.2000:
     resolution: {integrity: sha512-68l34ESlIXFn0JtCinOxbQbGQLBUW26FNXMzyNFjNdpRdHcKGuWF9hbalDC5qaZyc9X1O4Uo3pIQj76GUJIHaA==}
     hasBin: true
@@ -6119,37 +6119,19 @@ snapshots:
       oxlint: 1.98.0(oxlint-tsgolint@7.1.2000)
       oxlint-flat-config: 0.4.0(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))
 
-  '@oxlint-tsgolint/darwin-arm64@7.0.2004':
-    optional: true
-
   '@oxlint-tsgolint/darwin-arm64@7.1.2000':
-    optional: true
-
-  '@oxlint-tsgolint/darwin-x64@7.0.2004':
     optional: true
 
   '@oxlint-tsgolint/darwin-x64@7.1.2000':
     optional: true
 
-  '@oxlint-tsgolint/linux-arm64@7.0.2004':
-    optional: true
-
   '@oxlint-tsgolint/linux-arm64@7.1.2000':
-    optional: true
-
-  '@oxlint-tsgolint/linux-x64@7.0.2004':
     optional: true
 
   '@oxlint-tsgolint/linux-x64@7.1.2000':
     optional: true
 
-  '@oxlint-tsgolint/win32-arm64@7.0.2004':
-    optional: true
-
   '@oxlint-tsgolint/win32-arm64@7.1.2000':
-    optional: true
-
-  '@oxlint-tsgolint/win32-x64@7.0.2004':
     optional: true
 
   '@oxlint-tsgolint/win32-x64@7.1.2000':
@@ -8801,16 +8783,6 @@ snapshots:
       glob-distribute: 0.1.0
       oxlint: 1.98.0(oxlint-tsgolint@7.1.2000)
 
-  oxlint-tsgolint@7.0.2004:
-    optionalDependencies:
-      '@oxlint-tsgolint/darwin-arm64': 7.0.2004
-      '@oxlint-tsgolint/darwin-x64': 7.0.2004
-      '@oxlint-tsgolint/linux-arm64': 7.0.2004
-      '@oxlint-tsgolint/linux-x64': 7.0.2004
-      '@oxlint-tsgolint/win32-arm64': 7.0.2004
-      '@oxlint-tsgolint/win32-x64': 7.0.2004
-    optional: true
-
   oxlint-tsgolint@7.1.2000:
     optionalDependencies:
       '@oxlint-tsgolint/darwin-arm64': 7.1.2000
@@ -8819,29 +8791,6 @@ snapshots:
       '@oxlint-tsgolint/linux-x64': 7.1.2000
       '@oxlint-tsgolint/win32-arm64': 7.1.2000
       '@oxlint-tsgolint/win32-x64': 7.1.2000
-
-  oxlint@1.98.0(oxlint-tsgolint@7.0.2004):
-    optionalDependencies:
-      '@oxlint/binding-android-arm-eabi': 1.98.0
-      '@oxlint/binding-android-arm64': 1.98.0
-      '@oxlint/binding-darwin-arm64': 1.98.0
-      '@oxlint/binding-darwin-x64': 1.98.0
-      '@oxlint/binding-freebsd-x64': 1.98.0
-      '@oxlint/binding-linux-arm-gnueabihf': 1.98.0
-      '@oxlint/binding-linux-arm-musleabihf': 1.98.0
-      '@oxlint/binding-linux-arm64-gnu': 1.98.0
-      '@oxlint/binding-linux-arm64-musl': 1.98.0
-      '@oxlint/binding-linux-ppc64-gnu': 1.98.0
-      '@oxlint/binding-linux-riscv64-gnu': 1.98.0
-      '@oxlint/binding-linux-riscv64-musl': 1.98.0
-      '@oxlint/binding-linux-s390x-gnu': 1.98.0
-      '@oxlint/binding-linux-x64-gnu': 1.98.0
-      '@oxlint/binding-linux-x64-musl': 1.98.0
-      '@oxlint/binding-openharmony-arm64': 1.98.0
-      '@oxlint/binding-win32-arm64-msvc': 1.98.0
-      '@oxlint/binding-win32-ia32-msvc': 1.98.0
-      '@oxlint/binding-win32-x64-msvc': 1.98.0
-      oxlint-tsgolint: 7.0.2004
 
   oxlint@1.98.0(oxlint-tsgolint@7.1.2000):
     optionalDependencies:

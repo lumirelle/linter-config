@@ -70,6 +70,18 @@ arg "[name]" help="A Stack directory name under playground/"
 '''
 run = 'nub playground/run-stacks.ts {{ usage.name if usage.name else "" }}'
 
+[tasks.benchmark]
+description = "Run the reproducible Oxlint benchmark on the deterministic fixture."
+# The project arm imports the package's built Root entry, so the benchmark needs a fresh build.
+depends = "build"
+usage = '''
+flag "-s --smoke" help="Run the quick reduced-corpus smoke validation instead of the full benchmark."
+arg "[rest]" var=#true help="Additional arguments passed to benchmark/index.ts."
+'''
+run = '''
+nub benchmark/index.ts {{ "--smoke" if usage.smoke else "" }} {{ usage.rest | join(sep=' ') if usage.rest else '' }}
+'''
+
 [tasks.formatter-gate]
 description = "Run the Oxlint/Oxfmt formatter gate on cleanable JS, TS and Vue fixtures."
 depends = "build"

@@ -59,6 +59,7 @@ describe('the repository tooling after the native cutover', () => {
     const knip = read('knip.jsonc')
 
     expect(manifest.workspaces?.packages).toEqual([
+      'benchmark',
       'docs',
       'packages/*',
       'playground/*',

@@ -10,7 +10,30 @@ import {
 } from 'vitepress-plugin-group-icons'
 import { version } from '../../package.json'
 
-const DOCS: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [
+const GUIDE: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [
+  {
+    text: 'Overview',
+    link: '/guide/',
+  },
+  {
+    text: 'Configuration',
+    link: '/guide/configuration',
+  },
+  {
+    text: 'Type-Aware Linting',
+    link: '/guide/type-aware',
+  },
+  {
+    text: 'Components',
+    link: '/guide/components',
+  },
+  {
+    text: 'CLI and Editors',
+    link: '/guide/usage',
+  },
+]
+
+const REFERENCE: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [
   {
     text: 'README',
     link: 'https://github.com/lumirelle/linter-config#readme',
@@ -43,11 +66,19 @@ export default defineConfig({
 
   themeConfig: {
     nav: [
-      { text: 'Docs', items: [{ items: DOCS }] },
+      { text: 'Guide', items: GUIDE },
+      { text: 'Reference', items: REFERENCE },
       { text: `v${version}`, items: VERSIONS },
     ],
     sidebar: {
-      '/': [{ text: 'Docs', items: DOCS }],
+      '/guide/': [
+        { text: 'Guide', items: GUIDE },
+        { text: 'Reference', items: REFERENCE },
+      ],
+      '/': [
+        { text: 'Guide', items: GUIDE },
+        { text: 'Reference', items: REFERENCE },
+      ],
     },
     editLink: {
       pattern: 'https://github.com/lumirelle/linter-config/edit/main/docs/:path',

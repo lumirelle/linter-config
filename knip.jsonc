@@ -16,11 +16,11 @@
     "oxc-minify",
     "pinia",
     "uno.css",
-    // Playground framework imports simulated without installing the framework
+    // Playground framework and Jest imports simulated without installing the packages
+    "@jest/globals",
     "next",
     "react",
     "react-dom",
-    "vue",
   ],
   "workspaces": {
     ".": {
@@ -35,9 +35,14 @@
       "ignore": ["test/fixtures/**"],
       "ignoreFiles": [
         "test/__snapshots__/**",
+        "test/fixtures/**",
         "packages/config/test/fixtures/**",
         "taze.config.js",
       ],
+    },
+    "benchmark": {
+      "entry": ["index.ts", "*.test.ts"],
+      "ignoreDependencies": ["@lumirelle/linter-config", "oxlint"],
     },
     "playground/*/*": {
       "entry": ["*.config.{js,ts,mts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],

@@ -2,6 +2,10 @@
 
 The native factory coordinates type-aware rule selection between root and nested Oxlint configs. Both options are emitted only when explicitly supplied, including `false`. Oxlint owns discovery, validation and backend resolution.
 
+## Framework Rule Inventory
+
+`lumirelle/jsx-a11y`, `lumirelle/react` and `lumirelle/nextjs` apply the exact reviewed selections from the approved native rule draft (`rules['jsx-a11y']`, `rules.react` including React performance, `rules.nextjs`, and `conditions.react.nextjsRouteFiles`). Accessibility follows active React or Vue unless `jsx`, `jsx.a11y` or `jsx: false` overrides it. Global and module overrides, including the `jsx` alias, layer over the full inventory with module overrides winning.
+
 ## File Scopes, Ignores, and Overrides
 
 `files` replaces the default scope for every contribution of `jsx.a11y`, `react`, `nextjs`, `vue`, `jest` and `vitest`, including rules, Vue setup globals, conditional rules and exceptions. Language baselines remain outside the Vue module scope. The Next.js route export exception applies only at the intersection of active React, Next.js and `**/app/**/{page,layout,route}.{jsx,tsx}` paths, including custom React and Next.js scopes. `max-nested-callbacks` is disabled on conventional tests and on the union of active runner scopes; each runner replaces only its own scope.

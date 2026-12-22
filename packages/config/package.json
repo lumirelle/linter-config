@@ -12,7 +12,15 @@
     "url": "git+https://github.com/lumirelle/linter-config.git"
   },
   "bugs": "https://github.com/lumirelle/linter-config/issues",
-  "keywords": [],
+  "keywords": [
+    "oxlint",
+    "oxlint-config",
+    "linter",
+    "lint",
+    "oxfmt",
+    "configuration",
+    "typescript"
+  ],
   "sideEffects": false,
   "exports": {
     ".": {

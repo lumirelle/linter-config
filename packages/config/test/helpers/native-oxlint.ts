@@ -2,7 +2,7 @@ import type { Diagnostic } from './oxlint-binary'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, isAbsolute, join, relative } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { scratchDirectory } from './oxlint-binary'
@@ -62,15 +62,29 @@ export function createNativeProject(
   return { directory, remove }
 }
 
-/** Runs real Oxlint 1.98 over a native consumer project and returns normalized diagnostics. */
-export function lintNativeProject(
-  directory: string,
-  patterns: string[] = ['src'],
-): { status: number | null; diagnostics: Diagnostic[]; files: number } {
+export interface NativeOxlintRunOptions {
+  cwd: string
+  /** Explicit configuration path; omit to exercise Oxlint's own configuration discovery. */
+  config?: string
+  patterns?: string[]
+}
+
+export interface NativeOxlintResult {
+  status: number | null
+  diagnostics: Diagnostic[]
+  files: number
+}
+
+/** Runs real Oxlint 1.98 from `cwd` and returns diagnostics with files relative to `cwd`. */
+export function runNativeOxlint({
+  cwd,
+  config,
+  patterns = ['src'],
+}: NativeOxlintRunOptions): NativeOxlintResult {
   const result = spawnSync(
     process.execPath,
-    [OXLINT_BIN, '--config', join(directory, 'oxlint.config.mjs'), '--format', 'json', ...patterns],
-    { cwd: directory, encoding: 'utf8' },
+    [OXLINT_BIN, ...(config ? ['--config', config] : []), '--format', 'json', ...patterns],
+    { cwd, encoding: 'utf8' },
   )
   if (result.status !== 0 && result.status !== 1) {
     throw new Error(`oxlint exited with ${result.status}: ${result.stderr}`)
@@ -83,8 +97,11 @@ export function lintNativeProject(
     diagnostics: report.diagnostics
       .map(diagnostic => {
         const label = diagnostic.labels?.[0]?.span
+        const file = isAbsolute(diagnostic.filename)
+          ? toPosixPath(relative(cwd, diagnostic.filename))
+          : toPosixPath(diagnostic.filename).replace(LEADING_DOT_SLASH, '')
         return {
-          file: toPosixPath(diagnostic.filename).replace(LEADING_DOT_SLASH, ''),
+          file,
           ruleId: ruleIdOf(diagnostic.code),
           severity: diagnostic.severity,
           line: label?.line ?? 0,
@@ -99,6 +116,18 @@ export function lintNativeProject(
           || left.ruleId.localeCompare(right.ruleId),
       ),
   }
+}
+
+/** Runs real Oxlint 1.98 over a native consumer project with its explicit configuration. */
+export function lintNativeProject(
+  directory: string,
+  patterns: string[] = ['src'],
+): NativeOxlintResult {
+  return runNativeOxlint({
+    cwd: directory,
+    config: join(directory, 'oxlint.config.mjs'),
+    patterns,
+  })
 }
 
 /** `eslint(eqeqeq)` -> `eqeqeq`, `nextjs(no-assign-module-variable)` -> `nextjs/no-assign-module-variable`. */

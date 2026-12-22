@@ -3,6 +3,7 @@ import type { ConfigInput } from 'oxlint-flat-config'
 import type { OxlintOptions } from './types'
 import { composer } from '@oxlint-flat-config/composer'
 import { createBlocks } from './blocks'
+import { resolveProject } from './project'
 
 export type * from './types'
 export type { Composer, ConfigInput }
@@ -20,7 +21,7 @@ type Awaitable<T> = T | Promise<T>
  * @returns A thenable Composer of named blocks resolving to a native Oxlint config.
  */
 function oxlint(options: OxlintOptions = {}, ...userConfigs: Awaitable<ConfigInput>[]): Composer {
-  return composer(...createBlocks(options), ...userConfigs)
+  return composer(...createBlocks(options, resolveProject()), ...userConfigs)
 }
 
 export { oxlint as default, oxlint }

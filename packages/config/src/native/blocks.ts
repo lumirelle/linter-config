@@ -1,15 +1,17 @@
 import type { FlatConfigItem } from 'oxlint-flat-config'
+import type { ProjectContext } from './project'
 import type { BlockName, ModuleOptions, OxlintOptions, Rules } from './types'
 import { globalIgnores } from 'oxlint-flat-config'
+import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
 import { resolveIgnores } from './ignores'
 
 /**
  * Staged scaffold blocks.
  *
- * Project-relative detection arrives with #66, replacement scopes and conditional contributions
+ * Project-relative detection is in place. Replacement scopes and conditional contributions arrive
  * with #67/#72/#73/#74, and the reviewed rule inventory with #69-#74. This stage keeps the named
- * block shapes, option merging, ignores and Composer addressability in place with no implicit
- * rules besides what callers configure.
+ * block shapes, activation, option merging, ignores and Composer addressability in place with no
+ * implicit rules besides what callers configure.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
@@ -19,52 +21,15 @@ const VUE_FILES = ['**/*.vue']
 const NEXT_FILES = ['**/*.{js,jsx,ts,tsx}']
 const TEST_FILES = ['**/__tests__/**/*', '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}']
 
-const isModuleObject = <T extends object>(value: boolean | T | undefined): value is T =>
-  typeof value === 'object' && value !== null
-
-const enabled = (value: boolean | object | undefined, fallback: boolean): boolean =>
-  value === undefined ? fallback : value !== false
-
-function enabledTargets(options: OxlintOptions): Record<Exclude<BlockName, 'jsx'>, boolean> {
-  return {
-    javascript: true,
-    // Manifest detection is staged in #66; explicit values and option objects work now.
-    typescript: enabled(options.typescript, false),
-    react: enabled(options.react, false),
-    nextjs: enabled(options.nextjs, false),
-    vue: enabled(options.vue, false),
-    node: enabled(options.node, true),
-    jest: enabled(options.jest, false),
-    vitest: enabled(options.vitest, false),
-  }
-}
-
-function accessibilityEnabled(options: OxlintOptions, react: boolean, vue: boolean): boolean {
-  if (options.jsx === false) {
-    return false
-  }
-  if (typeof options.jsx === 'boolean') {
-    return options.jsx || react || vue
-  }
-  if (isModuleObject(options.jsx)) {
-    const a11y = options.jsx.a11y
-    if (a11y === undefined) {
-      return react || vue
-    }
-    return enabled(a11y, false)
-  }
-  return react || vue
-}
-
 function mergedRules(
   options: OxlintOptions,
   key: BlockName,
-  moduleOptions: ModuleOptions | undefined,
+  blockOptions: ModuleOptions | undefined,
   typeAwareOverrides?: Rules,
 ): Rules {
   return {
     ...options.overrides?.[key],
-    ...moduleOptions?.overrides,
+    ...blockOptions?.overrides,
     ...typeAwareOverrides,
   }
 }
@@ -79,8 +44,8 @@ function scopedBlock(
 }
 
 /** Builds the staged flat-config blocks, in precedence order, before user configurations. */
-export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
-  const targets = enabledTargets(options)
+export function createBlocks(options: OxlintOptions, project: ProjectContext): FlatConfigItem[] {
+  const targets = resolveActivation(options, project.manifest)
   const blocks: FlatConfigItem[] = [
     globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores'),
   ]
@@ -107,12 +72,17 @@ export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
   )
 
   if (targets.typescript) {
-    const moduleOptions = isModuleObject(options.typescript) ? options.typescript : undefined
+    const typescriptOptions = moduleOptions(options.typescript)
     blocks.push(
       scopedBlock(
         'lumirelle/typescript',
         TS_FILES,
-        mergedRules(options, 'typescript', moduleOptions, moduleOptions?.overridesTypeAware),
+        mergedRules(
+          options,
+          'typescript',
+          typescriptOptions,
+          typescriptOptions?.overridesTypeAware,
+        ),
       ),
     )
   }
@@ -122,55 +92,51 @@ export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
       scopedBlock(
         'lumirelle/node',
         PROGRAM_FILES,
-        mergedRules(options, 'node', isModuleObject(options.node) ? options.node : undefined),
+        mergedRules(options, 'node', moduleOptions(options.node)),
       ),
     )
   }
 
-  if (accessibilityEnabled(options, targets.react, targets.vue)) {
-    const moduleOptions = isModuleObject(options.jsx)
-      ? isModuleObject(options.jsx.a11y)
-        ? options.jsx.a11y
-        : undefined
-      : undefined
+  if (targets.jsx) {
+    const a11yOptions = jsxA11yOptions(options)
     blocks.push(
       scopedBlock(
         'lumirelle/jsx-a11y',
-        moduleOptions?.files ?? JSX_FILES,
-        mergedRules(options, 'jsx', moduleOptions),
+        a11yOptions?.files ?? JSX_FILES,
+        mergedRules(options, 'jsx', a11yOptions),
       ),
     )
   }
 
   if (targets.react) {
-    const moduleOptions = isModuleObject(options.react) ? options.react : undefined
+    const reactOptions = moduleOptions(options.react)
     blocks.push(
       scopedBlock(
         'lumirelle/react',
-        moduleOptions?.files ?? JSX_FILES,
-        mergedRules(options, 'react', moduleOptions),
+        reactOptions?.files ?? JSX_FILES,
+        mergedRules(options, 'react', reactOptions),
       ),
     )
   }
 
   if (targets.nextjs) {
-    const moduleOptions = isModuleObject(options.nextjs) ? options.nextjs : undefined
+    const nextjsOptions = moduleOptions(options.nextjs)
     blocks.push(
       scopedBlock(
         'lumirelle/nextjs',
-        moduleOptions?.files ?? NEXT_FILES,
-        mergedRules(options, 'nextjs', moduleOptions),
+        nextjsOptions?.files ?? NEXT_FILES,
+        mergedRules(options, 'nextjs', nextjsOptions),
       ),
     )
   }
 
   if (targets.vue) {
-    const moduleOptions = isModuleObject(options.vue) ? options.vue : undefined
+    const vueOptions = moduleOptions(options.vue)
     blocks.push(
       scopedBlock(
         'lumirelle/vue',
-        moduleOptions?.files ?? VUE_FILES,
-        mergedRules(options, 'vue', moduleOptions),
+        vueOptions?.files ?? VUE_FILES,
+        mergedRules(options, 'vue', vueOptions),
       ),
     )
   }
@@ -179,12 +145,12 @@ export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
     if (!targets[key]) {
       continue
     }
-    const moduleOptions = isModuleObject(options[key]) ? options[key] : undefined
+    const runnerOptions = moduleOptions(options[key])
     blocks.push(
       scopedBlock(
         `lumirelle/${key}`,
-        moduleOptions?.files ?? TEST_FILES,
-        mergedRules(options, key, moduleOptions),
+        runnerOptions?.files ?? TEST_FILES,
+        mergedRules(options, key, runnerOptions),
       ),
     )
   }

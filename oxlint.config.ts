@@ -14,6 +14,7 @@ export default oxlint({
     // Stack examples use their own configurations and detection.
     'playground/*/src/**',
     'playground/*/app/**',
+    'playground/*/tests/**',
     'playground/*/packages/*/src/**',
   ],
   overrides: {

@@ -34,7 +34,12 @@ run = { task = "//packages/...:dev" }
 
 [tasks.build]
 description = "Run the production build."
+depends = [":build-monorepo-example"]
 run = { task = "//packages/...:build" }
+
+[tasks.build-monorepo-example]
+description = "Build the monorepo example workspace declarations before semantic linting."
+run = "tsc --build playground/monorepo"
 
 [tasks.start]
 description = "Run the source code."

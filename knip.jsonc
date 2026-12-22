@@ -32,6 +32,7 @@
         "playground/stack-harness.ts",
         "playground/run-stacks.ts",
       ],
+      "ignore": ["test/fixtures/**"],
       "ignoreFiles": [
         "test/__snapshots__/**",
         "test/fixtures/**",
@@ -44,10 +45,13 @@
       "ignoreDependencies": ["@lumirelle/linter-config", "oxlint"],
     },
     "playground/*/*": {
-      "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],
+      "entry": ["*.config.{js,ts,mts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],
     },
     "playground/*": {
-      "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],
+      "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "tests/**/*", "packages/*/src/**/*"],
+    },
+    "playground/monorepo/packages/*": {
+      "entry": ["*.config.{js,ts}", "src/**/*"],
     },
   },
 }

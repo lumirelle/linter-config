@@ -17,11 +17,13 @@
     // so they must be here.
     "playground/*.ts",
     "playground/*/*/oxlint.config.ts",
+    "playground/*/*/oxlint.config.mts",
     "playground/*/*/uno.config.ts",
     "playground/*/*/vite.config.ts",
+    "playground/*/packages/*/oxlint.config.ts",
     "playground/*/oxlint.config.ts",
     "playground/*/vite.config.ts",
     "playground/*/uno.config.ts"
   ],
-  "exclude": []
+  "exclude": ["test/fixtures/**"]
 }

@@ -7,13 +7,19 @@ import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from './framework-rules'
 import { resolveIgnores } from './ignores'
 import { base, conditions, rules as inventory } from './rules'
 import { TYPESCRIPT_ESM_ONLY, TYPESCRIPT_RULES, TYPESCRIPT_TYPE_AWARE } from './rules/typescript'
+import {
+  VUE_JAVASCRIPT_SCRIPT_SETUP_RULES,
+  VUE_RULES,
+  VUE_SCRIPT_SETUP_GLOBALS,
+  VUE_TYPESCRIPT_SCRIPT_SETUP_RULES,
+} from './rules/vue'
 
 /**
  * Staged native blocks.
  *
  * Project-relative detection, file scopes, ignores, overrides, JavaScript and Node baselines,
- * framework rule sets, the TypeScript baseline and runner inventories are in place. Remaining
- * semantic and component inventories arrive with #71 and #73. Named block shapes, activation,
+ * framework rule sets, the TypeScript baseline, Vue component checks and runner inventories are in
+ * place. Remaining semantic conditional inventory arrives with #71. Named block shapes, activation,
  * replacement file scopes, override precedence, conditional scopes and Composer addressability
  * stay in place.
  */
@@ -49,13 +55,6 @@ function inventoryRules(...sources: object[]): Rules {
 
 // Conditional contributions already owned by file scopes.
 const TEST_EXCEPTION_RULES: Rules = inventoryRules(conditions.tests.rules)
-const VUE_SCRIPT_SETUP_RULES: Rules = inventoryRules(conditions.vue.javascriptScriptSetup.rules)
-const VUE_TYPESCRIPT_SCRIPT_SETUP_RULES: Rules = inventoryRules(
-  conditions.vue.typescriptScriptSetup,
-)
-const VUE_SCRIPT_SETUP_GLOBALS: NonNullable<FlatConfigItem['globals']> = {
-  ...conditions.vue.javascriptScriptSetup.globals,
-}
 
 function mergedRules(
   options: OxlintOptions,
@@ -144,6 +143,8 @@ export function createBlocks(
   const vueFiles = targets.vue ? VUE_FILES : []
   const tsFiles = [...TYPED_FILES, ...(targets.vue ? [] : VUE_FILES)]
   const jsFiles = [...JS_FILES, ...vueFiles, ...(targets.typescript ? [] : tsFiles)]
+  const vueOptions = moduleOptions(options.vue)
+  const vueScope = vueOptions?.files ?? VUE_FILES
 
   const javascriptOptions = moduleOptions(options.javascript)
   const javascriptRules = mergedRules(
@@ -184,7 +185,7 @@ export function createBlocks(
       blocks.push(
         scopedBlock(
           'lumirelle/typescript/vue',
-          VUE_FILES,
+          vueScope,
           mergedRules(options, 'typescript', typescriptOptions, tsOverrides, {
             ...retiredRules(javascriptRules, tsRules),
             ...tsRules,
@@ -273,15 +274,15 @@ export function createBlocks(
   }
 
   if (targets.vue) {
-    const vueOptions = moduleOptions(options.vue)
     const defaults: Rules = {
-      ...VUE_SCRIPT_SETUP_RULES,
+      ...VUE_RULES,
+      ...VUE_JAVASCRIPT_SCRIPT_SETUP_RULES,
       ...(targets.typescript ? VUE_TYPESCRIPT_SCRIPT_SETUP_RULES : {}),
     }
     blocks.push(
       scopedBlock(
         'lumirelle/vue',
-        vueOptions?.files ?? VUE_FILES,
+        vueScope,
         mergedRules(options, 'vue', vueOptions, undefined, defaults),
         { globals: VUE_SCRIPT_SETUP_GLOBALS },
       ),

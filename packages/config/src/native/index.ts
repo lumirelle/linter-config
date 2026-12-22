@@ -20,8 +20,8 @@ type Awaitable<T> = T | Promise<T>
  * conditional rule selection from that record or an exact `--type-aware` CLI token before `--`.
  * Nested configs select the same rules without emitting inherited options. The root config must
  * evaluate first in a shared JavaScript context with a compatible registry protocol; see the
- * package README for the limits of native roots, wrappers, editors, isolated contexts and later
- * Composer edits.
+ * package README and configuration guide for the limits of native roots, wrappers, editors,
+ * isolated contexts, protocol mismatches and later Composer edits.
  *
  * @param options - Flat native options; see {@link OxlintOptions}.
  * @param userConfigs - Native flat configs, nested arrays, falsy values or awaitables appended after built-ins.

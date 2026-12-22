@@ -72,12 +72,12 @@ export interface OxlintOptions {
    * configs use that record to select rules, not to enable semantic linting. This requires a
    * compatible registry protocol and a shared JavaScript context.
    *
-   * The root config must be evaluated first, and an exact `--type-aware` token before `--`
-   * selects semantic replacements without changing the emitted default. Oxlint owns type-aware
-   * backend selection and project resolution; install `tsrs` (recommended) or
-   * `oxlint-tsgolint` separately. Native roots, isolated contexts, incompatible protocols,
-   * wrappers and later Composer or editor edits have the limits documented in the package
-   * README and the Oxlint nested configuration reference.
+   * The root config must evaluate first, and an exact `--type-aware` token before `--` selects
+   * semantic replacements without changing the emitted default. Oxlint owns type-aware backend
+   * selection and project resolution; install `tsrs` (recommended) or `oxlint-tsgolint` separately.
+   * Native roots, isolated contexts, incompatible protocols, wrappers and later Composer or editor
+   * changes follow the limits documented in the package README, configuration guide and Oxlint
+   * nested configuration reference.
    * @see https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect
    */
   typeAware?: boolean
@@ -86,7 +86,12 @@ export interface OxlintOptions {
    * in a nested config, even when set to `false`.
    *
    * Controls compiler diagnostics only and requires type-aware linting to be enabled; neither this
-   * option nor `--type-check` selects type-aware conditional rules.
+   * option nor `--type-check` selects type-aware conditional rules. Set it on the root factory call:
+   * nested rule selection uses the shared root registry, which requires the root config to evaluate
+   * first in a shared JavaScript context with a compatible registry protocol. Nested configs never
+   * emit inherited root options. Native roots, isolated contexts, protocol mismatches, wrappers and
+   * later Composer or editor changes follow the limits documented in the package README and
+   * configuration guide.
    * @see https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect
    */
   typeCheck?: boolean

@@ -73,9 +73,11 @@ export interface OxlintOptions {
    * compatible registry protocol and a shared JavaScript context.
    *
    * The root config must be evaluated first, and an exact `--type-aware` token before `--`
-   * selects semantic replacements without changing the emitted default. Native roots, isolated
-   * contexts, incompatible protocols, wrappers and later Composer or editor edits have the limits
-   * documented in `src/native/README.md`.
+   * selects semantic replacements without changing the emitted default. Oxlint owns type-aware
+   * backend selection and project resolution; install `tsrs` (recommended) or
+   * `oxlint-tsgolint` separately. Native roots, isolated contexts, incompatible protocols,
+   * wrappers and later Composer or editor edits have the limits documented in
+   * `src/native/README.md`.
    * @see https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect
    */
   typeAware?: boolean
@@ -83,8 +85,8 @@ export interface OxlintOptions {
    * Root config only. Oxlint reports an error if `options.typeCheck` is set
    * in a nested config, even when set to `false`.
    *
-   * Controls compiler diagnostics only; neither this option nor `--type-check` selects
-   * type-aware conditional rules.
+   * Controls compiler diagnostics only and requires type-aware linting to be enabled; neither this
+   * option nor `--type-check` selects type-aware conditional rules.
    * @see https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect
    */
   typeCheck?: boolean

@@ -18,10 +18,9 @@ import {
  * Staged native blocks.
  *
  * Project-relative detection, file scopes, ignores, overrides, JavaScript and Node baselines,
- * framework rule sets, the TypeScript baseline, Vue component checks and runner inventories are in
- * place. Remaining semantic conditional inventory arrives with #71. Named block shapes, activation,
- * replacement file scopes, override precedence, conditional scopes and Composer addressability
- * stay in place.
+ * framework rule sets, semantic conditional replacements, the TypeScript baseline, Vue component
+ * checks and runner inventories are in place. Named block shapes, activation, replacement file
+ * scopes, override precedence, conditional scopes and Composer addressability stay in place.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']

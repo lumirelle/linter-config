@@ -4,6 +4,8 @@
     "@arethetypeswrong/cli",
     "oxfmt",
     "publint",
+    // Oxlint type-aware backend for native semantic tests
+    "tsrs",
     // Optional peers
     "@angular-eslint/eslint-plugin",
     "@angular-eslint/eslint-plugin-template",

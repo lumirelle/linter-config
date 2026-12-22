@@ -57,11 +57,13 @@ function writeWorkspaceFile(directory: string, relative: string, contents: strin
   writeFileSync(file, contents)
 }
 
-function factoryConfig(options: string): string {
-  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+function factoryConfig(options: string, specifier = JSON.stringify(PACKAGE_ENTRY_URL)): string {
+  return `import oxlint from ${specifier}
 export default oxlint(${options})
 `
 }
+
+const BARE_PACKAGE_SPECIFIER = JSON.stringify('@lumirelle/linter-config')
 
 const THROW_SOURCE = "export function fail(): never {\n  throw 'bad'\n}\n"
 const JS_THROW_SOURCE = "export function fail() {\n  throw 'bad'\n}\n"
@@ -535,44 +537,56 @@ export default oxlint({ typescript: true })
       const trace = readFileSync(join(project.directory, 'trace.log'), 'utf8').trim().split('\n')
       expect(trace).toContain('root-copy')
       expect(trace).toContain('child-copy')
+      // The root copy must be evaluated before the child copy so the shared registry is populated.
+      expect(trace.indexOf('root-copy')).toBeLessThan(trace.indexOf('child-copy'))
     } finally {
       project.remove()
     }
   })
 
-  it('does not share state across incompatible registry protocols', () => {
-    const project = createNestedWorkspace('', '{ typescript: true }')
-    try {
-      installFactoryCopy(project.directory, '', 'root-copy', '2.0.0')
-      installFactoryCopy(
-        project.directory,
-        'child',
-        'child-copy',
-        '2.0.0',
-        'lumirelle.linter-config.type-aware.v2',
-      )
-      writeWorkspaceFile(
-        project.directory,
-        'oxlint.config.ts',
-        `import oxlint from '@lumirelle/linter-config'
+  it('does not share state across incompatible registry protocols with either backend', () => {
+    for (const backend of BACKENDS) {
+      const project = createNestedWorkspace('', '{ typescript: true }')
+      try {
+        installFactoryCopy(project.directory, '', 'root-copy', '2.0.0')
+        installFactoryCopy(
+          project.directory,
+          'child',
+          'child-copy',
+          '2.0.0',
+          'lumirelle.linter-config.type-aware.v2',
+        )
+        writeWorkspaceFile(
+          project.directory,
+          'oxlint.config.ts',
+          `import oxlint from '@lumirelle/linter-config'
 export default oxlint({ typescript: true, typeAware: true })
 `,
-      )
-      writeWorkspaceFile(
-        project.directory,
-        'child/oxlint.config.ts',
-        `import oxlint from '@lumirelle/linter-config'
+        )
+        writeWorkspaceFile(
+          project.directory,
+          'child/oxlint.config.ts',
+          `import oxlint from '@lumirelle/linter-config'
 export default oxlint({ typescript: true })
 `,
-      )
+        )
 
-      const result = lintNativeWorkspace(project.directory, ['child/src'])
-      expect(result.diagnostics.map(item => [item.file, item.ruleId])).toEqual([
-        ['child/src/throw.ts', 'no-throw-literal'],
-        ['child/src/throw.ts', 'typescript/only-throw-error'],
-      ])
-    } finally {
-      project.remove()
+        const result = lintNativeWorkspace(
+          project.directory,
+          ['child/src'],
+          project.directory,
+          nativeBackendEnvironment(backend),
+        )
+        expect(
+          result.diagnostics.map(item => [item.file, item.ruleId]),
+          backend,
+        ).toEqual([
+          ['child/src/throw.ts', 'no-throw-literal'],
+          ['child/src/throw.ts', 'typescript/only-throw-error'],
+        ])
+      } finally {
+        project.remove()
+      }
     }
   })
 })
@@ -588,7 +602,22 @@ interface LspMessage {
   params?: {
     items?: unknown[]
     diagnostics?: LspDiagnostic[]
+    uri?: string
   }
+}
+
+interface LspWorkspaceFolder {
+  directory: string
+  name: string
+}
+
+interface LspSession {
+  openDocument: (uri: string, text: string) => void
+  saveDocument: (uri: string, text: string) => void
+  changeWatchedFile: (uri: string, type: number) => void
+  waitForDiagnostics: (uri: string, expected: string[]) => Promise<void>
+  codes: (uri: string) => string[] | undefined
+  close: () => Promise<void>
 }
 
 function lspRuleId(code: unknown): string {
@@ -603,188 +632,321 @@ function lspRuleId(code: unknown): string {
   return scope === 'eslint' ? rule : `${scope}/${rule}`
 }
 
-describe('factory in Oxlint LSP lifecycle', () => {
-  it('reloads, replaces, deletes and recreates a root config from an external cwd', async () => {
-    const workspace = createNestedWorkspace('{ typescript: true, typeAware: true }')
-    const outside = scratchDirectory('lumirelle-lsp-cwd-')
-    const configPath = join(workspace.directory, 'oxlint.config.ts')
-    const samplePath = join(workspace.directory, 'child/src/throw.ts')
-    const sampleUri = pathToFileURL(samplePath).href
-    const server = spawn(process.execPath, [NATIVE_OXLINT_BIN, '--lsp'], {
-      cwd: outside.directory,
-    })
+function sameCodes(actual: string[], expected: string[]): boolean {
+  return (
+    actual.length === expected.length && expected.every((code, index) => actual[index] === code)
+  )
+}
 
-    let buffer = Buffer.alloc(0)
-    let lastCodes: string[] = []
-    let stderr = ''
-    let initResolve: (() => void) | undefined
-    const initializedPromise = new Promise<void>(resolve => {
-      initResolve = resolve
-    })
-    const waiters = new Set<{
-      expected: string[]
-      resolve: () => void
-      reject: (error: Error) => void
-      timer: ReturnType<typeof setTimeout>
-    }>()
+/** Starts one real `oxlint --lsp` session and tracks published diagnostics per document URI. */
+async function startLspSession(options: {
+  cwd: string
+  rootDirectory: string
+  workspaceFolders?: LspWorkspaceFolder[]
+  env?: NodeJS.ProcessEnv
+}): Promise<LspSession> {
+  const server = spawn(process.execPath, [NATIVE_OXLINT_BIN, '--lsp'], {
+    cwd: options.cwd,
+    env: options.env ? { ...process.env, ...options.env } : process.env,
+  })
+  const folders = options.workspaceFolders ?? [
+    { directory: options.rootDirectory, name: 'workspace' },
+  ]
+  const diagnostics = new Map<string, string[]>()
+  let buffer = Buffer.alloc(0)
+  let stderr = ''
+  let resolveInitialized: (() => void) | undefined
+  const initialized = new Promise<void>(resolve => {
+    resolveInitialized = resolve
+  })
+  const waiters = new Set<{
+    uri: string
+    expected: string[]
+    resolve: () => void
+    reject: (error: Error) => void
+    timer: ReturnType<typeof setTimeout>
+  }>()
 
-    const send = (message: Record<string, unknown>): void => {
-      const body = JSON.stringify({ jsonrpc: '2.0', ...message })
-      server.stdin.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`)
-    }
+  const send = (message: Record<string, unknown>): void => {
+    const body = JSON.stringify({ jsonrpc: '2.0', ...message })
+    server.stdin.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`)
+  }
 
-    const matches = (actual: string[], expected: string[]): boolean =>
-      actual.length === expected.length && expected.every((code, index) => actual[index] === code)
-
-    const waitForDiagnostics = async (expected: string[]): Promise<void> =>
-      new Promise((resolve, reject) => {
-        const waiter = {
-          expected,
-          resolve,
-          reject,
-          timer: setTimeout(() => {
+  server.stderr.on('data', data => {
+    stderr += String(data)
+  })
+  server.stdout.on('data', data => {
+    buffer = Buffer.concat([buffer, data])
+    while (buffer.includes('\r\n\r\n')) {
+      const index = buffer.indexOf('\r\n\r\n')
+      const size = Number(/Content-Length: (\d+)/iu.exec(buffer.toString('ascii', 0, index))?.[1])
+      if (buffer.length < index + 4 + size) {
+        return
+      }
+      const message = JSON.parse(
+        buffer.subarray(index + 4, index + 4 + size).toString(),
+      ) as LspMessage
+      buffer = buffer.subarray(index + 4 + size)
+      if (message.method && message.id !== null && message.id !== undefined) {
+        send({
+          id: message.id,
+          result:
+            message.method === 'workspace/configuration'
+              ? (message.params?.items ?? []).map(() => ({}))
+              : null,
+        })
+      } else if (message.id === 1) {
+        resolveInitialized?.()
+      } else if (message.method === 'textDocument/publishDiagnostics') {
+        const uri = message.params?.uri
+        if (!uri) {
+          continue
+        }
+        const codes = (message.params?.diagnostics ?? [])
+          .map(item => lspRuleId(item.code))
+          .toSorted()
+        diagnostics.set(uri, codes)
+        for (const waiter of waiters) {
+          if (waiter.uri === uri && sameCodes(codes, waiter.expected)) {
+            clearTimeout(waiter.timer)
             waiters.delete(waiter)
-            reject(
-              new Error(
-                `Timed out waiting for [${expected.join(', ')}]; last was [${lastCodes.join(', ')}]. ${stderr}`,
-              ),
-            )
-          }, 8000),
-        }
-        waiters.add(waiter)
-      })
-
-    server.stderr.on('data', data => {
-      stderr += String(data)
-    })
-    server.stdout.on('data', data => {
-      buffer = Buffer.concat([buffer, data])
-      while (buffer.includes('\r\n\r\n')) {
-        const index = buffer.indexOf('\r\n\r\n')
-        const size = Number(/Content-Length: (\d+)/iu.exec(buffer.toString('ascii', 0, index))?.[1])
-        if (buffer.length < index + 4 + size) {
-          return
-        }
-        const message = JSON.parse(
-          buffer.subarray(index + 4, index + 4 + size).toString(),
-        ) as LspMessage
-        buffer = buffer.subarray(index + 4 + size)
-        if (message.method && message.id !== null && message.id !== undefined) {
-          send({
-            id: message.id,
-            result:
-              message.method === 'workspace/configuration'
-                ? (message.params?.items ?? []).map(() => ({}))
-                : null,
-          })
-        } else if (message.id === 1) {
-          initResolve?.()
-        } else if (message.method === 'textDocument/publishDiagnostics') {
-          const diagnostics = message.params?.diagnostics ?? []
-          lastCodes = diagnostics.map(item => lspRuleId(item.code)).toSorted()
-          for (const waiter of waiters) {
-            if (matches(lastCodes, waiter.expected)) {
-              clearTimeout(waiter.timer)
-              waiters.delete(waiter)
-              waiter.resolve()
-            }
+            waiter.resolve()
           }
         }
       }
+    }
+  })
+
+  const waitForDiagnostics = async (uri: string, expected: string[]): Promise<void> => {
+    const normalized = expected.toSorted()
+    const current = diagnostics.get(uri)
+    if (current && sameCodes(current, normalized)) {
+      return
+    }
+    return new Promise((resolve, reject) => {
+      const waiter = {
+        uri,
+        expected: normalized,
+        resolve,
+        reject,
+        timer: setTimeout(() => {
+          waiters.delete(waiter)
+          reject(
+            new Error(
+              `Timed out waiting for [${normalized.join(', ')}] in ${uri}; last was [${(diagnostics.get(uri) ?? []).join(', ')}]. ${stderr}`,
+            ),
+          )
+        }, 10_000),
+      }
+      waiters.add(waiter)
     })
+  }
 
-    try {
-      send({
-        id: 1,
-        method: 'initialize',
-        params: {
-          processId: process.pid,
-          rootUri: pathToFileURL(workspace.directory).href,
-          workspaceFolders: [{ uri: pathToFileURL(workspace.directory).href, name: 'coverage' }],
-          capabilities: {
-            workspace: {
-              workspaceFolders: true,
-              didChangeWatchedFiles: { dynamicRegistration: true },
-            },
-          },
+  send({
+    id: 1,
+    method: 'initialize',
+    params: {
+      processId: process.pid,
+      rootUri: pathToFileURL(options.rootDirectory).href,
+      workspaceFolders: folders.map(folder => ({
+        uri: pathToFileURL(folder.directory).href,
+        name: folder.name,
+      })),
+      capabilities: {
+        workspace: {
+          workspaceFolders: true,
+          didChangeWatchedFiles: { dynamicRegistration: true },
         },
-      })
-      await initializedPromise
-      send({ method: 'initialized', params: {} })
+      },
+    },
+  })
+  await initialized
+  send({ method: 'initialized', params: {} })
 
-      const initial = waitForDiagnostics(['typescript/only-throw-error'])
+  return {
+    openDocument(uri, text) {
       send({
         method: 'textDocument/didOpen',
-        params: {
-          textDocument: {
-            uri: sampleUri,
-            languageId: 'typescript',
-            version: 1,
-            text: THROW_SOURCE,
-          },
-        },
+        params: { textDocument: { uri, languageId: 'typescript', version: 1, text } },
       })
-      await initial
-
-      const steps: { expected: string[]; type: number; write: () => string | null }[] = [
-        {
-          expected: ['no-throw-literal'],
-          type: 2,
-          write: () => factoryConfig('{ typescript: true, typeAware: false }'),
-        },
-        {
-          expected: ['typescript/only-throw-error'],
-          type: 2,
-          write: () => factoryConfig('{ typescript: true, typeAware: true }'),
-        },
-        {
-          expected: ['no-throw-literal'],
-          type: 2,
-          write: () => factoryConfig('{ typescript: true }'),
-        },
-        {
-          expected: ['no-throw-literal'],
-          type: 2,
-          write: () => 'export default { options: { typeAware: false } }\n',
-        },
-        {
-          expected: ['no-throw-literal'],
-          type: 3,
-          write: () => null,
-        },
-        {
-          expected: ['typescript/only-throw-error'],
-          type: 1,
-          write: () => factoryConfig('{ typescript: true, typeAware: true }'),
-        },
-      ]
-      for (const step of steps) {
-        const next = waitForDiagnostics(step.expected)
-        const contents = step.write()
-        if (contents === null) {
-          rmSync(configPath)
-        } else {
-          writeFileSync(configPath, contents)
-        }
-        send({
-          method: 'workspace/didChangeWatchedFiles',
-          params: { changes: [{ uri: pathToFileURL(configPath).href, type: step.type }] },
-        })
-        send({
-          method: 'textDocument/didSave',
-          params: { textDocument: { uri: sampleUri }, text: THROW_SOURCE },
-        })
-        await next
-      }
-    } finally {
+    },
+    saveDocument(uri, text) {
+      send({
+        method: 'textDocument/didSave',
+        params: { textDocument: { uri }, text },
+      })
+    },
+    changeWatchedFile(uri, type) {
+      send({
+        method: 'workspace/didChangeWatchedFiles',
+        params: { changes: [{ uri, type }] },
+      })
+    },
+    waitForDiagnostics,
+    codes(uri) {
+      return diagnostics.get(uri)
+    },
+    async close() {
       for (const waiter of waiters) {
         clearTimeout(waiter.timer)
       }
+      waiters.clear()
       const closed = once(server, 'close')
       server.kill()
       await closed
-      workspace.remove()
+    },
+  }
+}
+
+const LSP_LIFECYCLE_CASES = [
+  { cwd: 'inside', copies: false },
+  { cwd: 'outside', copies: true },
+] as const
+
+describe.each(BACKENDS)('factory in Oxlint LSP lifecycle with %s backend', backend => {
+  const env = nativeBackendEnvironment(backend)
+
+  it.each(LSP_LIFECYCLE_CASES)(
+    'reloads, replaces, deletes and recreates a root config from $cwd cwd (copies: $copies)',
+    async ({ cwd, copies }) => {
+      const workspace = createNestedWorkspace('{ typescript: true, typeAware: true }')
+      const outside = scratchDirectory('lumirelle-lsp-cwd-')
+      const configPath = join(workspace.directory, 'oxlint.config.ts')
+      const samplePath = join(workspace.directory, 'child/src/throw.ts')
+      const sampleUri = pathToFileURL(samplePath).href
+      if (copies) {
+        installFactoryCopy(workspace.directory, '', 'root-copy', '2.0.0')
+        installFactoryCopy(workspace.directory, 'child', 'child-copy', '2.1.0')
+        writeWorkspaceFile(
+          workspace.directory,
+          'oxlint.config.ts',
+          factoryConfig('{ typescript: true, typeAware: true }', BARE_PACKAGE_SPECIFIER),
+        )
+        writeWorkspaceFile(
+          workspace.directory,
+          'child/oxlint.config.ts',
+          factoryConfig('{ typescript: true }', BARE_PACKAGE_SPECIFIER),
+        )
+      }
+      const configSource = (options: string): string =>
+        copies ? factoryConfig(options, BARE_PACKAGE_SPECIFIER) : factoryConfig(options)
+      const session = await startLspSession({
+        cwd: cwd === 'inside' ? workspace.directory : outside.directory,
+        rootDirectory: workspace.directory,
+        env,
+      })
+
+      try {
+        const initial = session.waitForDiagnostics(sampleUri, ['typescript/only-throw-error'])
+        session.openDocument(sampleUri, THROW_SOURCE)
+        await initial
+
+        if (copies) {
+          const trace = readFileSync(join(workspace.directory, 'trace.log'), 'utf8')
+            .trim()
+            .split('\n')
+          expect(trace).toContain('root-copy')
+          expect(trace).toContain('child-copy')
+          expect(trace.indexOf('root-copy')).toBeLessThan(trace.indexOf('child-copy'))
+        }
+
+        const steps: { expected: string[]; type: number; write: () => string | null }[] = [
+          {
+            expected: ['no-throw-literal'],
+            type: 2,
+            write: () => configSource('{ typescript: true, typeAware: false }'),
+          },
+          {
+            expected: ['typescript/only-throw-error'],
+            type: 2,
+            write: () => configSource('{ typescript: true, typeAware: true }'),
+          },
+          {
+            expected: ['no-throw-literal'],
+            type: 2,
+            write: () => configSource('{ typescript: true }'),
+          },
+          {
+            expected: ['no-throw-literal'],
+            type: 2,
+            write: () => 'export default { options: { typeAware: false } }\n',
+          },
+          {
+            expected: ['no-throw-literal'],
+            type: 3,
+            write: () => null,
+          },
+          {
+            expected: ['typescript/only-throw-error'],
+            type: 1,
+            write: () => configSource('{ typescript: true, typeAware: true }'),
+          },
+        ]
+        for (const step of steps) {
+          const next = session.waitForDiagnostics(sampleUri, step.expected)
+          const contents = step.write()
+          if (contents === null) {
+            rmSync(configPath)
+          } else {
+            writeFileSync(configPath, contents)
+          }
+          session.changeWatchedFile(pathToFileURL(configPath).href, step.type)
+          session.saveDocument(sampleUri, THROW_SOURCE)
+          await next
+        }
+      } finally {
+        await session.close()
+        workspace.remove()
+        outside.remove()
+      }
+    },
+    40_000,
+  )
+})
+
+describe.each(BACKENDS)('factory workspace isolation in Oxlint LSP with %s backend', backend => {
+  const env = nativeBackendEnvironment(backend)
+
+  it('keeps workspace settings and nested registry state isolated', async () => {
+    const first = createNestedWorkspace('{ typescript: true, typeAware: true }')
+    const second = createNestedWorkspace('{ typescript: true, typeAware: false }')
+    const outside = scratchDirectory('lumirelle-lsp-workspaces-')
+    const firstRootUri = pathToFileURL(join(first.directory, 'src/throw.ts')).href
+    const firstChildUri = pathToFileURL(join(first.directory, 'child/src/throw.ts')).href
+    const secondRootUri = pathToFileURL(join(second.directory, 'src/throw.ts')).href
+    const secondChildUri = pathToFileURL(join(second.directory, 'child/src/throw.ts')).href
+    const session = await startLspSession({
+      cwd: outside.directory,
+      rootDirectory: first.directory,
+      workspaceFolders: [
+        { directory: first.directory, name: 'first' },
+        { directory: second.directory, name: 'second' },
+      ],
+      env,
+    })
+
+    try {
+      const expected = [
+        [firstRootUri, ['typescript/only-throw-error']],
+        [firstChildUri, ['typescript/only-throw-error']],
+        [secondRootUri, ['no-throw-literal']],
+        [secondChildUri, ['no-throw-literal']],
+      ] as const
+      const pending = expected.map(async ([uri, codes]) => {
+        await session.waitForDiagnostics(uri, [...codes])
+      })
+      for (const [uri] of expected) {
+        session.openDocument(uri, THROW_SOURCE)
+      }
+      await Promise.all(pending)
+      for (const [uri, codes] of expected) {
+        expect(session.codes(uri), uri).toEqual([...codes])
+      }
+    } finally {
+      await session.close()
+      first.remove()
+      second.remove()
       outside.remove()
     }
-  }, 30_000)
+  }, 40_000)
 })

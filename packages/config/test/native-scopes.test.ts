@@ -209,7 +209,15 @@ export default oxlint({
         result.diagnostics
           .filter(diagnostic => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
           .map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
-      ).toEqual(['legacy/a.js:no-debugger', 'specs/a.js:no-var', 'src/a.js:max-nested-callbacks'])
+      ).toEqual([
+        'legacy/a.js:no-debugger',
+        'legacy/a.js:jest/require-hook',
+        'specs/a.js:no-var',
+        'specs/a.js:vitest/require-hook',
+        'specs/a.js:vitest/require-hook',
+        'specs/a.js:vitest/require-hook',
+        'src/a.js:max-nested-callbacks',
+      ])
     } finally {
       fixture.remove()
     }
@@ -241,8 +249,14 @@ export default oxlint({
           .map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
         'src/a.js:max-nested-callbacks',
+        'src/a.test.js:jest/require-hook',
         'src/a.test.js:no-var',
+        'src/a.test.js:vitest/require-hook',
         'src/a.test.js:no-debugger',
+        'src/a.test.js:jest/require-hook',
+        'src/a.test.js:vitest/require-hook',
+        'src/a.test.js:jest/require-hook',
+        'src/a.test.js:vitest/require-hook',
       ])
     } finally {
       fixture.remove()

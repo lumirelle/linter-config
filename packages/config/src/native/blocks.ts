@@ -3,6 +3,7 @@ import type { ProjectContext } from './project'
 import type { BlockName, ModuleOptions, OxlintOptions, Rules } from './types'
 import { globalIgnores } from 'oxlint-flat-config'
 import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
+import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from './framework-rules'
 import { resolveIgnores } from './ignores'
 
 /**
@@ -23,29 +24,6 @@ const ROUTE_FILES = ['**/app/**/{page,layout,route}.{jsx,tsx}']
 const TEST_FILES = ['**/__tests__/**/*', '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}']
 
 // Conditional contributions already owned by file scopes; full rule inventories arrive later.
-const ROUTE_EXPORT_RULES: Rules = {
-  'react/only-export-components': [
-    'error',
-    {
-      allowExportNames: [
-        'dynamic',
-        'dynamicParams',
-        'revalidate',
-        'fetchCache',
-        'runtime',
-        'preferredRegion',
-        'maxDuration',
-        'generateStaticParams',
-        'metadata',
-        'generateMetadata',
-        'viewport',
-        'generateViewport',
-        'generateImageMetadata',
-        'generateSitemaps',
-      ],
-    },
-  ],
-}
 const TEST_EXCEPTION_RULES: Rules = {
   'max-nested-callbacks': 'off',
 }
@@ -178,7 +156,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/jsx-a11y',
         a11yOptions?.files ?? JSX_FILES,
-        mergedRules(options, 'jsx', a11yOptions),
+        mergedRules(options, 'jsx', a11yOptions, undefined, FRAMEWORK_RULES['jsx-a11y']),
       ),
     )
   }
@@ -187,7 +165,11 @@ export function createBlocks(
   const reactFiles = reactOptions?.files ?? JSX_FILES
   if (targets.react) {
     blocks.push(
-      scopedBlock('lumirelle/react', reactFiles, mergedRules(options, 'react', reactOptions)),
+      scopedBlock(
+        'lumirelle/react',
+        reactFiles,
+        mergedRules(options, 'react', reactOptions, undefined, FRAMEWORK_RULES.react),
+      ),
     )
   }
 
@@ -195,7 +177,11 @@ export function createBlocks(
   const nextjsFiles = nextjsOptions?.files ?? NEXT_FILES
   if (targets.nextjs) {
     blocks.push(
-      scopedBlock('lumirelle/nextjs', nextjsFiles, mergedRules(options, 'nextjs', nextjsOptions)),
+      scopedBlock(
+        'lumirelle/nextjs',
+        nextjsFiles,
+        mergedRules(options, 'nextjs', nextjsOptions, undefined, FRAMEWORK_RULES.nextjs),
+      ),
     )
   }
 
@@ -204,7 +190,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/react/routes',
         intersectScopes(reactFiles, nextjsFiles, ROUTE_FILES),
-        mergedRules(options, 'react', reactOptions, undefined, ROUTE_EXPORT_RULES),
+        mergedRules(options, 'react', reactOptions, undefined, REACT_NEXTJS_ROUTE_RULES),
       ),
     )
   }

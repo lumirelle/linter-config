@@ -136,9 +136,11 @@ export default oxlint({
       expect(
         result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
+        'web/other/app/page.tsx:react/only-export-components',
         'web/site/app/layout.tsx:react/only-export-components',
         'web/site/app/nested/page.tsx:react/only-export-components',
         'web/site/app/route.tsx:react/only-export-components',
+        'web/site/Card.tsx:react/only-export-components',
       ])
     } finally {
       fixture.remove()
@@ -284,7 +286,7 @@ export default oxlint({
     expect(rulesOf(disabled)['react/only-export-components']).toBeUndefined()
 
     const noNext = await oxlint({ react: true, nextjs: false })
-    expect(rulesOf(noNext)['react/only-export-components']).toBeUndefined()
+    expect(rulesOf(noNext)['react/only-export-components']).toBe('error')
   })
 
   it('keeps route exception and module rules inside custom React and Next.js scopes', () => {
@@ -320,11 +322,14 @@ export default oxlint({
       ).toEqual([
         'admin/site/app/page.tsx:no-var',
         'web/Card.tsx:no-debugger',
+        'web/Card.tsx:react/only-export-components',
         'web/other/app/page.tsx:no-debugger',
+        'web/other/app/page.tsx:react/only-export-components',
         'web/site/app/page.tsx:no-debugger',
         'web/site/app/page.tsx:no-var',
         'web/site/Card.tsx:no-debugger',
         'web/site/Card.tsx:no-var',
+        'web/site/Card.tsx:react/only-export-components',
       ])
     } finally {
       fixture.remove()

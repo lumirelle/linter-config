@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { listExamples, listStacks, resolveExample, resolveStack } from '../../playground/examples'
 
 /** Every surviving Oxlint example, sorted. */
-const STACKS = ['next', 'nuxt', 'react', 'ts', 'ts-monorepo', 'vue', 'webext']
+const STACKS = ['nuxt', 'ts', 'ts-monorepo', 'vue', 'webext']
 const EXAMPLE_NAMES = STACKS.map(stack => `oxlint/${stack}`).toSorted()
 
 describe('the example registry', () => {
@@ -23,10 +23,10 @@ describe('the example registry', () => {
   })
 
   it('rejects unknown names with the registered vocabulary', async () => {
-    await expect(resolveExample('eslint/ts')).rejects.toThrow(/Valid examples: oxlint\/next/)
+    await expect(resolveExample('eslint/ts')).rejects.toThrow(/Valid examples: oxlint\/nuxt/)
 
     await expect(resolveStack('unknown')).rejects.toThrow(
-      'Unknown stack "unknown". Valid stacks: next, nuxt, react, ts, ts-monorepo, vue, webext',
+      'Unknown stack "unknown". Valid stacks: nuxt, ts, ts-monorepo, vue, webext',
     )
   })
 

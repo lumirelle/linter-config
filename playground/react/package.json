@@ -1,12 +1,11 @@
 {
-  "name": "@lumirelle/example-oxlint-react",
+  "name": "@lumirelle/example-react",
   "type": "module",
   "private": true,
   "devDependencies": {
     "@lumirelle/linter-config": "workspace:*",
     "@lumirelle/tsconfig": "catalog:types",
     "oxlint": "catalog:check",
-    "typescript": "catalog:types",
-    "vitest": "catalog:test"
+    "typescript": "catalog:types"
   }
 }

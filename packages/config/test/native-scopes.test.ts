@@ -57,12 +57,34 @@ describe('native file scopes', () => {
       'vue/require-typed-ref': 'error',
     })
 
-    expect(overrideWith(config, 'no-debugger').files).toEqual(
-      expect.arrayContaining(['**/*.js', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    const jsFiles = overrideWith(config, 'no-debugger').files
+    expect(jsFiles).toEqual(
+      expect.arrayContaining(['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.vue']),
     )
-    expect(overrideWith(config, 'typescript/no-explicit-any').files).toEqual(
-      expect.arrayContaining(['**/*.ts', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    expect(jsFiles).not.toContain('**/*.tsx')
+    expect(jsFiles).not.toContain('**/*.svelte')
+    expect(jsFiles).not.toContain('**/*.astro')
+
+    const tsFiles = overrideWith(config, 'typescript/no-explicit-any').files
+    expect(tsFiles).toEqual(
+      expect.arrayContaining([
+        '**/*.ts',
+        '**/*.tsx',
+        '**/*.mts',
+        '**/*.cts',
+        '**/*.svelte',
+        '**/*.astro',
+      ]),
     )
+    expect(tsFiles).not.toContain('**/*.vue')
+
+    const typescriptVue = (config.overrides ?? []).find(
+      override =>
+        override.files?.length === 1
+        && override.files[0] === '**/*.vue'
+        && 'typescript/no-explicit-any' in (override.rules ?? {}),
+    )
+    expect(typescriptVue?.rules).toMatchObject({ 'typescript/no-explicit-any': 'error' })
 
     const jsOnly = await oxlint({
       typescript: false,

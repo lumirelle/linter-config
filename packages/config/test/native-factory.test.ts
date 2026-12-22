@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
 
@@ -32,14 +33,31 @@ function overrideWith(
   return override
 }
 
+/** Effective rules for one file after applying every matching resolved override in order. */
+function effectiveRules(config: OxlintConfig, file: string): Rules {
+  const rules: Rules = { ...config.rules }
+  for (const override of config.overrides ?? []) {
+    const included = (override.files ?? ['**/*']).some(pattern =>
+      minimatch(file, pattern, { dot: true }),
+    )
+    const excluded = (override.excludeFiles ?? []).some(pattern =>
+      minimatch(file, pattern, { dot: true }),
+    )
+    if (included && !excluded) {
+      Object.assign(rules, override.rules ?? {})
+    }
+  }
+  return rules
+}
+
 describe('staged native Oxlint factory', () => {
   it('exports the factory as both default and named export', () => {
     expect(typeof oxlint).toBe('function')
     expect(namedOxlint).toBe(oxlint)
   })
 
-  it('resolves the empty baseline with correctness disabled and only staged conditional rules', async () => {
-    const config = await oxlint()
+  it('resolves the JavaScript fallback baseline with correctness disabled and staged conditional rules', async () => {
+    const config = await oxlint({ typescript: false })
 
     expect(Array.isArray(config)).toBe(false)
     expect(config.categories).toEqual({ correctness: 'off' })
@@ -127,13 +145,14 @@ describe('staged native Oxlint factory', () => {
       },
     })
 
-    const rules = rulesOf(config)
-    expect(rules['no-alert']).toBe('error')
-    expect(rules['no-console']).toBe('error')
-    expect(rules['typescript/no-explicit-any']).toBe('warn')
-    expect(rules['typescript/no-floating-promises']).toBe('error')
-    expect(rules['jsx-a11y/alt-text']).toBe('warn')
-    expect(rules['react/rules-of-hooks']).toBe('error')
+    const jsRules = effectiveRules(config, 'src/example.js')
+    expect(jsRules['no-alert']).toBe('error')
+    expect(jsRules['no-console']).toBe('error')
+    const tsRules = effectiveRules(config, 'src/example.ts')
+    expect(tsRules['typescript/no-explicit-any']).toBe('warn')
+    expect(tsRules['typescript/no-floating-promises']).toBe('error')
+    expect(effectiveRules(config, 'src/example.tsx')['jsx-a11y/alt-text']).toBe('warn')
+    expect(effectiveRules(config, 'apps/web/example.tsx')['react/rules-of-hooks']).toBe('error')
     expect(overrideWith(config, 'react/rules-of-hooks').files).toEqual(['apps/web/**/*.tsx'])
   })
 
@@ -158,6 +177,7 @@ describe('staged native Oxlint factory', () => {
 
   it('supports append, prepend, insert, override, replace, remove and rule edits', async () => {
     const config = await oxlint({
+      typescript: false,
       node: { overrides: { 'no-console': 'warn', 'node/no-path-concat': 'warn' } },
       vitest: { overrides: { 'no-debugger': 'error', 'no-console': 'warn' } },
     })
@@ -207,11 +227,13 @@ describe('staged native Oxlint factory', () => {
 
   it('removes a named block and replaces its old contents', async () => {
     const removed = await oxlint({
+      typescript: false,
       vitest: { overrides: { 'no-console': 'error' } },
     }).remove('lumirelle/vitest')
     expect(rulesOf(removed)['no-console']).toBeUndefined()
 
     const replaced = await oxlint({
+      typescript: false,
       vitest: { overrides: { 'no-console': 'error' } },
     }).replace('lumirelle/vitest', {
       name: 'consumer/vitest',
@@ -241,12 +263,23 @@ describe('staged native Oxlint factory', () => {
       vitest: { files: ['specs/**/*.test.ts'], overrides: { 'vitest/no-disabled-tests': 'error' } },
     })
 
-    expect(overrideWith(config, 'no-alert').files).toEqual(
-      expect.arrayContaining(['**/*.js', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    const jsFiles = overrideWith(config, 'no-alert').files
+    expect(jsFiles).toEqual(
+      expect.arrayContaining(['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.vue']),
     )
-    expect(overrideWith(config, 'typescript/no-explicit-any').files).toEqual(
-      expect.arrayContaining(['**/*.ts', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    expect(jsFiles).not.toContain('**/*.tsx')
+    const tsFiles = overrideWith(config, 'typescript/no-explicit-any').files
+    expect(tsFiles).toEqual(
+      expect.arrayContaining([
+        '**/*.ts',
+        '**/*.tsx',
+        '**/*.mts',
+        '**/*.cts',
+        '**/*.svelte',
+        '**/*.astro',
+      ]),
     )
+    expect(tsFiles).not.toContain('**/*.vue')
     expect(overrideWith(config, 'jsx-a11y/alt-text').files).toEqual(['apps/web/**/*.tsx'])
     expect(overrideWith(config, 'react/rules-of-hooks').files).toEqual(['apps/web/**/*.tsx'])
     expect(overrideWith(config, 'nextjs/no-assign-module-variable').files).toEqual([
@@ -283,17 +316,23 @@ describe('staged native Oxlint factory', () => {
       vitest: { overrides: { 'vitest/no-disabled-tests': 'warn' } },
     })
 
-    expect(rulesOf(config)).toMatchObject({
+    expect(effectiveRules(config, 'src/example.js')).toMatchObject({
       'no-alert': 'warn',
+      'node/no-path-concat': 'warn',
+    })
+    expect(effectiveRules(config, 'src/example.ts')).toMatchObject({
       'typescript/no-explicit-any': 'warn',
+    })
+    expect(effectiveRules(config, 'src/example.tsx')).toMatchObject({
       'jsx-a11y/alt-text': 'warn',
       'react/rules-of-hooks': 'warn',
       'nextjs/no-assign-module-variable': 'warn',
-      'vue/no-import-compiler-macros': 'warn',
-      'node/no-path-concat': 'warn',
-      'jest/no-disabled-tests': 'warn',
-      'vitest/no-disabled-tests': 'warn',
     })
+    expect(effectiveRules(config, 'src/example.vue')).toMatchObject({
+      'vue/no-import-compiler-macros': 'warn',
+    })
+    expect(effectiveRules(config, 'src/example.test.js')['jest/no-disabled-tests']).toBe('warn')
+    expect(effectiveRules(config, 'src/example.test.ts')['vitest/no-disabled-tests']).toBe('warn')
   })
 
   it('resolves built-ins through block, module, semantic, appended and Composer overrides', async () => {

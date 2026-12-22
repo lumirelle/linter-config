@@ -5,19 +5,23 @@ import { globalIgnores } from 'oxlint-flat-config'
 import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
 import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from './framework-rules'
 import { resolveIgnores } from './ignores'
+import { TYPESCRIPT_ESM_ONLY, TYPESCRIPT_RULES, TYPESCRIPT_TYPE_AWARE } from './rules/typescript'
 
 /**
  * Staged native blocks.
  *
- * Project-relative detection is in place. The remaining rule inventory arrives with #69-#74 and
- * full handoff wiring later. This stage keeps named block shapes, activation, replacement file
- * scopes, ignores, override precedence, scoped conditional exceptions and Composer addressability
- * in place.
+ * Project-relative detection is in place. The TypeScript baseline arrives with #70; the remaining
+ * rule inventory arrives with #69, #71-#74 and full handoff wiring later. This stage keeps named
+ * block shapes, activation, replacement file scopes, ignores, override precedence, scoped
+ * conditional exceptions and Composer addressability in place.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
+const JS_FILES = ['**/*.{js,jsx,mjs,cjs}']
+const TYPED_FILES = ['**/*.{ts,tsx,mts,cts,svelte,astro}']
+const TS_ESM_FILES = ['**/*.{ts,tsx,mts}']
+const TS_COMMONJS_ESM_FILES = ['**/*.mts']
 const JSX_FILES = ['**/*.{jsx,tsx}']
-const TS_FILES = ['**/*.{ts,mts,cts,tsx}', '**/*.{vue,svelte,astro}']
 const VUE_FILES = ['**/*.vue']
 const NEXT_FILES = ['**/*.{js,jsx,ts,tsx}']
 const ROUTE_FILES = ['**/app/**/{page,layout,route}.{jsx,tsx}']
@@ -90,6 +94,23 @@ function intersectScopes(...scopes: readonly string[][]): string[][] {
   )
 }
 
+/** Retires JavaScript-only rules so a typed component scope uses only its TypeScript baseline. */
+function retiredRules(source: Rules, replacement: Rules): Rules {
+  return Object.fromEntries(
+    Object.keys(source)
+      .filter(rule => !(rule in replacement))
+      .map(rule => [rule, 'off']),
+  )
+}
+
+/** TypeScript baseline rules with the selected type-aware fallback mode applied. */
+function typescriptRules(typeAwareMode: boolean): Rules {
+  return {
+    ...TYPESCRIPT_RULES,
+    ...TYPESCRIPT_TYPE_AWARE[typeAwareMode ? 'on' : 'off'],
+  }
+}
+
 /** Builds the staged flat-config blocks, in precedence order, before user configurations. */
 export function createBlocks(
   options: OxlintOptions,
@@ -115,27 +136,51 @@ export function createBlocks(
 
   blocks.push({ name: 'lumirelle/base', env: { browser: true, node: true } })
 
-  blocks.push(
-    scopedBlock(
-      'lumirelle/javascript',
-      PROGRAM_FILES,
-      mergedRules(options, 'javascript', options.javascript, undefined, throwRules),
-    ),
+  const vueFiles = targets.vue ? VUE_FILES : []
+  const tsFiles = [...TYPED_FILES, ...(targets.vue ? [] : VUE_FILES)]
+  const jsFiles = [...JS_FILES, ...vueFiles, ...(targets.typescript ? [] : tsFiles)]
+
+  const javascriptOptions = moduleOptions(options.javascript)
+  const javascriptRules = mergedRules(
+    options,
+    'javascript',
+    javascriptOptions,
+    undefined,
+    throwRules,
   )
+  blocks.push(scopedBlock('lumirelle/javascript', jsFiles, javascriptRules))
 
   if (targets.typescript) {
     const typescriptOptions = moduleOptions(options.typescript)
+    const tsRules = typescriptRules(typeAwareMode)
+    const tsOverrides = typescriptOptions?.overridesTypeAware
     blocks.push(
       scopedBlock(
         'lumirelle/typescript',
-        TS_FILES,
-        mergedRules(
-          options,
-          'typescript',
-          typescriptOptions,
-          typescriptOptions?.overridesTypeAware,
-          throwRules,
+        tsFiles,
+        mergedRules(options, 'typescript', typescriptOptions, tsOverrides, tsRules),
+      ),
+    )
+
+    if (targets.vue) {
+      blocks.push(
+        scopedBlock(
+          'lumirelle/typescript/vue',
+          VUE_FILES,
+          mergedRules(options, 'typescript', typescriptOptions, tsOverrides, {
+            ...retiredRules(javascriptRules, tsRules),
+            ...tsRules,
+          }),
         ),
+      )
+    }
+
+    const commonjs = project.manifest.type === 'commonjs'
+    blocks.push(
+      scopedBlock(
+        'lumirelle/typescript/esm',
+        commonjs ? TS_COMMONJS_ESM_FILES : TS_ESM_FILES,
+        mergedRules(options, 'typescript', typescriptOptions, tsOverrides, TYPESCRIPT_ESM_ONLY),
       ),
     )
   }

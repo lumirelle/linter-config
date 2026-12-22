@@ -14,6 +14,14 @@ The native factory coordinates type-aware rule selection between root and nested
 
 Rule precedence runs from built-in defaults and conditions through top-level `overrides[block]`, module-level `<block>.overrides` and `typescript.overridesTypeAware`, then appended user configs and Composer operations. Both override forms address every block, the `jsx` override key aliases `lumirelle/jsx-a11y`, and disabled targets stay disabled.
 
+## Jest and Vitest Runner Rules
+
+Direct `jest` and `vitest` dependencies in the nearest manifest activate the corresponding runner blocks. Explicit booleans override detection, and an option object enables the runner with its custom scope and overrides. Conventional tests keep both active runners on their default scopes, so both reviewed inventories overlap there until the suites are split. A runner's `files` option replaces only that runner's scope for its complete rule set and overrides.
+
+`lumirelle/jest` and `lumirelle/vitest` carry the exact `rules.jest` and `rules.vitest` selections from `src/native/rules.ts`, preserving every severity and option, including the warning-level `vitest/warn-todo`. Top-level `overrides.jest` or `overrides.vitest` apply before module-level overrides, and both stay inside the runner's resolved scope. Disabled runners emit neither rules nor scoped overrides.
+
+`conditions.tests.rules` turns `max-nested-callbacks` off after the language baselines on conventional tests regardless of runner activation and on the union of every active runner scope, including explicit replacement globs. The runner rule blocks themselves keep their own replacement scopes, so Jest rules never leak into a Vitest-only scope and vice versa. Conventional tests retain the exception even when both runners are disabled or split, while ordinary files and unconventional files outside every active runner scope keep the baseline `max-nested-callbacks` selection.
+
 ## JavaScript and Node Baselines
 
 The `lumirelle/javascript` baseline applies the approved `eslint`, `oxc`, `unicorn`, `import`, `promise` and `jsdoc` selections to JavaScript and JSX files, Vue files, and typed files when TypeScript is disabled, including scripts and tests. Its conditional `typeAware` fallback changes with the resolved type-aware mode; semantic replacements stay selected for explicit `--type-aware` runs. JavaScript cannot be disabled.

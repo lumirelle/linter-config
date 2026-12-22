@@ -18,8 +18,8 @@ import {
  * Staged native blocks.
  *
  * Project-relative detection, file scopes, ignores, overrides, JavaScript and Node baselines,
- * framework rule sets, the TypeScript baseline and Vue component checks are in place. Remaining
- * conditional and runner inventories arrive with #71 and #74. Named block shapes, activation,
+ * framework rule sets, the TypeScript baseline, Vue component checks and runner inventories are in
+ * place. Remaining semantic conditional inventory arrives with #71. Named block shapes, activation,
  * replacement file scopes, override precedence, conditional scopes and Composer addressability
  * stay in place.
  */
@@ -289,18 +289,21 @@ export function createBlocks(
     )
   }
 
-  blocks.push(scopedBlock('lumirelle/tests', TEST_FILES, TEST_EXCEPTION_RULES))
+  const activeRunners = (['jest', 'vitest'] as const)
+    .filter(key => targets[key])
+    .map(key => {
+      const runnerOptions = moduleOptions(options[key])
+      return { key, runnerOptions, files: runnerOptions?.files ?? TEST_FILES }
+    })
+  const testFiles = [...new Set([...TEST_FILES, ...activeRunners.flatMap(runner => runner.files)])]
+  blocks.push(scopedBlock('lumirelle/tests', testFiles, TEST_EXCEPTION_RULES))
 
-  for (const key of ['jest', 'vitest'] as const) {
-    if (!targets[key]) {
-      continue
-    }
-    const runnerOptions = moduleOptions(options[key])
+  for (const { key, runnerOptions, files } of activeRunners) {
     blocks.push(
       scopedBlock(
         `lumirelle/${key}`,
-        runnerOptions?.files ?? TEST_FILES,
-        mergedRules(options, key, runnerOptions, undefined, TEST_EXCEPTION_RULES),
+        files,
+        mergedRules(options, key, runnerOptions, undefined, inventoryRules(inventory[key])),
       ),
     )
   }

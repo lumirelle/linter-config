@@ -1,5 +1,5 @@
 import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src/native'
+import type { Rules } from '../src'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -8,12 +8,15 @@ import { pathToFileURL } from 'node:url'
 import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { base, conditions, rules as inventory } from '../src/native/rules'
-import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
 const MODULE_MANIFEST = { name: 'native-consumer', private: true, type: 'module' }
 const COMMONJS_MANIFEST = { name: 'native-consumer', private: true, type: 'commonjs' }
-const PATH_CONCAT_SOURCE = 'const base = `$' + '{__dirname}/file`\nmodule.exports = { base }\n'
+const PATH_CONCAT_SOURCE = [
+  'const base = `$',
+  '{__dirname}/file`\nmodule.exports = { base }\n',
+].join('')
 
 function writeFile(directory: string, file: string, contents: string): string {
   const path = join(directory, file)
@@ -33,7 +36,7 @@ function resolveConfig(
     const configPath = writeFile(
       directory,
       'oxlint.config.mjs',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${JSON.stringify(options)})
 `,
@@ -239,7 +242,7 @@ describe('native JavaScript and Node diagnostics in Oxlint 1.98', () => {
   it('reports positive and negative fixtures across every JavaScript plugin', () => {
     const fixture = createNativeProject(
       'lumirelle-native-js-plugins-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: false })
 `,
@@ -303,7 +306,7 @@ export default oxlint({ typescript: false })
   it('reports Node plugin fixtures and honors the CommonJS-only condition', () => {
     const moduleFixture = createNativeProject(
       'lumirelle-native-node-module-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: false })
 `,
@@ -352,7 +355,7 @@ export default oxlint({ typescript: false })
 
     const commonjsFixture = createNativeProject(
       'lumirelle-native-node-commonjs-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: false })
 `,
@@ -392,7 +395,7 @@ export default oxlint({ typescript: false })
   it('keeps browser and Node globals with node disabled and cannot disable JavaScript', () => {
     const fixture = createNativeProject(
       'lumirelle-native-node-toggle-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ node: false, javascript: false, typescript: false })
 `,
@@ -421,7 +424,7 @@ export default oxlint({ node: false, javascript: false, typescript: false })
 
     const enabled = createNativeProject(
       'lumirelle-native-node-enabled-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: false })
 `,
@@ -451,7 +454,7 @@ export default oxlint({ typescript: false })
   it('exercises custom options, test exceptions and explicit overrides', () => {
     const fixture = createNativeProject(
       'lumirelle-native-js-options-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   typescript: false,

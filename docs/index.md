@@ -3,12 +3,12 @@ layout: home
 
 hero:
   name: '@lumirelle/linter-config'
-  text: One set of lint preferences, emitted for ESLint and Oxlint
+  text: Oxlint configuration designed for use with Oxfmt
   actions:
     - theme: brand
-      text: Source schema
-      link: /design/source-schema
+      text: README
+      link: https://github.com/lumirelle/linter-config#readme
     - theme: alt
-      text: Decisions
-      link: /adr/
+      text: Glossary
+      link: https://github.com/lumirelle/linter-config/blob/main/GLOSSARY.md
 ---

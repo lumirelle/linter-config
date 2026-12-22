@@ -1,3 +1,3 @@
-# `oxlint/nuxt` example
+# `oxlint/nuxt` Example
 
-The Oxlint-only flavor of the `nuxt` stack.
+A Nuxt-style Vue consumer of the public native Oxlint configuration.

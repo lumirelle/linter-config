@@ -1,3 +1,3 @@
-# `oxlint/webext` example
+# `oxlint/webext` Example
 
-The Oxlint-only flavor of the `webext` stack.
+A browser-extension consumer of the public native Oxlint configuration.

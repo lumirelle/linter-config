@@ -1,11 +1,11 @@
 import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src/native'
+import type { Rules } from '../src'
 import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/native/rules'
-import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
 const MODULE_MANIFEST = { name: 'native-consumer', private: true, type: 'module' }
 
@@ -26,14 +26,14 @@ function effectiveRules(config: OxlintConfig, file: string): Rules {
   return rules
 }
 
-/** Resolves a staged factory config from a scratch consumer project with its own manifest. */
+/** Resolves a factory config from a scratch consumer project with its own manifest. */
 async function resolveConfig(
   options: Record<string, unknown>,
   manifest: Record<string, unknown> = MODULE_MANIFEST,
 ): Promise<OxlintConfig> {
   const fixture = createNativeProject(
     'lumirelle-native-vue-config-',
-    `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+    `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 export default oxlint(${JSON.stringify(options)})
 `,
     {},
@@ -100,14 +100,14 @@ function expectedVueRules(typescript: boolean): Rules {
 }
 
 function configSource(options: string): string {
-  return `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${options})
 `
 }
 
 function diagnosticsFor(
-  result: { diagnostics: Array<{ file: string; ruleId: string }> },
+  result: { diagnostics: { file: string; ruleId: string }[] },
   file: string,
 ): string[] {
   return result.diagnostics.filter(diagnostic => diagnostic.file === file).map(d => d.ruleId)
@@ -427,7 +427,7 @@ const value: string = props.title
   it('scopes Vue checks and macro globals while baselines remain outside and restores no-undef', () => {
     const fixture = createNativeProject(
       'lumirelle-native-vue-restore-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({}, {
   files: ['src/plain/**/*.vue'],

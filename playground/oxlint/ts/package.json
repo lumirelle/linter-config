@@ -4,9 +4,9 @@
   "private": true,
   "devDependencies": {
     "@lumirelle/linter-config": "workspace:*",
-    "@lumirelle/linter-plugins-oxlint": "workspace:*",
     "@lumirelle/tsconfig": "catalog:types",
     "oxlint": "catalog:check",
+    "tsrs": "catalog:check",
     "typescript": "catalog:types",
     "vitest": "catalog:test"
   }

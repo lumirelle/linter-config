@@ -1,3 +1,3 @@
-# `oxlint/ts` example
+# `oxlint/ts` Example
 
-The Oxlint-only flavor of the `ts` stack.
+A TypeScript library consumer of the public native Oxlint configuration with semantic linting.

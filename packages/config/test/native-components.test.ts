@@ -1,10 +1,10 @@
 import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src/native'
+import type { Rules } from '../src'
 import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
-import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
-const { default: oxlint } = await import('../dist/native.mjs')
+const { default: oxlint } = await import('../dist/index.mjs')
 
 function matches(pattern: string, file: string): boolean {
   return minimatch(file, pattern, { dot: true })
@@ -23,21 +23,21 @@ function effectiveRules(config: OxlintConfig, file: string): Rules {
 }
 
 function configSource(options: string): string {
-  return `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${options})
 `
 }
 
 function diagnosticsFor(
-  result: { diagnostics: Array<{ file: string; ruleId: string; line: number }> },
+  result: { diagnostics: { file: string; ruleId: string; line: number }[] },
   file: string,
-): Array<{ file: string; ruleId: string; line: number }> {
+): { file: string; ruleId: string; line: number }[] {
   return result.diagnostics.filter(diagnostic => diagnostic.file === file)
 }
 
 function descriptions(
-  result: { diagnostics: Array<{ file: string; ruleId: string; line: number }> },
+  result: { diagnostics: { file: string; ruleId: string; line: number }[] },
   file: string,
 ): string[] {
   return diagnosticsFor(result, file).map(diagnostic => `${diagnostic.line}:${diagnostic.ruleId}`)

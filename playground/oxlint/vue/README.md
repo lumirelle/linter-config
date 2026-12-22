@@ -1,3 +1,3 @@
-# `oxlint/vue` example
+# `oxlint/vue` Example
 
-The Oxlint-only flavor of the `vue` stack.
+A Vue single-page consumer of the public native Oxlint configuration.

@@ -10,7 +10,6 @@
   "sortPackageJson": false,
   "ignorePatterns": [
     ".agents/**",
-    "**/*.generated.ts",
     "test/__snapshots__/**",
     "test/fixtures/**",
     "packages/config/test/fixtures/**"

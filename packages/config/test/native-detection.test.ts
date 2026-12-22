@@ -1,12 +1,12 @@
 import type { OxlintConfig } from 'oxlint'
-import type { BlockName, Rules } from '../src/native'
+import type { BlockName, Rules } from '../src'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { lintNativeWorkspace, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { lintNativeWorkspace, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
 const BLOCK_ORDER: BlockName[] = [
@@ -55,7 +55,7 @@ interface ResolveFixture {
   files?: Record<string, string>
 }
 
-/** Resolves the staged factory from a scratch configuration file and returns its Oxlint config. */
+/** Resolves the factory from a scratch configuration file and returns its Oxlint config. */
 async function resolveConfig(
   options: Record<string, unknown> = {},
   fixture: ResolveFixture = {},
@@ -76,7 +76,7 @@ async function resolveConfig(
         ...(options.overrides as Partial<Record<BlockName, Rules>> | undefined),
       },
     }
-    const source = `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+    const source = `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${JSON.stringify(mergedOptions)})
 `
@@ -110,13 +110,13 @@ function activeBlocks(config: OxlintConfig): BlockName[] {
 }
 
 function summaries(result: {
-  diagnostics: Array<{ file: string; ruleId: string; severity: string; line: number }>
-}): Array<{
+  diagnostics: { file: string; ruleId: string; severity: string; line: number }[]
+}): {
   file: string
   ruleId: string
   severity: string
   line: number
-}> {
+}[] {
   return result.diagnostics.map(({ file, ruleId, severity, line }) => ({
     file,
     ruleId,
@@ -336,7 +336,7 @@ describe('project-relative target detection', () => {
 
 describe('configuration-relative activation in a real Oxlint 1.98 workspace', () => {
   const rootConfigSource = (options: string): string =>
-    `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+    `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${options})
 `
@@ -421,7 +421,7 @@ export const anyChild: any = 1
         'vue/no-import-compiler-macros',
       ])
       const probes = (result: {
-        diagnostics: Array<{ file: string; ruleId: string; severity: string; line: number }>
+        diagnostics: { file: string; ruleId: string; severity: string; line: number }[]
       }) =>
         summaries({
           diagnostics: result.diagnostics.filter(diagnostic => probeRuleIds.has(diagnostic.ruleId)),

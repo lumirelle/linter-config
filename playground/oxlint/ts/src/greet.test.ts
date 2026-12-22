@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { greet } from './greet'
 
-describe('greet', () => {
+describe('greet function', () => {
   it('greets a person by name', () => {
+    expect.hasAssertions()
     expect(greet('world')).toBe('Hello, world!')
   })
 })

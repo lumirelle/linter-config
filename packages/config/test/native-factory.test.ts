@@ -1,14 +1,14 @@
 import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src/native'
+import type { Rules } from '../src'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
-import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
-const { default: oxlint, oxlint: namedOxlint } = await import('../dist/native.mjs')
+const { default: oxlint, oxlint: namedOxlint } = await import('../dist/index.mjs')
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
@@ -50,13 +50,13 @@ function effectiveRules(config: OxlintConfig, file: string): Rules {
   return rules
 }
 
-describe('staged native Oxlint factory', () => {
+describe('native Oxlint factory', () => {
   it('exports the factory as both default and named export', () => {
     expect(typeof oxlint).toBe('function')
     expect(namedOxlint).toBe(oxlint)
   })
 
-  it('resolves the JavaScript fallback baseline with correctness disabled and staged conditional rules', async () => {
+  it('resolves the JavaScript fallback baseline with correctness disabled and conditional rules', async () => {
     const config = await oxlint({ typescript: false })
 
     expect(Array.isArray(config)).toBe(false)
@@ -94,9 +94,12 @@ describe('staged native Oxlint factory', () => {
   })
 
   it('emits only explicit typeAware and typeCheck values', async () => {
-    expect((await oxlint({ typeAware: false })).options).toEqual({ typeAware: false })
-    expect((await oxlint({ typeCheck: true })).options).toEqual({ typeCheck: true })
-    expect((await oxlint({ typeAware: false, typeCheck: false })).options).toEqual({
+    const typeAwareFalse = await oxlint({ typeAware: false })
+    const typeCheckTrue = await oxlint({ typeCheck: true })
+    const bothFalse = await oxlint({ typeAware: false, typeCheck: false })
+    expect(typeAwareFalse.options).toEqual({ typeAware: false })
+    expect(typeCheckTrue.options).toEqual({ typeCheck: true })
+    expect(bothFalse.options).toEqual({
       typeAware: false,
       typeCheck: false,
     })
@@ -186,9 +189,9 @@ describe('staged native Oxlint factory', () => {
       node: { overrides: { 'no-console': 'warn', 'node/no-path-concat': 'warn' } },
       vitest: { overrides: { 'no-debugger': 'error', 'no-console': 'warn' } },
     })
-      .override('lumirelle/javascript', config => ({
-        ...config,
-        rules: { ...config.rules, 'no-alert': 'error' },
+      .override('lumirelle/javascript', block => ({
+        ...block,
+        rules: { ...block.rules, 'no-alert': 'error' },
       }))
       .override('lumirelle/javascript', { rules: { 'no-console': 'error' } })
       .overrideRules({ 'no-console': 'error' })
@@ -453,8 +456,8 @@ describe('staged native Oxlint factory', () => {
     )
   })
 
-  it('emits declarations for the staged exported contract', () => {
-    const declarations = readFileSync(join(root, 'dist/native.d.mts'), 'utf8')
+  it('emits declarations for the public exported contract', () => {
+    const declarations = readFileSync(join(root, 'dist/index.d.mts'), 'utf8')
     expect(declarations).toContain('declare function oxlint')
     expect(declarations).toContain('oxlint as default')
     expect(declarations).toContain('export {')
@@ -473,11 +476,11 @@ describe('staged native Oxlint factory', () => {
   })
 })
 
-describe('staged native factory in a real Oxlint 1.98 consumer fixture', () => {
+describe('public native factory in a real Oxlint 1.98 consumer fixture', () => {
   it('appends a scoped rule and reports only the expected diagnostic', () => {
     const fixture = createNativeProject(
       'lumirelle-native-diagnostic-',
-      `import oxlint, { oxlint as namedOxlint } from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint, { oxlint as namedOxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 if (oxlint !== namedOxlint) {
   throw new Error('The default and named exports must be the same factory.')
@@ -516,7 +519,7 @@ export default oxlint().append({
   it('applies default, extended and native Git ignores during discovery', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ignores-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   ignores: ['generated/**'],
@@ -550,7 +553,7 @@ export default oxlint({
   it('replaces default ignores with callback output during discovery', () => {
     const fixture = createNativeProject(
       'lumirelle-native-callback-ignores-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   ignores: originals => (originals.includes('**/dist') ? ['custom/**'] : []),
@@ -580,7 +583,7 @@ export default oxlint({
   it('leaves unselected correctness diagnostics off in the baseline', () => {
     const fixture = createNativeProject(
       'lumirelle-native-baseline-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint()
 `,

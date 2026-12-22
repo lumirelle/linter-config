@@ -33,11 +33,11 @@ describe('the Oxlint and Oxfmt formatter gate', () => {
   it('fails when the second formatter write hides a rewrite by the repeated lint fix', () => {
     const baseline = { 'src/Card.vue': 'formatted' }
 
-    expect(() =>
-      verifyRepeatedWrites(baseline, { 'src/Card.vue': 'rewritten' }, baseline, 'second lint fix'),
-    ).toThrow(/second lint fix.*Card\.vue/u)
-    expect(() =>
-      verifyRepeatedWrites(baseline, baseline, { 'src/Card.vue': 'rewritten' }, 'second format'),
-    ).toThrow(/second format.*Card\.vue/u)
+    expect(() => {
+      verifyRepeatedWrites(baseline, { 'src/Card.vue': 'rewritten' }, baseline, 'second lint fix')
+    }).toThrow(/second lint fix.*Card\.vue/u)
+    expect(() => {
+      verifyRepeatedWrites(baseline, baseline, { 'src/Card.vue': 'rewritten' }, 'second format')
+    }).toThrow(/second format.*Card\.vue/u)
   })
 })

@@ -8,7 +8,7 @@ import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url))
-const STAGED_FACTORY_PATH = join(REPO_ROOT, 'packages/config/dist/native.mjs')
+const PACKAGE_ENTRY_PATH = join(REPO_ROOT, 'packages/config/dist/index.mjs')
 const resolver = createRequire(join(REPO_ROOT, 'package.json'))
 
 const OXLINT_BIN = join(dirname(resolver.resolve('oxlint/package.json')), 'bin', 'oxlint')
@@ -86,7 +86,7 @@ function bytesOf(value: string | Uint8Array): Buffer {
 }
 
 function differingFiles(firstFormatted: Snapshot, candidate: Snapshot): string[] {
-  const paths = [...new Set([...Object.keys(firstFormatted), ...Object.keys(candidate)])].sort()
+  const paths = [...new Set([...Object.keys(firstFormatted), ...Object.keys(candidate)])].toSorted()
   return paths.filter(path => {
     const expected = firstFormatted[path]
     const actual = candidate[path]
@@ -138,16 +138,16 @@ function expectClean(name: string, result: ToolResult): void {
 function snapshot(projectDirectory: string): Record<string, Buffer> {
   return Object.fromEntries(
     Object.keys(FORMATTER_FIXTURE_FILES)
-      .sort()
+      .toSorted()
       .map(path => [path, readFileSync(join(projectDirectory, path))]),
   )
 }
 
 /** Runs the Oxlint/Oxfmt handoff gate against a clean scratch consumer project. */
 export function runFormatterGate(options: FormatterGateOptions = {}): FormatterGateResult {
-  if (!existsSync(STAGED_FACTORY_PATH)) {
+  if (!existsSync(PACKAGE_ENTRY_PATH)) {
     throw new Error(
-      `The staged native factory is missing at ${STAGED_FACTORY_PATH}; run the build first.`,
+      `The built package Root entry is missing at ${PACKAGE_ENTRY_PATH}; run the build first.`,
     )
   }
   const projectDirectory = mkdtempSync(join(tmpdir(), 'lumirelle-formatter-gate-'))
@@ -168,7 +168,7 @@ export function runFormatterGate(options: FormatterGateOptions = {}): FormatterG
     )
     writeFileSync(
       join(projectDirectory, 'oxlint.config.ts'),
-      `import oxlint from ${JSON.stringify(pathToFileURL(STAGED_FACTORY_PATH).href)}
+      `import oxlint from ${JSON.stringify(pathToFileURL(PACKAGE_ENTRY_PATH).href)}
 
 export default oxlint()
 `,
@@ -234,7 +234,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const result = runFormatterGate()
   const changedByLint = differingFiles(result.initial, result.lintFixFirst)
   const changedByFormat = differingFiles(result.lintFixFirst, result.firstFormatted)
-  console.log(
-    `formatter gate passed: oxlint fixed ${changedByLint.length} fixture(s), oxfmt formatted ${changedByFormat.length} fixture(s), repeated writes stayed byte-identical`,
+  process.stdout.write(
+    `formatter gate passed: oxlint fixed ${changedByLint.length} fixture(s), oxfmt formatted ${changedByFormat.length} fixture(s), repeated writes stayed byte-identical\n`,
   )
 }

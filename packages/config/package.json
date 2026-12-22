@@ -2,7 +2,7 @@
   "name": "@lumirelle/linter-config",
   "type": "module",
   "version": "0.1.0",
-  "description": "Lumirelle's opinionated linter config.",
+  "description": "Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.",
   "author": "Lumirelle <lumirelle@outlook.com>",
   "license": "MIT",
   "funding": "https://github.com/sponsors/lumirelle",
@@ -21,18 +21,6 @@
         "default": "./dist/index.mjs"
       }
     },
-    "./eslint": {
-      "import": {
-        "types": "./dist/eslint.d.mts",
-        "default": "./dist/eslint.mjs"
-      }
-    },
-    "./oxlint": {
-      "import": {
-        "types": "./dist/oxlint.d.mts",
-        "default": "./dist/oxlint.mjs"
-      }
-    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -47,71 +35,17 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@lumirelle/linter-plugins-eslint": "workspace:^",
-    "@lumirelle/linter-plugins-oxlint": "workspace:^",
-    "@stylistic/eslint-plugin": "catalog:peer",
-    "eslint": "^9.10.0 || ^10.0.0",
     "oxlint": ">=1.98.0"
-  },
-  "peerDependenciesMeta": {
-    "@lumirelle/linter-plugins-eslint": {
-      "optional": true
-    },
-    "@lumirelle/linter-plugins-oxlint": {
-      "optional": true
-    },
-    "@stylistic/eslint-plugin": {
-      "optional": true
-    },
-    "eslint": {
-      "optional": true
-    },
-    "oxlint": {
-      "optional": true
-    }
   },
   "dependencies": {
     "@oxlint-flat-config/composer": "catalog:lint",
-    "eslint-config-flat-gitignore": "catalog:lint",
-    "eslint-flat-config-utils": "catalog:lint",
-    "eslint-merge-processors": "catalog:lint",
-    "globals": "catalog:lint",
     "oxlint-flat-config": "catalog:lint"
   },
   "devDependencies": {
-    "@angular-eslint/eslint-plugin": "catalog:peer",
-    "@angular-eslint/eslint-plugin-template": "catalog:peer",
-    "@angular-eslint/template-parser": "catalog:peer",
-    "@e18e/eslint-plugin": "catalog:bundle",
-    "@eslint-community/eslint-plugin-eslint-comments": "catalog:bundle",
-    "@eslint-react/eslint-plugin": "catalog:peer",
-    "@lumirelle/linter-plugins-eslint": "workspace:*",
-    "@lumirelle/linter-plugins-oxlint": "workspace:*",
     "@lumirelle/tsconfig": "catalog:types",
-    "@next/eslint-plugin-next": "catalog:peer",
-    "@stylistic/eslint-plugin": "catalog:peer",
-    "@unocss/eslint-plugin": "catalog:peer",
-    "astro-eslint-parser": "catalog:peer",
-    "eslint": "catalog:check",
-    "eslint-plugin-astro": "catalog:peer",
-    "eslint-plugin-command": "catalog:bundle",
-    "eslint-plugin-erasable-syntax-only": "catalog:peer",
-    "eslint-plugin-format": "catalog:peer",
-    "eslint-plugin-jsx-a11y": "catalog:peer",
-    "eslint-plugin-perfectionist": "catalog:bundle",
-    "eslint-plugin-react-refresh": "catalog:peer",
-    "eslint-plugin-regexp": "catalog:bundle",
-    "eslint-plugin-slop": "catalog:peer",
-    "eslint-plugin-solid": "catalog:peer",
-    "eslint-plugin-sonarjs": "catalog:peer",
-    "eslint-plugin-svelte": "catalog:peer",
-    "eslint-plugin-vuejs-accessibility": "catalog:peer",
-    "fast-glob": "catalog:test",
     "minimatch": "catalog:test",
     "oxlint": "catalog:check",
     "oxlint-tsgolint": "catalog:check",
-    "svelte": "catalog:peer",
-    "svelte-eslint-parser": "catalog:peer",
     "tsdown": "catalog:build",
     "tsrs": "catalog:check",
     "typescript": "catalog:types",

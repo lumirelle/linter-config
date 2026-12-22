@@ -1,5 +1,5 @@
 import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src/native'
+import type { Rules } from '../src'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -15,14 +15,14 @@ import {
   createNativeProject,
   lintNativeProject,
   runNativeOxlint,
-  STAGED_FACTORY_URL,
+  PACKAGE_ENTRY_URL,
 } from './helpers/native-oxlint'
 
-const { default: oxlint } = await import('../dist/native.mjs')
+const { default: oxlint } = await import('../dist/index.mjs')
 
 const TEST_EXCEPTION: Rules = { 'max-nested-callbacks': 'off' }
-const NODE_RULES = Object.assign({}, inventory.node) as unknown as Rules
-const NODE_COMMONJS_RULES = Object.assign({}, conditions.node.commonjsOnly) as unknown as Rules
+const NODE_RULES = { ...inventory.node } as unknown as Rules
+const NODE_COMMONJS_RULES = { ...conditions.node.commonjsOnly } as unknown as Rules
 
 function matches(pattern: string, file: string): boolean {
   return minimatch(file, pattern, { dot: true })
@@ -41,14 +41,14 @@ function effectiveRules(config: OxlintConfig, file: string): Rules {
   return rules
 }
 
-/** Resolves a staged factory config from a scratch consumer project with its own manifest. */
+/** Resolves a factory config from a scratch consumer project with its own manifest. */
 async function resolveConfig(
   options: Record<string, unknown>,
   manifest: Record<string, unknown>,
 ): Promise<OxlintConfig> {
   const fixture = createNativeProject(
     'lumirelle-native-ts-config-',
-    `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+    `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 export default oxlint(${JSON.stringify(options)})
 `,
     {},
@@ -88,7 +88,7 @@ describe('typescript rule inventory', () => {
         rule.includes('/') ? rule.slice(0, rule.indexOf('/')) : 'eslint',
       ),
     )
-    expect([...plugins].sort()).toEqual([
+    expect([...plugins].toSorted()).toEqual([
       'eslint',
       'import',
       'jsdoc',
@@ -346,7 +346,7 @@ describe('typescript rule inventory', () => {
   it('reports TypeScript baseline diagnostics instead of JavaScript fallback when detected', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-detected-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   typescript: {
@@ -372,7 +372,7 @@ export default oxlint({
 })
 
 function ruleIdsFor(
-  result: { diagnostics: Array<{ file: string; ruleId: string }> },
+  result: { diagnostics: { file: string; ruleId: string }[] },
   file: string,
 ): string[] {
   return result.diagnostics.filter(item => item.file === file).map(item => item.ruleId)
@@ -382,7 +382,7 @@ describe('typescript diagnostics in real Oxlint 1.98 fixtures', () => {
   it('reports positive and negative fixtures for every nonempty TypeScript plugin', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-plugins-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint()
 `,
@@ -431,7 +431,7 @@ export default oxlint()
     const requireSource = "const fs = require('node:fs')\nmodule.exports = { fs }\ndebugger\n"
     const esm = createNativeProject(
       'lumirelle-native-ts-esm-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint()
 `,
@@ -465,7 +465,7 @@ export default oxlint()
 
     const commonjs = createNativeProject(
       'lumirelle-native-ts-commonjs-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint()
 `,
@@ -506,7 +506,7 @@ export default oxlint()
   it('falls back to JavaScript rules on typed files when TypeScript is explicitly disabled', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-fallback-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   typescript: false,
@@ -547,7 +547,7 @@ export default oxlint({
   it('keeps JavaScript and TypeScript overrides isolated in real diagnostics', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-isolation-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: {
@@ -582,7 +582,7 @@ export default oxlint({
 
   it('exercises the TypeScript no-redeclare builtinGlobals option', () => {
     const source = (overrides: Record<string, unknown>): string =>
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   typescript: {
@@ -627,7 +627,7 @@ export default oxlint({
       ])
       expect(result.status).toBe(1)
       const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{'))) as {
-        diagnostics: Array<{ message: string }>
+        diagnostics: { message: string }[]
       }
       expect(report.diagnostics).toHaveLength(1)
       expect(report.diagnostics[0]?.message).toContain(
@@ -640,7 +640,7 @@ export default oxlint({
 
   it('reports conditional TypeScript type-aware fallbacks in real diagnostics', () => {
     const source = (typeAware: boolean): string =>
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: true, typeAware: ${typeAware} })
 `
@@ -681,7 +681,7 @@ export default oxlint({ typescript: true, typeAware: ${typeAware} })
   it('covers declarations, tests and config scripts without changing test exceptions', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-surfaces-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint()
 `,
@@ -718,7 +718,7 @@ export default oxlint()
   it('layers TypeScript checks on typed Vue components and retires JavaScript-only rules', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-vue-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: { overrides: { 'no-undef': 'error' } },

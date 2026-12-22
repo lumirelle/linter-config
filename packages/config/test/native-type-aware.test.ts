@@ -18,15 +18,15 @@ import {
   NATIVE_OXLINT_BIN,
   nativeBackendEnvironment,
   runNativeOxlint,
-  STAGED_FACTORY_URL,
+  PACKAGE_ENTRY_URL,
 } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
-const { default: oxlint } = await import('../dist/native.mjs')
+const { default: oxlint } = await import('../dist/index.mjs')
 
 function rulesOf(config: {
   rules?: Record<string, unknown>
-  overrides?: Array<{ rules?: Record<string, unknown> }>
+  overrides?: { rules?: Record<string, unknown> }[]
 }): Record<string, unknown> {
   const rules: Record<string, unknown> = { ...config.rules }
   for (const override of config.overrides ?? []) {
@@ -58,7 +58,7 @@ function writeWorkspaceFile(directory: string, relative: string, contents: strin
 }
 
 function factoryConfig(options: string): string {
-  return `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 export default oxlint(${options})
 `
 }
@@ -77,7 +77,7 @@ const THROW_REJECTION_RULES = new Set([
 ])
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../', import.meta.url))
-const BUILT_FACTORY = fileURLToPath(new URL(STAGED_FACTORY_URL))
+const BUILT_FACTORY = fileURLToPath(new URL(PACKAGE_ENTRY_URL))
 
 function installFactoryCopy(
   workspace: string,
@@ -100,20 +100,20 @@ function installFactoryCopy(
         protocol,
       )
     : readFileSync(BUILT_FACTORY, 'utf8')
-  writeFileSync(join(packageDirectory, 'dist', 'native.mjs'), source)
+  writeFileSync(join(packageDirectory, 'dist', 'index.mjs'), source)
   writeFileSync(
     join(packageDirectory, 'package.json'),
     JSON.stringify({
       name: '@lumirelle/linter-config',
       version,
       type: 'module',
-      exports: { '.': { import: './index.mjs' } },
+      exports: { '.': './index.mjs' },
     }),
   )
   const traceFile = join(workspace, 'trace.log')
   writeFileSync(
     join(packageDirectory, 'index.mjs'),
-    `import factory from './dist/native.mjs'
+    `import factory from './dist/index.mjs'
 import { appendFileSync } from 'node:fs'
 function oxlint(...args) {
   appendFileSync(${JSON.stringify(traceFile)}, ${JSON.stringify(id)} + '\\n')
@@ -298,7 +298,7 @@ describe('type-aware selection protocol', () => {
   })
 })
 
-describe('staged type-aware rule selection', () => {
+describe('type-aware rule selection', () => {
   it('selects conditional throw rules from explicit typeAware but never from typeCheck', async () => {
     const omitted = await oxlint({ typescript: true })
     expect(rulesOf(omitted)['no-throw-literal']).toBe('error')
@@ -344,7 +344,7 @@ describe('staged type-aware rule selection', () => {
   })
 })
 
-describe('staged factory in real Oxlint CLI scenarios', () => {
+describe('factory in real Oxlint CLI scenarios', () => {
   it('shares the root setting with nested configs and excludes inherited options', () => {
     const enabled = createNestedWorkspace('{ typescript: true, typeAware: true }')
     try {
@@ -453,8 +453,8 @@ describe('staged factory in real Oxlint CLI scenarios', () => {
   })
 
   it('keeps sibling workspaces isolated in separate CLI runs', () => {
-    const first = createNestedWorkspace('{ typescript: true, typeAware: true }', undefined)
-    const second = createNestedWorkspace('{ typescript: true, typeAware: false }', undefined)
+    const first = createNestedWorkspace('{ typescript: true, typeAware: true }')
+    const second = createNestedWorkspace('{ typescript: true, typeAware: false }')
     try {
       const firstResult = lintNativeWorkspace(first.directory, ['src'])
       const secondResult = lintNativeWorkspace(second.directory, ['src'])
@@ -603,7 +603,7 @@ function lspRuleId(code: unknown): string {
   return scope === 'eslint' ? rule : `${scope}/${rule}`
 }
 
-describe('staged factory in Oxlint LSP lifecycle', () => {
+describe('factory in Oxlint LSP lifecycle', () => {
   it('reloads, replaces, deletes and recreates a root config from an external cwd', async () => {
     const workspace = createNestedWorkspace('{ typescript: true, typeAware: true }')
     const outside = scratchDirectory('lumirelle-lsp-cwd-')
@@ -636,7 +636,7 @@ describe('staged factory in Oxlint LSP lifecycle', () => {
     const matches = (actual: string[], expected: string[]): boolean =>
       actual.length === expected.length && expected.every((code, index) => actual[index] === code)
 
-    const waitForDiagnostics = (expected: string[]): Promise<void> =>
+    const waitForDiagnostics = async (expected: string[]): Promise<void> =>
       new Promise((resolve, reject) => {
         const waiter = {
           expected,
@@ -661,9 +661,7 @@ describe('staged factory in Oxlint LSP lifecycle', () => {
       buffer = Buffer.concat([buffer, data])
       while (buffer.includes('\r\n\r\n')) {
         const index = buffer.indexOf('\r\n\r\n')
-        const size = Number(
-          buffer.toString('ascii', 0, index).match(/Content-Length: (\d+)/iu)?.[1],
-        )
+        const size = Number(/Content-Length: (\d+)/iu.exec(buffer.toString('ascii', 0, index))?.[1])
         if (buffer.length < index + 4 + size) {
           return
         }
@@ -683,8 +681,8 @@ describe('staged factory in Oxlint LSP lifecycle', () => {
           initResolve?.()
         } else if (message.method === 'textDocument/publishDiagnostics') {
           const diagnostics = message.params?.diagnostics ?? []
-          lastCodes = diagnostics.map(item => lspRuleId(item.code)).sort()
-          for (const waiter of [...waiters]) {
+          lastCodes = diagnostics.map(item => lspRuleId(item.code)).toSorted()
+          for (const waiter of waiters) {
             if (matches(lastCodes, waiter.expected)) {
               clearTimeout(waiter.timer)
               waiters.delete(waiter)
@@ -728,7 +726,7 @@ describe('staged factory in Oxlint LSP lifecycle', () => {
       })
       await initial
 
-      const steps = [
+      const steps: { expected: string[]; type: number; write: () => string | null }[] = [
         {
           expected: ['no-throw-literal'],
           type: 2,
@@ -752,7 +750,7 @@ describe('staged factory in Oxlint LSP lifecycle', () => {
         {
           expected: ['no-throw-literal'],
           type: 3,
-          write: () => undefined,
+          write: () => null,
         },
         {
           expected: ['typescript/only-throw-error'],
@@ -763,7 +761,7 @@ describe('staged factory in Oxlint LSP lifecycle', () => {
       for (const step of steps) {
         const next = waitForDiagnostics(step.expected)
         const contents = step.write()
-        if (contents === undefined) {
+        if (contents === null) {
           rmSync(configPath)
         } else {
           writeFileSync(configPath, contents)

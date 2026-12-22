@@ -1,3 +1,3 @@
-# `oxlint/next` example
+# `oxlint/next` Example
 
-The Oxlint-only flavor of the `next` stack.
+A Next.js App Router consumer of the public native Oxlint configuration.

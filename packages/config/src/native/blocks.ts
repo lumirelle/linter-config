@@ -5,15 +5,16 @@ import { globalIgnores } from 'oxlint-flat-config'
 import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
 import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from './framework-rules'
 import { resolveIgnores } from './ignores'
+import { base, conditions, rules as inventory } from './rules'
 import { TYPESCRIPT_ESM_ONLY, TYPESCRIPT_RULES, TYPESCRIPT_TYPE_AWARE } from './rules/typescript'
 
 /**
  * Staged native blocks.
  *
- * Project-relative detection is in place. The TypeScript baseline arrives with #70; the remaining
- * rule inventory arrives with #69, #71-#74 and full handoff wiring later. This stage keeps named
- * block shapes, activation, replacement file scopes, ignores, override precedence, scoped
- * conditional exceptions and Composer addressability in place.
+ * Project-relative detection, file scopes, ignores, overrides, JavaScript and Node baselines,
+ * framework rule sets and the TypeScript baseline are in place. Remaining component, conditional
+ * and runner inventories arrive with #71, #73 and #74. Named block shapes, activation, replacement
+ * file scopes, override precedence, conditional scopes and Composer addressability stay in place.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
@@ -27,26 +28,32 @@ const NEXT_FILES = ['**/*.{js,jsx,ts,tsx}']
 const ROUTE_FILES = ['**/app/**/{page,layout,route}.{jsx,tsx}']
 const TEST_FILES = ['**/__tests__/**/*', '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}']
 
-// Conditional contributions already owned by file scopes; full rule inventories arrive later.
-const TEST_EXCEPTION_RULES: Rules = {
-  'max-nested-callbacks': 'off',
+/** Ambiguous JS/JSX files are CommonJS only when the manifest declares CommonJS. */
+function moduleKindOf(project: ProjectContext): 'module' | 'commonjs' {
+  return project.manifest.type === 'commonjs' ? 'commonjs' : 'module'
 }
-const VUE_SCRIPT_SETUP_RULES: Rules = {
-  'vue/no-import-compiler-macros': 'error',
+
+function esmOnlyFiles(kind: 'module' | 'commonjs'): string[] {
+  return kind === 'module' ? ['**/*.{js,jsx,mjs}'] : ['**/*.mjs']
 }
-const VUE_TYPESCRIPT_SCRIPT_SETUP_RULES: Rules = {
-  'vue/define-emits-declaration': 'error',
-  'vue/define-props-declaration': 'error',
-  'vue/require-typed-ref': 'error',
+
+function commonjsOnlyFiles(kind: 'module' | 'commonjs'): string[] {
+  return kind === 'module' ? ['**/*.{cjs,cts}'] : ['**/*.{cjs,cts,js,jsx,ts,tsx}']
 }
+
+/** Copies inventory entries into the mutable rule map shape Oxlint accepts. */
+function inventoryRules(...sources: object[]): Rules {
+  return Object.assign({}, ...sources) as Rules
+}
+
+// Conditional contributions already owned by file scopes.
+const TEST_EXCEPTION_RULES: Rules = inventoryRules(conditions.tests.rules)
+const VUE_SCRIPT_SETUP_RULES: Rules = inventoryRules(conditions.vue.javascriptScriptSetup.rules)
+const VUE_TYPESCRIPT_SCRIPT_SETUP_RULES: Rules = inventoryRules(
+  conditions.vue.typescriptScriptSetup,
+)
 const VUE_SCRIPT_SETUP_GLOBALS: NonNullable<FlatConfigItem['globals']> = {
-  defineProps: 'readonly',
-  defineEmits: 'readonly',
-  defineExpose: 'readonly',
-  defineOptions: 'readonly',
-  defineSlots: 'readonly',
-  defineModel: 'readonly',
-  withDefaults: 'readonly',
+  ...conditions.vue.javascriptScriptSetup.globals,
 }
 
 function mergedRules(
@@ -64,16 +71,12 @@ function mergedRules(
   }
 }
 
-/**
- * Minimal conditional replacement scaffold for #68.
- *
- * The reviewed inventory replaces this pair with the full type-aware conditions in #69-#71.
- */
-function throwConditionRules(typeAwareMode: boolean): Rules {
-  return {
-    'no-throw-literal': typeAwareMode ? 'off' : 'error',
-    'typescript/only-throw-error': 'error',
-  }
+/** Selects the JavaScript conditional rules from the approved inventory. */
+function javascriptConditionRules(typeAwareMode: boolean): Rules {
+  return inventoryRules(
+    inventory.javascript,
+    conditions.javascript.typeAware[typeAwareMode ? 'on' : 'off'],
+  )
 }
 
 function scopedBlock(
@@ -118,7 +121,7 @@ export function createBlocks(
   typeAwareMode = false,
 ): FlatConfigItem[] {
   const targets = resolveActivation(options, project.manifest)
-  const throwRules = throwConditionRules(typeAwareMode)
+  const kind = moduleKindOf(project)
   const blocks: FlatConfigItem[] = [
     globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores'),
   ]
@@ -134,7 +137,8 @@ export function createBlocks(
     blocks.push({ name: 'lumirelle/type-aware', options: rootOptions })
   }
 
-  blocks.push({ name: 'lumirelle/base', env: { browser: true, node: true } })
+  // oxlint-flat-config already defaults categories.correctness off and enables every installed plugin.
+  blocks.push({ name: 'lumirelle/base', env: { ...base.env } })
 
   const vueFiles = targets.vue ? VUE_FILES : []
   const tsFiles = [...TYPED_FILES, ...(targets.vue ? [] : VUE_FILES)]
@@ -146,9 +150,22 @@ export function createBlocks(
     'javascript',
     javascriptOptions,
     undefined,
-    throwRules,
+    javascriptConditionRules(typeAwareMode),
   )
   blocks.push(scopedBlock('lumirelle/javascript', jsFiles, javascriptRules))
+  blocks.push(
+    scopedBlock(
+      'lumirelle/javascript/esm',
+      esmOnlyFiles(kind),
+      mergedRules(
+        options,
+        'javascript',
+        javascriptOptions,
+        undefined,
+        inventoryRules(conditions.javascript.esmOnly),
+      ),
+    ),
+  )
 
   if (targets.typescript) {
     const typescriptOptions = moduleOptions(options.typescript)
@@ -186,11 +203,25 @@ export function createBlocks(
   }
 
   if (targets.node) {
+    const nodeOptions = moduleOptions(options.node)
     blocks.push(
       scopedBlock(
         'lumirelle/node',
         PROGRAM_FILES,
-        mergedRules(options, 'node', moduleOptions(options.node)),
+        mergedRules(options, 'node', nodeOptions, undefined, inventoryRules(inventory.node)),
+      ),
+    )
+    blocks.push(
+      scopedBlock(
+        'lumirelle/node/commonjs',
+        commonjsOnlyFiles(kind),
+        mergedRules(
+          options,
+          'node',
+          nodeOptions,
+          undefined,
+          inventoryRules(conditions.node.commonjsOnly),
+        ),
       ),
     )
   }

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
+import { conditions, rules as inventory } from '../src/native/rules'
 import {
   TYPESCRIPT_ESM_ONLY,
   TYPESCRIPT_RULES,
@@ -20,6 +21,8 @@ import {
 const { default: oxlint } = await import('../dist/native.mjs')
 
 const TEST_EXCEPTION: Rules = { 'max-nested-callbacks': 'off' }
+const NODE_RULES = Object.assign({}, inventory.node) as unknown as Rules
+const NODE_COMMONJS_RULES = Object.assign({}, conditions.node.commonjsOnly) as unknown as Rules
 
 function matches(pattern: string, file: string): boolean {
   return minimatch(file, pattern, { dot: true })
@@ -156,18 +159,24 @@ describe('typescript rule inventory', () => {
     ]) {
       expect(effectiveRules(config, file)).toEqual(
         file.endsWith('.vue') || file.endsWith('.svelte') || file.endsWith('.astro')
-          ? TYPESCRIPT_MODULE_RULES
-          : TYPESCRIPT_ESM_RULES,
+          ? { ...TYPESCRIPT_MODULE_RULES, ...NODE_RULES }
+          : { ...TYPESCRIPT_ESM_RULES, ...NODE_RULES },
       )
     }
 
-    expect(effectiveRules(config, 'src/module.cts')).toEqual(TYPESCRIPT_MODULE_RULES)
+    expect(effectiveRules(config, 'src/module.cts')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
     expect(effectiveRules(config, 'src/sample.test.ts')).toEqual({
       ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
       ...TEST_EXCEPTION,
     })
     expect(effectiveRules(config, 'src/__tests__/sample.ts')).toEqual({
       ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
       ...TEST_EXCEPTION,
     })
   })
@@ -180,6 +189,7 @@ describe('typescript rule inventory', () => {
       ...TYPESCRIPT_RULES,
       ...TYPESCRIPT_TYPE_AWARE.on,
       ...TYPESCRIPT_ESM_ONLY,
+      ...NODE_RULES,
     })
     expect(rules['typescript/only-throw-error']).toBe('error')
     expect(rules['typescript/no-floating-promises']).toBe('error')
@@ -196,19 +206,47 @@ describe('typescript rule inventory', () => {
       { typescript: true },
       { name: 'commonjs-fixture', type: 'commonjs', devDependencies: { typescript: '*' } },
     )
-    expect(effectiveRules(commonjs, 'src/ambiguous.ts')).toEqual(TYPESCRIPT_MODULE_RULES)
-    expect(effectiveRules(commonjs, 'src/component.tsx')).toEqual(TYPESCRIPT_MODULE_RULES)
-    expect(effectiveRules(commonjs, 'src/commonjs.cts')).toEqual(TYPESCRIPT_MODULE_RULES)
-    expect(effectiveRules(commonjs, 'src/esm.mts')).toEqual(TYPESCRIPT_ESM_RULES)
+    expect(effectiveRules(commonjs, 'src/ambiguous.ts')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
+    expect(effectiveRules(commonjs, 'src/component.tsx')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
+    expect(effectiveRules(commonjs, 'src/commonjs.cts')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
+    expect(effectiveRules(commonjs, 'src/esm.mts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
 
     const esm = await resolveConfig(
       { typescript: true },
       { name: 'esm-fixture', type: 'module', devDependencies: { typescript: '*' } },
     )
-    expect(effectiveRules(esm, 'src/ambiguous.ts')).toEqual(TYPESCRIPT_ESM_RULES)
-    expect(effectiveRules(esm, 'src/component.tsx')).toEqual(TYPESCRIPT_ESM_RULES)
-    expect(effectiveRules(esm, 'src/esm.mts')).toEqual(TYPESCRIPT_ESM_RULES)
-    expect(effectiveRules(esm, 'src/commonjs.cts')).toEqual(TYPESCRIPT_MODULE_RULES)
+    expect(effectiveRules(esm, 'src/ambiguous.ts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
+    expect(effectiveRules(esm, 'src/component.tsx')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
+    expect(effectiveRules(esm, 'src/esm.mts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
+    expect(effectiveRules(esm, 'src/commonjs.cts')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
   })
 
   it('detects both TypeScript signals and honors explicit enable and disable toggles', async () => {
@@ -217,11 +255,17 @@ describe('typescript rule inventory', () => {
         {},
         { name: 'signal-fixture', type: 'module', devDependencies: { [signal]: '*' } },
       )
-      expect(effectiveRules(config, 'src/index.ts')).toEqual(TYPESCRIPT_ESM_RULES)
+      expect(effectiveRules(config, 'src/index.ts')).toEqual({
+        ...TYPESCRIPT_ESM_RULES,
+        ...NODE_RULES,
+      })
     }
 
     const forced = await resolveConfig({ typescript: true }, { name: 'forced', type: 'module' })
-    expect(effectiveRules(forced, 'src/index.ts')).toEqual(TYPESCRIPT_ESM_RULES)
+    expect(effectiveRules(forced, 'src/index.ts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
 
     const disabled = await resolveConfig(
       { typescript: false },

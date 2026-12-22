@@ -118,9 +118,16 @@ export default oxlint({
       const result = lintNativeProject(fixture.directory, ['admin', 'web'])
       expect(result.status).toBe(1)
       expect(
-        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+        result.diagnostics
+          .filter(
+            diagnostic =>
+              diagnostic.ruleId !== 'import/newline-after-import'
+              && diagnostic.ruleId !== 'vars-on-top',
+          )
+          .map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
         'admin/Card.vue:no-undef',
+        'admin/Card.vue:no-var',
         'admin/Card.vue:no-debugger',
         'web/Card.vue:vue/no-import-compiler-macros',
         'web/Card.vue:no-var',
@@ -188,10 +195,10 @@ export default oxlint({
 `,
       {
         'legacy/a.js': `debugger\n${nestedCallbacks()}`,
-        'specs/a.js': `var old = 1\n${nestedCallbacks()}`,
+        'specs/a.js': `var old = 1\nconsole.warn(old)\n${nestedCallbacks()}`,
         'src/__tests__/helper.js': nestedCallbacks(),
-        'src/a.js': `debugger\nvar old = 1\n${nestedCallbacks()}`,
-        'src/a.test.js': `debugger\nvar old = 1\n${nestedCallbacks()}`,
+        'src/a.js': nestedCallbacks(),
+        'src/a.test.js': nestedCallbacks(),
       },
     )
 
@@ -199,7 +206,9 @@ export default oxlint({
       const result = lintNativeProject(fixture.directory, ['legacy', 'specs', 'src'])
       expect(result.status).toBe(1)
       expect(
-        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+        result.diagnostics
+          .filter(diagnostic => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
+          .map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual(['legacy/a.js:no-debugger', 'specs/a.js:no-var', 'src/a.js:max-nested-callbacks'])
     } finally {
       fixture.remove()
@@ -219,7 +228,7 @@ export default oxlint({
 `,
       {
         'src/a.js': nestedCallbacks(),
-        'src/a.test.js': `debugger\nvar old = 1\n${nestedCallbacks()}`,
+        'src/a.test.js': `var old = 1\ndebugger\nconsole.warn(old)\n${nestedCallbacks()}`,
       },
     )
 
@@ -227,11 +236,13 @@ export default oxlint({
       const result = lintNativeProject(fixture.directory, ['src'])
       expect(result.status).toBe(1)
       expect(
-        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+        result.diagnostics
+          .filter(diagnostic => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
+          .map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
         'src/a.js:max-nested-callbacks',
-        'src/a.test.js:no-debugger',
         'src/a.test.js:no-var',
+        'src/a.test.js:no-debugger',
       ])
     } finally {
       fixture.remove()
@@ -319,11 +330,11 @@ export default oxlint({
 export default oxlint({
   react: {
     files: ['web/**/*.tsx'],
-    overrides: { 'no-debugger': 'error' },
+    overrides: { 'no-control-regex': 'error' },
   },
   nextjs: {
     files: ['**/site/**/*.tsx'],
-    overrides: { 'no-var': 'error' },
+    overrides: { 'no-bitwise': 'error' },
   },
 })
 `,
@@ -342,15 +353,15 @@ export default oxlint({
       expect(
         result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
-        'admin/site/app/page.tsx:no-var',
-        'web/Card.tsx:no-debugger',
+        'admin/site/app/page.tsx:no-bitwise',
+        'web/Card.tsx:no-control-regex',
         'web/Card.tsx:react/only-export-components',
-        'web/other/app/page.tsx:no-debugger',
+        'web/other/app/page.tsx:no-control-regex',
         'web/other/app/page.tsx:react/only-export-components',
-        'web/site/app/page.tsx:no-debugger',
-        'web/site/app/page.tsx:no-var',
-        'web/site/Card.tsx:no-debugger',
-        'web/site/Card.tsx:no-var',
+        'web/site/app/page.tsx:no-control-regex',
+        'web/site/app/page.tsx:no-bitwise',
+        'web/site/Card.tsx:no-control-regex',
+        'web/site/Card.tsx:no-bitwise',
         'web/site/Card.tsx:react/only-export-components',
       ])
     } finally {
@@ -377,9 +388,22 @@ function routeComponent(exportName: string): string {
 
 function componentWithViolations(exportName: string): string {
   const value = exportName === 'metadata' ? "{ title: 'Page' }" : '1'
-  return `debugger\nvar old = 1\nexport const ${exportName} = ${value}\nexport default function Page() { return <div /> }\n`
+  return `const control = /\\u001F/\nconst bits = 1 | 2\nexport const ${exportName} = ${value}\nexport default function Page() { return <div>{String(control)}{bits}</div> }\n`
 }
 
 function nestedCallbacks(): string {
-  return 'a(() => b(() => c(() => d(() => 1))))\n'
+  return `function a(callback) {
+  return callback()
+}
+function b(callback) {
+  return callback()
+}
+function c(callback) {
+  return callback()
+}
+function d(callback) {
+  return callback()
+}
+a(() => b(() => c(() => d(() => 1))))
+`
 }

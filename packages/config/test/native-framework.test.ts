@@ -218,7 +218,7 @@ describe('native framework diagnostics in Oxlint 1.98', () => {
         'src/next-bad.tsx': `export function NextBad() { return <img src="/logo.png" alt="Logo" /> }\n`,
         'src/next-good.tsx': `export function NextGood() { return <div>ok</div> }\n`,
         'src/perf-bad.tsx': `export function PerfBad() {\n  const handleClick = () => {}\n  return <button type="button" onClick={handleClick}>Click</button>\n}\n`,
-        'src/perf-good.tsx': `function handleClick() {}\nexport function PerfGood() {\n  return <button type="button" onClick={handleClick}>Click</button>\n}\n`,
+        'src/perf-good.tsx': `function handleClick() {\n  console.warn('click')\n}\nexport function PerfGood() {\n  return <button type="button" onClick={handleClick}>Click</button>\n}\n`,
         'src/react-bad.tsx': `export function BadList({ items }: { items: string[] }) { return <ul>{items.map(item => <li>{item}</li>)}</ul> }\n`,
         'src/react-good.tsx': `export function GoodList({ items }: { items: string[] }) { return <ul>{items.map(item => <li key={item}>{item}</li>)}</ul> }\n`,
       },

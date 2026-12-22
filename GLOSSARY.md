@@ -58,6 +58,8 @@ _Avoid_: variant, mode, preset
 
 **Stack**:
 The technology snapshot dimension of an example: the kind of project the Emission is shown against.
+The shared native Stack catalog registers a Stack as `playground/<stack>/package.json`; the legacy
+Flavor matrix still pairs a Stack with a Flavor under `playground/<flavor>/<stack>/`.
 _Avoid_: framework, template, scaffold
 
 **Root entry**:

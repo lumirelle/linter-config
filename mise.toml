@@ -57,6 +57,24 @@ arg "[name]" help="A stack to print all its flavors, or a flavor-qualified examp
 '''
 run = 'nub playground/index.ts {{ "--all" if usage.all else "" }} {{ usage.name if usage.name else "" }}'
 
+[tasks."play:stacks"]
+description = "Lint every registered Stack example, or one Stack by name."
+depends = "build"
+usage = '''
+arg "[name]" help="A Stack directory name under playground/"
+'''
+run = 'nub playground/run-stacks.ts {{ usage.name if usage.name else "" }}'
+
+[tasks.formatter-gate]
+description = "Run the Oxlint/Oxfmt formatter gate on cleanable JS, TS and Vue fixtures."
+depends = "build"
+run = 'nub scripts/formatter-gate.ts'
+
+[tasks.rehearsal]
+description = "Run the staged native repository, consumer, Stack and formatter rehearsal."
+depends = "build"
+run = 'nub scripts/rehearsal.ts'
+
 [tasks.check]
 description = 'Run all checks.'
 usage = '''
@@ -93,7 +111,7 @@ vitest {{ '' if usage.watch else 'run' }} {{ usage.rest | join(sep=' ') if usage
 [tasks.prerelease]
 description = 'Prepare for release.'
 # All tasks in parallel.
-run = { tasks = [":check", ":test"] }
+run = { tasks = [":check", ":test", ":formatter-gate"] }
 
 [tasks.release]
 description = 'Bump the version and push new version of all packages with a Git tag.'

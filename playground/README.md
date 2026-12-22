@@ -47,6 +47,24 @@ Each example is a directory under `playground/<flavor>/<stack>/` with:
 Apart from the linter config modules, the options module, the flavor-owned packages in the manifest
 and the README, a stack's three directories are identical.
 
+## Stack Examples
+
+The native Stack set registers as directories `playground/<stack>/` carrying a `package.json` and an
+`oxlint.config.ts`, independently of the legacy `<flavor>/<stack>` directories. The shared catalog
+in [`stacks.ts`](./stacks.ts) discovers those Stack names, and the harness in
+[`stack-harness.ts`](./stack-harness.ts) lints each clean example with real Oxlint from its own
+directory. The supported Stack names are `astro`, `javascript`, `monorepo`, `next`, `node`, `react`,
+`svelte`, `typescript` and `vue`.
+
+```sh
+mise run play:stacks            # Lint every registered Stack example
+mise run play:stacks typescript # Lint one registered Stack
+```
+
+Adding a Stack directory registers its manifest, README and clean-lint tests without touching the
+shared harness or the legacy registry. The legacy examples above remain runnable until the
+corresponding Stack replacements land.
+
 ## Scope
 
 Examples install only the lint-time packages their enabled Modules require, which are the peers. The

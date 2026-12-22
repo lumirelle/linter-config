@@ -37,14 +37,14 @@ export interface StackGateResult extends StackLintResult {
 }
 
 interface OxlintReport {
-  diagnostics: Array<{
+  diagnostics: {
     code?: string
     message?: string
     severity: string
     filename: string
     url?: string
-    labels?: Array<{ span: { line: number; column: number } }>
-  }>
+    labels?: { span: { line: number; column: number } }[]
+  }[]
   number_of_files: number
 }
 
@@ -99,7 +99,7 @@ export function parseStackReport(
           column: label?.column ?? 0,
         }
       })
-      .sort(
+      .toSorted(
         (left, right) =>
           left.file.localeCompare(right.file)
           || left.line - right.line
@@ -143,5 +143,9 @@ export async function runCleanStackGate(
   catalog: StackCatalog = createStackCatalog(),
 ): Promise<StackGateResult[]> {
   const examples = await catalog.list()
-  return examples.map(example => ({ name: example.name, ...lintStackExample(example) }))
+  const results: StackGateResult[] = []
+  for (const example of examples) {
+    results.push({ name: example.name, ...lintStackExample(example) })
+  }
+  return results
 }

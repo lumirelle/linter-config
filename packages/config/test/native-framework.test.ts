@@ -1,11 +1,11 @@
 import type { OxlintConfig } from 'oxlint'
-import type { RuleConfig, Rules } from '../src/native'
+import type { RuleConfig, Rules } from '../src'
 import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from '../src/native/framework-rules'
-import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
-const { default: oxlint } = await import('../dist/native.mjs')
+const { default: oxlint } = await import('../dist/index.mjs')
 
 const FRAMEWORK_PREFIXES = ['jsx-a11y/', 'react/', 'react-perf/', 'nextjs/']
 const FRAMEWORK_DIAGNOSTIC_PREFIXES = ['jsx-a11y/', 'react/', 'react-perf/', 'next/']
@@ -194,14 +194,14 @@ describe('native framework rule inventory', () => {
 })
 
 function configSource(options: string): string {
-  return `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${options})
 `
 }
 
 function diagnosticsFor(
-  result: { diagnostics: Array<{ file: string; ruleId: string }> },
+  result: { diagnostics: { file: string; ruleId: string }[] },
   file: string,
 ): string[] {
   return result.diagnostics.filter(diagnostic => diagnostic.file === file).map(d => d.ruleId)
@@ -304,14 +304,14 @@ describe('native framework diagnostics in Oxlint 1.98', () => {
       const result = lintNativeProject(fixture.directory, ['admin', 'other', 'web'])
       expect(result.status).toBe(1)
       expect(
-        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`).sort(),
+        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`).toSorted(),
       ).toEqual(
         [
           'web/other/app/page.tsx:react/only-export-components',
           'web/site/Card.tsx:react/only-export-components',
           'web/site/app/about/page.tsx:react/only-export-components',
           'web/site/app/helper.tsx:react/only-export-components',
-        ].sort(),
+        ].toSorted(),
       )
     } finally {
       fixture.remove()
@@ -435,8 +435,8 @@ describe('native framework diagnostics in Oxlint 1.98', () => {
         const framework = result.diagnostics
           .map(diagnostic => diagnostic.ruleId)
           .filter(ruleId => FRAMEWORK_DIAGNOSTIC_PREFIXES.some(prefix => ruleId.startsWith(prefix)))
-          .sort()
-        expect(framework).toEqual([...scenario.expected].sort())
+          .toSorted()
+        expect(framework).toEqual([...scenario.expected].toSorted())
       } finally {
         fixture.remove()
       }

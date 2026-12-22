@@ -7,23 +7,21 @@ import { resolveProject } from './project'
 import { findCallerConfigLocation, selectTypeAware } from './semantic'
 
 export type * from './types'
-export type { Composer, ConfigInput }
+export type { Composer } from '@oxlint-flat-config/composer'
+export type { ConfigInput } from 'oxlint-flat-config'
 
 type Awaitable<T> = T | Promise<T>
 
 /**
- * Stage the native Oxlint factory internally before the public cutover.
- *
- * Built as `dist/native.mjs` and `dist/native.d.mts` for consumer-boundary tests; it is not a
- * package export. The Root entry switches to this module in #76 without changing its shape.
+ * Creates the native Oxlint configuration for the calling project.
  *
  * The factory locates its calling config from the current stack, records an explicit root
  * `typeAware` value in a versioned shared-symbol registry on `globalThis`, and resolves
  * conditional rule selection from that record or an exact `--type-aware` CLI token before `--`.
  * Nested configs select the same rules without emitting inherited options. The root config must
- * evaluate first in a shared JavaScript context with a compatible registry protocol; see
- * `src/native/README.md` for the limits of native roots, wrappers, editors, isolated contexts and
- * later Composer edits.
+ * evaluate first in a shared JavaScript context with a compatible registry protocol; see the
+ * package README for the limits of native roots, wrappers, editors, isolated contexts and later
+ * Composer edits.
  *
  * @param options - Flat native options; see {@link OxlintOptions}.
  * @param userConfigs - Native flat configs, nested arrays, falsy values or awaitables appended after built-ins.

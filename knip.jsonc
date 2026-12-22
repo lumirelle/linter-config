@@ -6,37 +6,8 @@
     "publint",
     // Oxlint type-aware backend for native semantic tests
     "tsrs",
-    // Optional peers
-    "@angular-eslint/eslint-plugin",
-    "@angular-eslint/eslint-plugin-template",
-    "@angular-eslint/template-parser",
-    "@eslint-react/eslint-plugin",
-    "@next/eslint-plugin-next",
-    "@unocss/eslint-plugin",
-    "astro-eslint-parser",
-    "eslint-plugin-astro",
-    "eslint-plugin-erasable-syntax-only",
-    "eslint-plugin-format",
-    "eslint-plugin-react-refresh",
-    "eslint-plugin-solid",
-    "eslint-plugin-svelte",
-    "eslint-plugin-vuejs-accessibility",
-    "svelte-eslint-parser",
-    "@eslint-community/eslint-plugin-eslint-comments",
-    "@e18e/eslint-plugin",
-    "eslint-plugin-antfu",
-    "eslint-plugin-command",
-    "eslint-plugin-perfectionist",
-    "eslint-plugin-regexp",
-    "eslint-plugin-unused-imports",
-    "eslint-plugin-jsx-a11y",
-    "svelte",
-    "eslint-plugin-slop",
-    "eslint-plugin-sonarjs",
     // Node.js dependencies manager
     "taze",
-    // Node.js releasing tools
-    "changelogithub",
     // Docs
     "@iconify-json/svg-spinners",
     "@unocss/reset",
@@ -45,7 +16,7 @@
     "oxc-minify",
     "pinia",
     "uno.css",
-    // Playground
+    // Playground framework imports simulated without installing the framework
     "next",
     "react",
     "react-dom",
@@ -54,7 +25,7 @@
   "workspaces": {
     ".": {
       "entry": [
-        "oxlint.config.native.ts",
+        "scripts/*.ts",
         "playground/index.ts",
         "playground/examples.ts",
         "playground/stacks.ts",
@@ -68,10 +39,10 @@
       ],
     },
     "playground/*/*": {
-      "entry": ["*.config.{js,ts}", "options.ts", "src/**/*", "app/**/*", "packages/*/src/**/*"],
+      "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],
     },
     "playground/*": {
-      "entry": ["*.config.{js,ts}", "options.ts", "src/**/*", "app/**/*", "packages/*/src/**/*"],
+      "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],
     },
   },
 }

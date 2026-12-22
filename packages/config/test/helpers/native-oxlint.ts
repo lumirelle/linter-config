@@ -15,8 +15,8 @@ export const NATIVE_OXLINT_BIN = join(
   'oxlint',
 )
 
-/** The built internal staging entry that upcoming tickets expose as the public Root entry. */
-export const STAGED_FACTORY_URL = pathToFileURL(join(PACKAGE_ROOT, 'dist/native.mjs')).href
+/** The built public Root entry consumed by external fixtures through the package contract. */
+export const PACKAGE_ENTRY_URL = pathToFileURL(join(PACKAGE_ROOT, 'dist/index.mjs')).href
 
 /** Type-aware backends supported by Oxlint and installed for the semantic test matrix. */
 export type NativeBackend = 'tsrs' | 'oxlint-tsgolint'
@@ -28,7 +28,7 @@ const BACKEND_BINARIES: Record<NativeBackend, string> = {
 
 function workspaceBin(name: string): string {
   const extensions = process.platform === 'win32' ? ['.cmd', '.exe', ''] : ['']
-  let directory = dirname(fileURLToPath(import.meta.url))
+  let directory = import.meta.dirname
   while (true) {
     for (const extension of extensions) {
       const candidate = join(directory, 'node_modules', '.bin', `${name}${extension}`)
@@ -72,14 +72,14 @@ const RULE_URL = /\/rules\/([^/]+)\/([^/]+?)(?:\.html)?$/u
 const SCOPED_RULE_ID = /^[a-z0-9-]+\/[a-z0-9-]+$/iu
 
 interface OxlintReport {
-  diagnostics: Array<{
+  diagnostics: {
     code?: string
     message?: string
     severity: string
     filename: string
     url?: string
-    labels?: Array<{ span: { line: number; column: number } }>
-  }>
+    labels?: { span: { line: number; column: number } }[]
+  }[]
   number_of_files: number
 }
 
@@ -89,16 +89,18 @@ export interface NativeConsumerProject {
 }
 
 /**
- * Writes a scratch consumer project whose Oxlint configuration imports the built staged factory.
+ * Writes a scratch consumer project whose Oxlint configuration imports the built public Root entry.
  *
  * The fixture owns its manifest and source files, so Oxlint loads exactly the configuration and
  * project contents the test describes.
  */
+const DEFAULT_MANIFEST = { name: 'native-consumer', private: true, type: 'module' }
+
 export function createNativeProject(
   prefix: string,
   configSource: string,
   files: Record<string, string>,
-  manifest: Record<string, unknown> = { name: 'native-consumer', private: true, type: 'module' },
+  manifest: Record<string, unknown> = DEFAULT_MANIFEST,
 ): NativeConsumerProject {
   const { directory, remove } = scratchDirectory(prefix)
   writeFileSync(join(directory, 'package.json'), JSON.stringify(manifest, null, 2))
@@ -161,7 +163,7 @@ function parseNativeReport(
           column: label?.column ?? 0,
         }
       })
-      .sort(
+      .toSorted(
         (left, right) =>
           left.file.localeCompare(right.file)
           || left.line - right.line

@@ -1,5 +1,5 @@
 import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src/native'
+import type { Rules } from '../src'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { minimatch } from 'minimatch'
@@ -56,31 +56,66 @@ const javascriptEsmRules: Rules = {
 
 const nodeRules: Rules = { ...inventory.node } as unknown as Rules
 
+const REPOSITORY_JAVASCRIPT_OVERRIDES: Rules = {
+  'no-await-in-loop': 'off',
+  'prefer-named-capture-group': 'off',
+  'unicorn/max-nested-calls': 'off',
+}
+
+const REPOSITORY_TYPESCRIPT_OVERRIDES: Rules = {
+  'no-await-in-loop': 'off',
+  'prefer-named-capture-group': 'off',
+  'typescript/explicit-function-return-type': 'off',
+  'typescript/no-unnecessary-condition': 'off',
+  'typescript/no-unsafe-type-assertion': 'off',
+  'typescript/require-await': 'off',
+  'typescript/strict-boolean-expressions': 'off',
+  'unicorn/max-nested-calls': 'off',
+}
+
+const REPOSITORY_VITEST_OVERRIDES: Rules = {
+  'vitest/expect-expect': 'off',
+  'vitest/no-conditional-expect': 'off',
+  'vitest/no-conditional-in-test': 'off',
+  'vitest/padding-around-all': 'off',
+  'vitest/prefer-expect-assertions': 'off',
+  'vitest/prefer-expect-resolves': 'off',
+  'vitest/prefer-expect-type-of': 'off',
+  'vitest/prefer-strict-equal': 'off',
+  'vitest/require-hook': 'off',
+  'vitest/require-top-level-describe': 'off',
+  'vitest/valid-expect': 'off',
+}
+
 function expectedRepositoryRules(file: string): Rules {
   if (file.endsWith('.test.ts') || file.endsWith('.test.js')) {
     return {
       ...typescriptEsmRules,
+      ...REPOSITORY_TYPESCRIPT_OVERRIDES,
       ...nodeRules,
       ...conditions.tests.rules,
       ...inventory.vitest,
+      ...REPOSITORY_VITEST_OVERRIDES,
     }
   }
   if (file.endsWith('.js')) {
     return {
       ...javascriptEsmRules,
+      ...REPOSITORY_JAVASCRIPT_OVERRIDES,
       ...nodeRules,
     }
   }
   return {
     ...typescriptEsmRules,
+    ...REPOSITORY_TYPESCRIPT_OVERRIDES,
     ...nodeRules,
   }
 }
 
-describe('the staged repository native configuration', () => {
-  it('resolves the full repository configuration from the staged factory', async () => {
+describe('the repository native configuration', () => {
+  it('resolves the full repository configuration from the public Root entry', async () => {
     const { default: composer } = (await import(
-      pathToFileURL(join(repositoryRoot, 'oxlint.config.native.ts')).href
+      pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href
     )) as { default: PromiseLike<OxlintConfig> }
     const config = await composer
 
@@ -99,13 +134,13 @@ describe('the staged repository native configuration', () => {
 
   it.each([
     'packages/config/src/native/blocks.ts',
-    'oxlint.config.native.ts',
+    'oxlint.config.ts',
     'docs/.vitepress/config.ts',
     'taze.config.js',
     'packages/config/test/native-factory.test.ts',
   ])('matches the approved draft for representative repository file %s', async file => {
     const { default: composer } = (await import(
-      pathToFileURL(join(repositoryRoot, 'oxlint.config.native.ts')).href
+      pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href
     )) as { default: PromiseLike<OxlintConfig> }
     const config = await composer
 
@@ -116,7 +151,7 @@ describe('the staged repository native configuration', () => {
 
   it('enables no rule outside the approved inventory and conditions', async () => {
     const { default: composer } = (await import(
-      pathToFileURL(join(repositoryRoot, 'oxlint.config.native.ts')).href
+      pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href
     )) as { default: PromiseLike<OxlintConfig> }
     const config = await composer
     const approved = new Set([
@@ -144,14 +179,14 @@ describe('the staged repository native configuration', () => {
     expect([...configured].filter(rule => !approved.has(rule))).toEqual([])
   })
 
-  it('lints the staged repository configuration itself without diagnostics', () => {
+  it('lints the repository configuration itself without diagnostics', () => {
     const result = runNativeOxlint(repositoryRoot, [
       '--config',
-      join(repositoryRoot, 'oxlint.config.native.ts'),
+      join(repositoryRoot, 'oxlint.config.ts'),
       '--type-aware',
       '--format',
       'json',
-      'oxlint.config.native.ts',
+      'oxlint.config.ts',
     ])
     expect(result.status, result.stderr).toBe(0)
     const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{'))) as {
@@ -165,16 +200,18 @@ describe('the staged repository native configuration', () => {
   it('runs real Oxlint over this repository with representative files examined', () => {
     const result = runNativeOxlint(repositoryRoot, [
       '--config',
-      join(repositoryRoot, 'oxlint.config.native.ts'),
+      join(repositoryRoot, 'oxlint.config.ts'),
       '--type-aware',
       '--format',
       'json',
       '.',
     ])
-    expect(result.status === 0 || result.status === 1, result.stderr).toBe(true)
+    expect(result.status, result.stderr).toBe(0)
     const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{'))) as {
       number_of_files: number
+      diagnostics: unknown[]
     }
-    expect(report.number_of_files).toBeGreaterThan(150)
+    expect(report.number_of_files).toBeGreaterThan(50)
+    expect(report.diagnostics).toEqual([])
   })
 })

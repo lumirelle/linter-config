@@ -76,8 +76,8 @@ export interface OxlintOptions {
    * selects semantic replacements without changing the emitted default. Oxlint owns type-aware
    * backend selection and project resolution; install `tsrs` (recommended) or
    * `oxlint-tsgolint` separately. Native roots, isolated contexts, incompatible protocols,
-   * wrappers and later Composer or editor edits have the limits documented in
-   * `src/native/README.md`.
+   * wrappers and later Composer or editor edits have the limits documented in the package
+   * README and the Oxlint nested configuration reference.
    * @see https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect
    */
   typeAware?: boolean

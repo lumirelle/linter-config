@@ -15,12 +15,10 @@ import {
 } from './rules/vue'
 
 /**
- * Staged native blocks.
+ * Native Oxlint blocks.
  *
- * Project-relative detection, file scopes, ignores, overrides, JavaScript and Node baselines,
- * framework rule sets, semantic conditional replacements, the TypeScript baseline, Vue component
- * checks and runner inventories are in place. Named block shapes, activation, replacement file
- * scopes, override precedence, conditional scopes and Composer addressability stay in place.
+ * Named block shapes, activation, replacement file scopes, override precedence, conditional scopes
+ * and Composer addressability live here and stay addressable by their stable names.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
@@ -89,11 +87,17 @@ function scopedBlock(
 
 /** Combines scopes as AND groups so a file must match every scope to enter the block. */
 function intersectScopes(...scopes: readonly string[][]): string[][] {
-  return scopes.reduce<string[][]>(
-    (combinations, scope) =>
-      combinations.flatMap(prefix => scope.map(pattern => [...prefix, pattern])),
-    [[]],
-  )
+  let combinations: string[][] = [[]]
+  for (const scope of scopes) {
+    const next: string[][] = []
+    for (const prefix of combinations) {
+      for (const pattern of scope) {
+        next.push([...prefix, pattern])
+      }
+    }
+    combinations = next
+  }
+  return combinations
 }
 
 /** Retires JavaScript-only rules so a typed component scope uses only its TypeScript baseline. */
@@ -113,7 +117,7 @@ function typescriptRules(typeAwareMode: boolean): Rules {
   }
 }
 
-/** Builds the staged flat-config blocks, in precedence order, before user configurations. */
+/** Builds the flat-config blocks, in precedence order, before user configurations. */
 export function createBlocks(
   options: OxlintOptions,
   project: ProjectContext,
@@ -153,8 +157,8 @@ export function createBlocks(
     undefined,
     javascriptConditionRules(typeAwareMode),
   )
-  blocks.push(scopedBlock('lumirelle/javascript', jsFiles, javascriptRules))
   blocks.push(
+    scopedBlock('lumirelle/javascript', jsFiles, javascriptRules),
     scopedBlock(
       'lumirelle/javascript/esm',
       esmOnlyFiles(kind),
@@ -211,8 +215,6 @@ export function createBlocks(
         PROGRAM_FILES,
         mergedRules(options, 'node', nodeOptions, undefined, inventoryRules(inventory.node)),
       ),
-    )
-    blocks.push(
       scopedBlock(
         'lumirelle/node/commonjs',
         commonjsOnlyFiles(kind),

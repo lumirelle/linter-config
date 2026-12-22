@@ -42,7 +42,9 @@ const nubWorkspaceManifest = {
     return [...catalogs, ...packages]
   },
   // Writes are routed by `type` to the built-in package.json / bun-workspace writers.
-  async write() {},
+  async write() {
+    /* Handled by the built-in writers. */
+  },
 }
 
 export default defineConfig({

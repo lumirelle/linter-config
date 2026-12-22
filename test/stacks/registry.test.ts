@@ -58,7 +58,7 @@ describe('the shared Stack catalog', () => {
   })
 
   it('exposes the nine supported stack names in sorted order', () => {
-    expect([...STACK_NAMES].sort()).toEqual([
+    expect([...STACK_NAMES].toSorted()).toEqual([
       'astro',
       'javascript',
       'monorepo',
@@ -77,7 +77,8 @@ describe('the shared Stack catalog', () => {
     writeStack(root, 'node')
     const catalog = createStackCatalog(root)
 
-    expect((await catalog.resolve('react')).name).toBe('react')
+    const react = await catalog.resolve('react')
+    expect(react.name).toBe('react')
     await expect(catalog.resolve('unknown')).rejects.toThrow(
       'Unknown example stack "unknown". Registered stacks: node, react',
     )

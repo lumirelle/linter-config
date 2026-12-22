@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const PLAYGROUND_DIRECTORY = dirname(fileURLToPath(import.meta.url))
+const PLAYGROUND_DIRECTORY = import.meta.dirname
 
 /** The legacy `<flavor>/<stack>` layout groups, skipped by the Stack catalog. */
 const LEGACY_FLAVORS = new Set(['eslint', 'oxlint', 'eslint-oxlint'])
@@ -59,14 +59,14 @@ export interface StackCatalog {
 export function createStackCatalog(directory = PLAYGROUND_DIRECTORY): StackCatalog {
   return {
     directory,
-    list: () => discoverStacks(directory),
+    list: async () => discoverStacks(directory),
     resolve: async name => {
       const examples = await discoverStacks(directory)
       const match = examples.find(example => example.name === name)
       if (!match) {
         const registered = examples
           .map(example => example.name)
-          .sort()
+          .toSorted()
           .join(', ')
         throw new Error(`Unknown example stack "${name}". Registered stacks: ${registered}`)
       }
@@ -76,12 +76,12 @@ export function createStackCatalog(directory = PLAYGROUND_DIRECTORY): StackCatal
 }
 
 /** Every currently registered Stack example, sorted by name. */
-export function listStackExamples(): Promise<StackExample[]> {
+export async function listStackExamples(): Promise<StackExample[]> {
   return createStackCatalog().list()
 }
 
 /** Resolves one registered Stack example by directory name. */
-export function resolveStackExample(name: string): Promise<StackExample> {
+export async function resolveStackExample(name: string): Promise<StackExample> {
   return createStackCatalog().resolve(name)
 }
 
@@ -95,7 +95,7 @@ export async function loadStackConfig(example: StackExample): Promise<OxlintConf
   const module = (await import(pathToFileURL(example.configPath).href)) as {
     default: OxlintConfig | PromiseLike<OxlintConfig>
   }
-  return Promise.resolve(module.default)
+  return module.default
 }
 
 async function discoverStacks(directory: string): Promise<StackExample[]> {
@@ -118,6 +118,7 @@ async function discoverStacks(directory: string): Promise<StackExample[]> {
         `Cannot read the manifest of Stack example "${entry.name}": ${
           error instanceof Error ? error.message : String(error)
         }`,
+        { cause: error },
       )
     }
     examples.push({
@@ -127,5 +128,5 @@ async function discoverStacks(directory: string): Promise<StackExample[]> {
       configPath: join(stackDirectory, 'oxlint.config.ts'),
     })
   }
-  return examples.sort((left, right) => left.name.localeCompare(right.name))
+  return examples.toSorted((left, right) => left.name.localeCompare(right.name))
 }

@@ -1,3 +1,3 @@
-# `oxlint/react` example
+# `oxlint/react` Example
 
-The Oxlint-only flavor of the `react` stack.
+A React single-page consumer of the public native Oxlint configuration.

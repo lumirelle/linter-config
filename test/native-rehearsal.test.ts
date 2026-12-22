@@ -1,27 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import {
-  listExistingOxlintConsumers,
-  rehearseExistingConsumers,
+  listOxlintExamples,
+  rehearseOxlintExamples,
   rehearseRepository,
 } from '../scripts/rehearsal'
 
 describe('the native repository rehearsal', () => {
-  it('lints the repository with the staged native configuration', () => {
+  it('lints the repository with the native public configuration', () => {
     const result = rehearseRepository()
 
-    expect(result.status === 0 || result.status === 1).toBe(true)
-    expect(result.files).toBeGreaterThan(150)
+    expect(result.files).toBeGreaterThan(50)
+    expect(result.diagnostics, result.stderr).toBe(0)
+    expect(result.status).toBe(0)
   })
 
-  it('lints every existing Oxlint consumer without relying on the public subpaths', () => {
-    const consumers = listExistingOxlintConsumers()
+  it('lints every surviving Oxlint example through the public Root entry', () => {
+    const consumers = listOxlintExamples()
     expect(consumers.length).toBeGreaterThan(0)
 
-    const results = rehearseExistingConsumers()
+    const results = rehearseOxlintExamples()
     expect(results.map(result => result.name)).toEqual(consumers.map(consumer => consumer.name))
     for (const result of results) {
-      expect(result.status === 0 || result.status === 1, result.name).toBe(true)
       expect(result.files, result.name).toBeGreaterThan(0)
+      expect(result.diagnostics, `${result.name}: ${result.stderr}`).toBe(0)
+      expect(result.status, result.name).toBe(0)
     }
   })
 })

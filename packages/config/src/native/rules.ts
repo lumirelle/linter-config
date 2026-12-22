@@ -1,6 +1,6 @@
-// Draft native Oxlint rules from the completed questionnaire in
+// Approved native Oxlint rules from the completed questionnaire in
 // [Select Native Oxlint Rules Across All 15 Plugins](https://github.com/lumirelle/linter-config/issues/55).
-// Planning artifact only. Unannotated selections use `'error'`; inline severities and options are preserved.
+// Unannotated selections use `'error'`; inline severities and options are preserved.
 //
 // `base` starts from no rules and enables all 15 built-in plugins. `rules` holds the
 // unconditional selections for each target. `conditions` holds the selections that depend on

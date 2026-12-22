@@ -8,7 +8,7 @@ import { getCallSites } from 'node:util'
 const TYPE_AWARE_PROTOCOL = 'lumirelle.linter-config.type-aware.v1'
 
 const REGISTRY_SYMBOL = Symbol.for(TYPE_AWARE_PROTOCOL)
-const INTERNAL_DIRECTORY = normalizeConfigLocation(dirname(fileURLToPath(import.meta.url)))
+const INTERNAL_DIRECTORY = normalizeConfigLocation(import.meta.dirname)
 const CACHE_QUERY = /[?&]cache=/u
 
 interface TypeAwareEntry {
@@ -149,7 +149,7 @@ function lookupAncestorTypeAware(location: string): boolean | undefined {
   const entries = registry()
   const candidates = [...entries.entries()]
     .filter(([key]) => isStrictAncestorDirectory(dirname(key), currentDirectory))
-    .sort((left, right) => {
+    .toSorted((left, right) => {
       const depthDifference = ancestorDepth(dirname(right[0])) - ancestorDepth(dirname(left[0]))
       return depthDifference || left[0].localeCompare(right[0])
     })

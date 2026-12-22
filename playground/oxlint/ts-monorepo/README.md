@@ -1,3 +1,3 @@
-# `oxlint/ts-monorepo` example
+# `oxlint/ts-monorepo` Example
 
-The Oxlint-only flavor of the `ts-monorepo` stack.
+A TypeScript monorepo consumer of the public native Oxlint configuration with semantic linting.

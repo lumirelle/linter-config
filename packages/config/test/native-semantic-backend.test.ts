@@ -8,7 +8,7 @@ import {
   lintNativeProject,
   nativeBackendEnvironment,
   runNativeOxlint,
-  STAGED_FACTORY_URL,
+  PACKAGE_ENTRY_URL,
 } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
@@ -38,21 +38,21 @@ const TYPESCRIPT_MANIFEST = {
 }
 
 function configSource(options: Record<string, unknown>): string {
-  return `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${JSON.stringify(options)})
 `
 }
 
 function ruleIdsFor(
-  result: { diagnostics: Array<{ file: string; ruleId: string }> },
+  result: { diagnostics: { file: string; ruleId: string }[] },
   file: string,
 ): string[] {
   return result.diagnostics.filter(diagnostic => diagnostic.file === file).map(d => d.ruleId)
 }
 
 function linesFor(
-  result: { diagnostics: Array<{ file: string; ruleId: string; line: number }> },
+  result: { diagnostics: { file: string; ruleId: string; line: number }[] },
   file: string,
   ruleId: string,
 ): number[] {

@@ -10,7 +10,7 @@ Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `
 
 ### Domain docs
 
-Single-context: root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+Single-context: root `GLOSSARY.md` and any future ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
 ### Language
 

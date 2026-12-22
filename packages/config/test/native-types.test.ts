@@ -10,11 +10,11 @@ import type {
   Rules,
   TargetOptions,
   TypeScriptOptions,
-} from '../src/native'
-import { describe, expectTypeOf, it } from 'vitest'
-import oxlint from '../src/native'
+} from '../src'
+import { describe, expect, expectTypeOf, it } from 'vitest'
+import oxlint from '../src'
 
-describe('staged native option types', () => {
+describe('native public option types', () => {
   it('exports the amended flat option and module shapes', () => {
     const rule: RuleConfig = 'error'
     const rules: Rules = { 'no-console': rule, 'eqeqeq': ['error', 'smart'] }
@@ -43,8 +43,8 @@ describe('staged native option types', () => {
       overrides: { [block]: rules },
     }
 
-    expectTypeOf(options).toMatchTypeOf<OxlintOptions>()
-    expectTypeOf(options.ignores).toMatchTypeOf<
+    expectTypeOf(options).toExtend<OxlintOptions>()
+    expectTypeOf(options.ignores).toExtend<
       string[] | ((originals: string[]) => string[]) | undefined
     >()
   })
@@ -71,7 +71,7 @@ describe('staged native option types', () => {
       node: { files: ['src/**'] },
     }
 
-    void [legacyNested, legacyRoot, legacyLibrary, javascriptFiles, nodeFiles]
+    expect([legacyNested, legacyRoot, legacyLibrary, javascriptFiles, nodeFiles]).toHaveLength(5)
   })
 
   it('types the factory and variadic native inputs through the Composer', () => {
@@ -88,6 +88,6 @@ describe('staged native option types', () => {
     )
 
     expectTypeOf(composer).toEqualTypeOf<Composer>()
-    expectTypeOf(composer).toMatchTypeOf<PromiseLike<OxlintConfig>>()
+    expectTypeOf(composer).toExtend<PromiseLike<OxlintConfig>>()
   })
 })

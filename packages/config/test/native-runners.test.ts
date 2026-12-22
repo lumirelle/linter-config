@@ -1,12 +1,12 @@
 import type { OxlintConfig } from 'oxlint'
-import type { RuleConfig, Rules } from '../src/native'
+import type { RuleConfig, Rules } from '../src'
 import type { Diagnostic } from './helpers/oxlint-binary'
 import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/native/rules'
-import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
-const { default: oxlint } = await import('../dist/native.mjs')
+const { default: oxlint } = await import('../dist/index.mjs')
 
 const TEST_EXCEPTION: Rules = { ...conditions.tests.rules }
 const JEST_RULES: Rules = { ...inventory.jest }
@@ -556,7 +556,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
 })
 
 function configSource(options: string): string {
-  return `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${options})
 `

@@ -1,9 +1,9 @@
 import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src/native'
+import type { Rules } from '../src'
 import { describe, expect, it } from 'vitest'
-import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
-const { default: oxlint } = await import('../dist/native.mjs')
+const { default: oxlint } = await import('../dist/index.mjs')
 
 const VUE_MACRO_GLOBALS = {
   defineProps: 'readonly',
@@ -98,7 +98,7 @@ describe('native file scopes', () => {
   it('reports Vue scoped rules and globals only inside the replacement scope', () => {
     const fixture = createNativeProject(
       'lumirelle-native-vue-scope-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: { overrides: { 'no-debugger': 'error', 'no-undef': 'error' } },
@@ -142,7 +142,7 @@ export default oxlint({
   it('applies the Next.js route exception only at the React and Next.js intersection', () => {
     const fixture = createNativeProject(
       'lumirelle-native-route-scope-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   react: { files: ['web/**/*.tsx'] },
@@ -180,7 +180,7 @@ export default oxlint({
   it('disables nested callbacks on conventional tests and each runner replacement scope', () => {
     const fixture = createNativeProject(
       'lumirelle-native-runner-scopes-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: { overrides: { 'max-nested-callbacks': ['error', { max: 3 }] } },
@@ -227,7 +227,7 @@ export default oxlint({
   it('keeps both active runners on conventional tests until explicitly split', () => {
     const fixture = createNativeProject(
       'lumirelle-native-runner-overlap-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: { overrides: { 'max-nested-callbacks': ['error', { max: 3 }] } },
@@ -286,7 +286,7 @@ export default oxlint({
 
     const fixture = createNativeProject(
       'lumirelle-native-a11y-scope-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   jsx: {
@@ -340,7 +340,7 @@ export default oxlint({
   it('keeps route exception and module rules inside custom React and Next.js scopes', () => {
     const fixture = createNativeProject(
       'lumirelle-native-route-controls-',
-      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   react: {

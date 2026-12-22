@@ -1,7 +1,6 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -9,10 +8,9 @@ import { parseStackReport, runCleanStackGate } from '../playground/stack-harness
 import { runFormatterGate } from './formatter-gate'
 
 export const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url))
-export const STAGED_FACTORY_PATH = join(REPO_ROOT, 'packages/config/dist/native.mjs')
+export const PACKAGE_ENTRY_PATH = join(REPO_ROOT, 'packages/config/dist/index.mjs')
 const resolver = createRequire(join(REPO_ROOT, 'package.json'))
 const OXLINT_BIN = join(dirname(resolver.resolve('oxlint/package.json')), 'bin', 'oxlint')
-const PATH_SEGMENT_SEPARATOR = /[\\/]/u
 
 export interface RehearsalLint {
   name: string
@@ -61,9 +59,9 @@ function parseLint(name: string, cwd: string, result: ReturnType<typeof runOxlin
   }
 }
 
-/** Runs the staged native configuration over the repository itself. */
+/** Runs the repository's native configuration over the repository itself. */
 export function rehearseRepository(): RehearsalLint {
-  const configPath = join(REPO_ROOT, 'oxlint.config.native.ts')
+  const configPath = join(REPO_ROOT, 'oxlint.config.ts')
   return parseLint(
     'repository',
     REPO_ROOT,
@@ -76,73 +74,38 @@ interface ConsumerExample {
   directory: string
 }
 
-/** Existing legacy Oxlint consumer directories kept runnable until their Stack replacements. */
-export function listExistingOxlintConsumers(): ConsumerExample[] {
+/** Surviving Oxlint consumer directories kept runnable until the Stack examples replace them. */
+export function listOxlintExamples(): ConsumerExample[] {
   const examples: ConsumerExample[] = []
-  const playground = join(REPO_ROOT, 'playground')
-  for (const flavor of ['oxlint', 'eslint-oxlint']) {
-    const flavorDirectory = join(playground, flavor)
-    if (!existsSync(flavorDirectory)) {
+  const flavorDirectory = join(REPO_ROOT, 'playground', 'oxlint')
+  for (const stack of readdirSync(flavorDirectory, { withFileTypes: true })) {
+    if (!stack.isDirectory()) {
       continue
     }
-    for (const stack of readdirSync(flavorDirectory, { withFileTypes: true })) {
-      if (!stack.isDirectory()) {
-        continue
-      }
-      const directory = join(flavorDirectory, stack.name)
-      if (
-        existsSync(join(directory, 'package.json'))
-        && existsSync(join(directory, 'oxlint.config.ts'))
-      ) {
-        examples.push({ name: `${flavor}/${stack.name}`, directory })
-      }
-    }
+    const directory = join(flavorDirectory, stack.name)
+    examples.push({ name: `oxlint/${stack.name}`, directory })
   }
-  return examples.sort((left, right) => left.name.localeCompare(right.name))
+  return examples.toSorted((left, right) => left.name.localeCompare(right.name))
 }
 
-/**
- * Lints every existing Oxlint consumer with the staged native configuration.
- *
- * Each example is copied to a scratch directory whose `oxlint.config.ts` imports the staged
- * factory, so the legacy config files and their package exports stay untouched.
- */
-export function rehearseExistingConsumers(): RehearsalLint[] {
-  if (!existsSync(STAGED_FACTORY_PATH)) {
-    throw new Error(`The staged factory is missing at ${STAGED_FACTORY_PATH}; build first.`)
-  }
-  return listExistingOxlintConsumers().map(example => {
-    const project = mkdtempSync(join(tmpdir(), 'lumirelle-native-consumer-'))
-    try {
-      cpSync(example.directory, project, {
-        recursive: true,
-        filter: source => !source.split(PATH_SEGMENT_SEPARATOR).includes('node_modules'),
-      })
-      writeFileSync(
-        join(project, 'oxlint.config.ts'),
-        `import oxlint from ${JSON.stringify(pathToFileURL(STAGED_FACTORY_PATH).href)}
-
-export default oxlint()
-`,
-      )
-      return parseLint(example.name, project, runOxlint(project, ['.']))
-    } finally {
-      rmSync(project, { recursive: true, force: true })
-    }
-  })
+/** Lints every surviving Oxlint example from its own directory through the public Root entry. */
+export function rehearseOxlintExamples(): RehearsalLint[] {
+  return listOxlintExamples().map(example =>
+    parseLint(example.name, example.directory, runOxlint(example.directory, ['.'])),
+  )
 }
 
 export interface RehearsalReport {
   repository: RehearsalLint
   consumers: RehearsalLint[]
-  stacks: Array<{ name: string; status: number | null; files: number; diagnostics: number }>
+  stacks: { name: string; status: number | null; files: number; diagnostics: number }[]
   formatterGate: { changedByLint: number; changedByFormat: number }
 }
 
-/** Runs the complete native-convention rehearsal without switching public exports. */
+/** Runs the complete native repository, example, Stack and formatter rehearsal. */
 export async function runRehearsal(): Promise<RehearsalReport> {
   const repository = rehearseRepository()
-  const consumers = rehearseExistingConsumers()
+  const consumers = rehearseOxlintExamples()
   const stacks = await runCleanStackGate()
   const formatter = runFormatterGate()
   const changedByLint = Object.keys(formatter.firstFormatted).filter(
@@ -165,7 +128,9 @@ export async function runRehearsal(): Promise<RehearsalReport> {
 }
 
 function printLint(result: RehearsalLint): void {
-  console.log(`${result.name}: ${result.files} file(s), ${result.diagnostics} diagnostic(s)`)
+  process.stdout.write(
+    `${result.name}: ${result.files} file(s), ${result.diagnostics} diagnostic(s)\n`,
+  )
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
@@ -175,12 +140,14 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     printLint(consumer)
   }
   for (const stack of report.stacks) {
-    console.log(`${stack.name}: ${stack.files} file(s), ${stack.diagnostics} diagnostic(s)`)
+    process.stdout.write(
+      `${stack.name}: ${stack.files} file(s), ${stack.diagnostics} diagnostic(s)\n`,
+    )
     if (stack.status !== 0 || stack.diagnostics > 0) {
       process.exitCode = 1
     }
   }
-  console.log(
-    `formatter gate: oxlint fixed ${report.formatterGate.changedByLint} fixture(s), oxfmt formatted ${report.formatterGate.changedByFormat} fixture(s)`,
+  process.stdout.write(
+    `formatter gate: oxlint fixed ${report.formatterGate.changedByLint} fixture(s), oxfmt formatted ${report.formatterGate.changedByFormat} fixture(s)\n`,
   )
 }

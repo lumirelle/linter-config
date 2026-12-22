@@ -1,5 +1,5 @@
 import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src/native'
+import type { Rules } from '../src'
 import type { NativeBackend } from './helpers/native-oxlint'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -11,11 +11,11 @@ import {
   lintNativeProject,
   lintNativeWorkspace,
   nativeBackendEnvironment,
-  STAGED_FACTORY_URL,
+  PACKAGE_ENTRY_URL,
 } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
-const { default: oxlint } = await import('../dist/native.mjs')
+const { default: oxlint } = await import('../dist/index.mjs')
 
 const BACKENDS: readonly NativeBackend[] = ['tsrs', 'oxlint-tsgolint']
 
@@ -61,7 +61,7 @@ const THROW_REJECTION_RULES = new Set([
 ])
 
 function configSourceExpression(expression: string): string {
-  return `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${expression})
 `
@@ -98,7 +98,7 @@ function createNestedSemanticWorkspace(options: string): { directory: string; re
 }
 
 function ruleIdsFor(
-  result: { diagnostics: Array<{ file: string; ruleId: string }> },
+  result: { diagnostics: { file: string; ruleId: string }[] },
   file: string,
   rules: ReadonlySet<string> = THROW_REJECTION_RULES,
 ): string[] {

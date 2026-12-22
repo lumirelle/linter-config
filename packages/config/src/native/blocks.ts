@@ -4,12 +4,12 @@ import { globalIgnores } from 'oxlint-flat-config'
 import { resolveIgnores } from './ignores'
 
 /**
- * Staged scaffold blocks.
+ * Staged native blocks.
  *
- * Project-relative detection arrives with #66, replacement scopes and conditional contributions
- * with #67/#72/#73/#74, and the reviewed rule inventory with #69-#74. This stage keeps the named
- * block shapes, option merging, ignores and Composer addressability in place with no implicit
- * rules besides what callers configure.
+ * Project-relative detection arrives with #66, the remaining rule inventory with #69-#74, and
+ * full handoff wiring later. This stage keeps named block shapes, replacement file scopes,
+ * ignores, override precedence, scoped conditional exceptions and Composer addressability in
+ * place.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
@@ -17,7 +17,53 @@ const JSX_FILES = ['**/*.{jsx,tsx}']
 const TS_FILES = ['**/*.{ts,mts,cts,tsx}', '**/*.{vue,svelte,astro}']
 const VUE_FILES = ['**/*.vue']
 const NEXT_FILES = ['**/*.{js,jsx,ts,tsx}']
+const ROUTE_FILES = ['**/app/**/{page,layout,route}.{jsx,tsx}']
 const TEST_FILES = ['**/__tests__/**/*', '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}']
+
+// Conditional contributions already owned by file scopes; full rule inventories arrive later.
+const ROUTE_EXPORT_RULES: Rules = {
+  'react/only-export-components': [
+    'error',
+    {
+      allowExportNames: [
+        'dynamic',
+        'dynamicParams',
+        'revalidate',
+        'fetchCache',
+        'runtime',
+        'preferredRegion',
+        'maxDuration',
+        'generateStaticParams',
+        'metadata',
+        'generateMetadata',
+        'viewport',
+        'generateViewport',
+        'generateImageMetadata',
+        'generateSitemaps',
+      ],
+    },
+  ],
+}
+const TEST_EXCEPTION_RULES: Rules = {
+  'max-nested-callbacks': 'off',
+}
+const VUE_SCRIPT_SETUP_RULES: Rules = {
+  'vue/no-import-compiler-macros': 'error',
+}
+const VUE_TYPESCRIPT_SCRIPT_SETUP_RULES: Rules = {
+  'vue/define-emits-declaration': 'error',
+  'vue/define-props-declaration': 'error',
+  'vue/require-typed-ref': 'error',
+}
+const VUE_SCRIPT_SETUP_GLOBALS: NonNullable<FlatConfigItem['globals']> = {
+  defineProps: 'readonly',
+  defineEmits: 'readonly',
+  defineExpose: 'readonly',
+  defineOptions: 'readonly',
+  defineSlots: 'readonly',
+  defineModel: 'readonly',
+  withDefaults: 'readonly',
+}
 
 const isModuleObject = <T extends object>(value: boolean | T | undefined): value is T =>
   typeof value === 'object' && value !== null
@@ -60,9 +106,11 @@ function mergedRules(
   options: OxlintOptions,
   key: BlockName,
   moduleOptions: ModuleOptions | undefined,
+  defaults: Rules = {},
   typeAwareOverrides?: Rules,
 ): Rules {
   return {
+    ...defaults,
     ...options.overrides?.[key],
     ...moduleOptions?.overrides,
     ...typeAwareOverrides,
@@ -71,11 +119,20 @@ function mergedRules(
 
 function scopedBlock(
   name: string,
-  files: string[],
+  files: NonNullable<FlatConfigItem['files']>,
   rules: Rules,
   more: Partial<FlatConfigItem> = {},
 ): FlatConfigItem {
   return { name, files, rules, ...more } as FlatConfigItem
+}
+
+/** Combines scopes as AND groups so a file must match every scope to enter the block. */
+function intersectScopes(...scopes: readonly string[][]): string[][] {
+  return scopes.reduce<string[][]>(
+    (combinations, scope) =>
+      combinations.flatMap(prefix => scope.map(pattern => [...prefix, pattern])),
+    [[]],
+  )
 }
 
 /** Builds the staged flat-config blocks, in precedence order, before user configurations. */
@@ -112,7 +169,7 @@ export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
       scopedBlock(
         'lumirelle/typescript',
         TS_FILES,
-        mergedRules(options, 'typescript', moduleOptions, moduleOptions?.overridesTypeAware),
+        mergedRules(options, 'typescript', moduleOptions, {}, moduleOptions?.overridesTypeAware),
       ),
     )
   }
@@ -142,38 +199,49 @@ export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
     )
   }
 
+  const reactOptions = isModuleObject(options.react) ? options.react : undefined
+  const reactFiles = reactOptions?.files ?? JSX_FILES
   if (targets.react) {
-    const moduleOptions = isModuleObject(options.react) ? options.react : undefined
     blocks.push(
-      scopedBlock(
-        'lumirelle/react',
-        moduleOptions?.files ?? JSX_FILES,
-        mergedRules(options, 'react', moduleOptions),
-      ),
+      scopedBlock('lumirelle/react', reactFiles, mergedRules(options, 'react', reactOptions)),
     )
   }
 
+  const nextOptions = isModuleObject(options.nextjs) ? options.nextjs : undefined
+  const nextFiles = nextOptions?.files ?? NEXT_FILES
   if (targets.nextjs) {
-    const moduleOptions = isModuleObject(options.nextjs) ? options.nextjs : undefined
+    blocks.push(
+      scopedBlock('lumirelle/nextjs', nextFiles, mergedRules(options, 'nextjs', nextOptions)),
+    )
+  }
+
+  if (targets.react && targets.nextjs) {
     blocks.push(
       scopedBlock(
-        'lumirelle/nextjs',
-        moduleOptions?.files ?? NEXT_FILES,
-        mergedRules(options, 'nextjs', moduleOptions),
+        'lumirelle/react/routes',
+        intersectScopes(reactFiles, nextFiles, ROUTE_FILES),
+        mergedRules(options, 'react', reactOptions, ROUTE_EXPORT_RULES),
       ),
     )
   }
 
   if (targets.vue) {
     const moduleOptions = isModuleObject(options.vue) ? options.vue : undefined
+    const defaults: Rules = {
+      ...VUE_SCRIPT_SETUP_RULES,
+      ...(targets.typescript ? VUE_TYPESCRIPT_SCRIPT_SETUP_RULES : {}),
+    }
     blocks.push(
       scopedBlock(
         'lumirelle/vue',
         moduleOptions?.files ?? VUE_FILES,
-        mergedRules(options, 'vue', moduleOptions),
+        mergedRules(options, 'vue', moduleOptions, defaults),
+        { globals: VUE_SCRIPT_SETUP_GLOBALS },
       ),
     )
   }
+
+  blocks.push(scopedBlock('lumirelle/tests', TEST_FILES, TEST_EXCEPTION_RULES))
 
   for (const key of ['jest', 'vitest'] as const) {
     if (!targets[key]) {
@@ -184,7 +252,7 @@ export function createBlocks(options: OxlintOptions): FlatConfigItem[] {
       scopedBlock(
         `lumirelle/${key}`,
         moduleOptions?.files ?? TEST_FILES,
-        mergedRules(options, key, moduleOptions),
+        mergedRules(options, key, moduleOptions, TEST_EXCEPTION_RULES),
       ),
     )
   }

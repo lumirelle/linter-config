@@ -1,0 +1,355 @@
+import type { OxlintConfig } from 'oxlint'
+import type { Rules } from '../src/native'
+import { describe, expect, it } from 'vitest'
+import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+
+const { default: oxlint } = await import('../dist/native.mjs')
+
+const VUE_MACRO_GLOBALS = {
+  defineProps: 'readonly',
+  defineEmits: 'readonly',
+  defineExpose: 'readonly',
+  defineOptions: 'readonly',
+  defineSlots: 'readonly',
+  defineModel: 'readonly',
+  withDefaults: 'readonly',
+}
+
+/** All rule entries the resolved native Oxlint configuration sets, at root or in overrides. */
+function rulesOf(config: OxlintConfig): Rules {
+  const rules: Rules = { ...config.rules }
+  for (const override of config.overrides ?? []) {
+    Object.assign(rules, override.rules ?? {})
+  }
+  return rules
+}
+
+/** The resolved override carrying `ruleId`; a missing override fails loudly. */
+function overrideWith(
+  config: OxlintConfig,
+  ruleId: string,
+): NonNullable<OxlintConfig['overrides']>[number] {
+  const override = (config.overrides ?? []).find(item => ruleId in (item.rules ?? {}))
+  if (!override) {
+    throw new Error(`No resolved Oxlint override carries "${ruleId}".`)
+  }
+  return override
+}
+
+describe('native file scopes', () => {
+  it('scopes all Vue contributions to replacement files while keeping language baselines', async () => {
+    const config = await oxlint({
+      javascript: { overrides: { 'no-debugger': 'error' } },
+      typescript: { overrides: { 'typescript/no-explicit-any': 'error' } },
+      vue: {
+        files: ['apps/web/**/*.vue'],
+        overrides: { 'vue/no-import-compiler-macros': 'warn' },
+      },
+    })
+
+    const vueOverride = overrideWith(config, 'vue/define-emits-declaration')
+    expect(vueOverride.files).toEqual(['apps/web/**/*.vue'])
+    expect(vueOverride.globals).toEqual(VUE_MACRO_GLOBALS)
+    expect(vueOverride.rules).toMatchObject({
+      'vue/no-import-compiler-macros': 'warn',
+      'vue/define-emits-declaration': 'error',
+      'vue/define-props-declaration': 'error',
+      'vue/require-typed-ref': 'error',
+    })
+
+    expect(overrideWith(config, 'no-debugger').files).toEqual(
+      expect.arrayContaining(['**/*.js', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    )
+    expect(overrideWith(config, 'typescript/no-explicit-any').files).toEqual(
+      expect.arrayContaining(['**/*.ts', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    )
+
+    const jsOnly = await oxlint({ vue: { files: ['apps/web/**/*.vue'] } })
+    const jsVue = overrideWith(jsOnly, 'vue/no-import-compiler-macros')
+    expect(jsVue.files).toEqual(['apps/web/**/*.vue'])
+    expect(jsVue.rules).not.toHaveProperty('vue/define-emits-declaration')
+  })
+
+  it('reports Vue scoped rules and globals only inside the replacement scope', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-vue-scope-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint({
+  javascript: { overrides: { 'no-debugger': 'error', 'no-undef': 'error' } },
+  vue: {
+    files: ['web/**/*.vue'],
+    overrides: { 'no-var': 'error' },
+  },
+})
+`,
+      {
+        'admin/Card.vue': vueComponent(),
+        'web/Card.vue': vueComponent(),
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory, ['admin', 'web'])
+      expect(result.status).toBe(1)
+      expect(
+        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+      ).toEqual([
+        'admin/Card.vue:no-undef',
+        'admin/Card.vue:no-debugger',
+        'web/Card.vue:vue/no-import-compiler-macros',
+        'web/Card.vue:no-var',
+        'web/Card.vue:no-debugger',
+      ])
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('applies the Next.js route exception only at the React and Next.js intersection', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-route-scope-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint({
+  react: { files: ['web/**/*.tsx'] },
+  nextjs: { files: ['**/site/**/*.tsx'] },
+})
+`,
+      {
+        'admin/site/app/page.tsx': routeComponent('metadata'),
+        'web/other/app/page.tsx': routeComponent('metadata'),
+        'web/site/Card.tsx': routeComponent('helper'),
+        'web/site/app/layout.tsx': routeComponent('helper'),
+        'web/site/app/nested/page.tsx': routeComponent('helper'),
+        'web/site/app/page.tsx': routeComponent('metadata'),
+        'web/site/app/route.tsx': routeComponent('helper'),
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory, ['admin', 'web'])
+      expect(result.status).toBe(1)
+      expect(
+        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+      ).toEqual([
+        'web/site/app/layout.tsx:react/only-export-components',
+        'web/site/app/nested/page.tsx:react/only-export-components',
+        'web/site/app/route.tsx:react/only-export-components',
+      ])
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('disables nested callbacks on conventional tests and each runner replacement scope', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-runner-scopes-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint({
+  javascript: { overrides: { 'max-nested-callbacks': ['error', { max: 3 }] } },
+  jest: {
+    files: ['legacy/**/*.js'],
+    overrides: { 'no-debugger': 'error' },
+  },
+  vitest: {
+    files: ['specs/**/*.js'],
+    overrides: { 'no-var': 'error' },
+  },
+})
+`,
+      {
+        'legacy/a.js': `debugger\n${nestedCallbacks()}`,
+        'specs/a.js': `var old = 1\n${nestedCallbacks()}`,
+        'src/__tests__/helper.js': nestedCallbacks(),
+        'src/a.js': `debugger\nvar old = 1\n${nestedCallbacks()}`,
+        'src/a.test.js': `debugger\nvar old = 1\n${nestedCallbacks()}`,
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory, ['legacy', 'specs', 'src'])
+      expect(result.status).toBe(1)
+      expect(
+        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+      ).toEqual(['legacy/a.js:no-debugger', 'specs/a.js:no-var', 'src/a.js:max-nested-callbacks'])
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('keeps both active runners on conventional tests until explicitly split', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-runner-overlap-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint({
+  javascript: { overrides: { 'max-nested-callbacks': ['error', { max: 3 }] } },
+  jest: { overrides: { 'no-debugger': 'error' } },
+  vitest: { overrides: { 'no-var': 'error' } },
+})
+`,
+      {
+        'src/a.js': nestedCallbacks(),
+        'src/a.test.js': `debugger\nvar old = 1\n${nestedCallbacks()}`,
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory, ['src'])
+      expect(result.status).toBe(1)
+      expect(
+        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+      ).toEqual([
+        'src/a.js:max-nested-callbacks',
+        'src/a.test.js:no-debugger',
+        'src/a.test.js:no-var',
+      ])
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('uses the jsx alias for scoped accessibility overrides and respects disabled targets', async () => {
+    const config = await oxlint({
+      jsx: {
+        a11y: {
+          files: ['web/**/*.tsx'],
+          overrides: { 'jsx-a11y/alt-text': 'error' },
+        },
+      },
+      overrides: {
+        jsx: {
+          'jsx-a11y/alt-text': 'warn',
+          'jsx-a11y/anchor-is-valid': 'error',
+        },
+      },
+    })
+    const a11y = overrideWith(config, 'jsx-a11y/alt-text')
+    expect(a11y.files).toEqual(['web/**/*.tsx'])
+    expect(a11y.rules?.['jsx-a11y/alt-text']).toBe('error')
+    expect(a11y.rules?.['jsx-a11y/anchor-is-valid']).toBe('error')
+
+    const fixture = createNativeProject(
+      'lumirelle-native-a11y-scope-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint({
+  jsx: {
+    a11y: {
+      files: ['web/**/*.tsx'],
+      overrides: { 'jsx-a11y/alt-text': 'error' },
+    },
+  },
+  overrides: { jsx: { 'jsx-a11y/alt-text': 'warn' } },
+})
+`,
+      {
+        'admin/Card.tsx': `export default function Card() { return <img src="/logo.png" /> }\n`,
+        'web/Card.tsx': `export default function Card() { return <img src="/logo.png" /> }\n`,
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory, ['admin', 'web'])
+      expect(result.status).toBe(1)
+      expect(result.diagnostics).toEqual([
+        {
+          file: 'web/Card.tsx',
+          ruleId: 'jsx-a11y/alt-text',
+          severity: 'error',
+          line: 1,
+          column: 41,
+        },
+      ])
+    } finally {
+      fixture.remove()
+    }
+
+    const disabled = await oxlint({
+      react: false,
+      nextjs: true,
+      jsx: { a11y: false },
+      overrides: {
+        jsx: { 'jsx-a11y/alt-text': 'error' },
+        react: { 'react/rules-of-hooks': 'error' },
+      },
+    })
+    expect(rulesOf(disabled)['jsx-a11y/alt-text']).toBeUndefined()
+    expect(rulesOf(disabled)['react/rules-of-hooks']).toBeUndefined()
+    expect(rulesOf(disabled)['react/only-export-components']).toBeUndefined()
+
+    const noNext = await oxlint({ react: true, nextjs: false })
+    expect(rulesOf(noNext)['react/only-export-components']).toBeUndefined()
+  })
+
+  it('keeps route exception and module rules inside custom React and Next.js scopes', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-route-controls-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint({
+  react: {
+    files: ['web/**/*.tsx'],
+    overrides: { 'no-debugger': 'error' },
+  },
+  nextjs: {
+    files: ['**/site/**/*.tsx'],
+    overrides: { 'no-var': 'error' },
+  },
+})
+`,
+      {
+        'admin/Card.tsx': componentWithViolations('Card'),
+        'admin/site/app/page.tsx': componentWithViolations('helper'),
+        'web/Card.tsx': componentWithViolations('Card'),
+        'web/other/app/page.tsx': componentWithViolations('helper'),
+        'web/site/Card.tsx': componentWithViolations('helper'),
+        'web/site/app/page.tsx': componentWithViolations('metadata'),
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory, ['admin', 'web'])
+      expect(
+        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+      ).toEqual([
+        'admin/site/app/page.tsx:no-var',
+        'web/Card.tsx:no-debugger',
+        'web/other/app/page.tsx:no-debugger',
+        'web/site/app/page.tsx:no-debugger',
+        'web/site/app/page.tsx:no-var',
+        'web/site/Card.tsx:no-debugger',
+        'web/site/Card.tsx:no-var',
+      ])
+    } finally {
+      fixture.remove()
+    }
+  })
+})
+
+function vueComponent(): string {
+  return `<script setup>
+import { defineProps } from 'vue'
+defineProps()
+defineModel()
+var local = 1
+debugger
+</script>
+`
+}
+
+function routeComponent(exportName: string): string {
+  const value = exportName === 'metadata' ? "{ title: 'Page' }" : '1'
+  return `export const ${exportName} = ${value}\nexport default function Page() { return <div /> }\n`
+}
+
+function componentWithViolations(exportName: string): string {
+  const value = exportName === 'metadata' ? "{ title: 'Page' }" : '1'
+  return `debugger\nvar old = 1\nexport const ${exportName} = ${value}\nexport default function Page() { return <div /> }\n`
+}
+
+function nestedCallbacks(): string {
+  return 'a(() => b(() => c(() => d(() => 1))))\n'
+}

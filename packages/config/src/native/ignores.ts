@@ -1,8 +1,10 @@
 import type { OxlintOptions } from './types'
 
-/** Default global ignores, adapted from antfu's GLOB_EXCLUDE. */
-// Adapted from https://github.com/antfu/eslint-config/blob/v9.5.1/src/globs.ts (GLOB_EXCLUDE).
-const DEFAULT_IGNORES: string[] = [
+/**
+ * Local default global ignores adapted from `@antfu/eslint-config` v9.5.1 `GLOB_EXCLUDE`.
+ * Source: https://github.com/antfu/eslint-config/blob/v9.5.1/src/globs.ts
+ */
+const DEFAULT_IGNORES: readonly string[] = [
   '**/node_modules',
   '**/dist',
   '**/package-lock.json',

@@ -60,12 +60,18 @@ describe('the packed package artifact', () => {
     expect(extract.status, extract.stderr).toBe(0)
 
     const readme = readFileSync(join(packageDirectory, 'README.md'), 'utf8')
+    const caution =
+      '> [!CAUTION]\n> This major version is still in alpha testing. Its API and default rules may change.'
+    const cautionIndex = readme.indexOf(caution)
+    const intro = readme.slice(0, readme.indexOf('## '))
+    expect(cautionIndex).toBeGreaterThan(-1)
+    expect(readme.indexOf('## Install')).toBeGreaterThan(cautionIndex)
+    expect(intro).toMatch(/Oxlint configuration, designed for use with Oxfmt/u)
+    expect(intro).toMatch(/optional ESLint extension/u)
+    expect(intro).toMatch(/neither shipped nor required/u)
     expect(readme).toContain(
-      '> [!CAUTION]\n> This major version is still in alpha testing. Its API and default rules may change.',
+      'https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md',
     )
-    expect(readme).toMatch(/Oxlint configuration, designed for use with Oxfmt/u)
-    expect(readme).toMatch(/optional ESLint extension/u)
-    expect(readme).toMatch(/neither shipped nor required/u)
 
     for (const dependency of ['oxlint', 'oxlint-flat-config', '@oxlint-flat-config']) {
       linkDependency(consumer, dependency)

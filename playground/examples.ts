@@ -126,8 +126,13 @@ export async function resolveStack(stack: string): Promise<Example[]> {
 async function discoverExamples(): Promise<ExampleLocation[]> {
   const locations: ExampleLocation[] = []
   for (const entry of await exampleDirectories(PLAYGROUND_DIRECTORY)) {
+    const entryDirectory = join(PLAYGROUND_DIRECTORY, entry)
+    // Stack examples live directly under `playground/<stack>`; only Flavor directories group examples.
+    if (existsSync(join(entryDirectory, 'package.json'))) {
+      continue
+    }
     const flavor = FLAVORS.find(candidate => candidate === entry)
-    const grouped = await exampleDirectories(join(PLAYGROUND_DIRECTORY, entry))
+    const grouped = await exampleDirectories(entryDirectory)
     if (!flavor) {
       if (grouped.length > 0) {
         throw new Error(

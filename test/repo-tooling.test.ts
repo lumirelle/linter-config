@@ -13,7 +13,10 @@ describe('the repository upstream baseline', () => {
   it('is not registered, pinned, or synchronized by contributor tooling', () => {
     const manifest = JSON.parse(read('package.json')) as {
       devDependencies?: Record<string, string>
-      workspaces?: { catalogs?: Record<string, Record<string, string>> }
+      workspaces?: {
+        packages?: string[]
+        catalogs?: Record<string, Record<string, string>>
+      }
     }
     const catalogs = Object.values(manifest.workspaces?.catalogs ?? {})
 
@@ -32,5 +35,25 @@ describe('the repository upstream baseline', () => {
     for (const file of taskFiles) {
       expect(read(file), file).not.toMatch(/upstream:(?:check|diff)/)
     }
+  })
+
+  it('stages native rehearsal tasks, Stack workspace wiring and the formatter gate hook', () => {
+    const manifest = JSON.parse(read('package.json')) as {
+      workspaces?: { packages?: string[] }
+    }
+    const mise = read('mise.toml')
+    const hk = read('hk.pkl')
+    const tsconfig = read('tsconfig.node.json')
+    const knip = read('knip.jsonc')
+
+    expect(manifest.workspaces?.packages).toContain('playground/*')
+    expect(mise).toContain('[tasks.rehearsal]')
+    expect(mise).toContain('[tasks.formatter-gate]')
+    expect(mise).toContain('[tasks."play:stacks"]')
+    expect(mise).toContain('depends = "build"')
+    expect(hk).toContain('["formatter-gate"]')
+    expect(tsconfig).toContain('"scripts/**/*"')
+    expect(tsconfig).toContain('"playground/*/oxlint.config.ts"')
+    expect(knip).toContain('"playground/*":')
   })
 })

@@ -76,6 +76,14 @@ steps {
     depends = List("oxlint")
   }
   ["oxfmt"] = Builtins.oxfmt
+  ["formatter-gate"] {
+    // The fixture gate checks the future native Oxlint/Oxfmt handoff on its own clean project.
+    glob = List("**/*")
+    check = new CommandSpec {
+      command = new Command { argv = List("nub", "scripts/formatter-gate.ts") }
+      effect = "read"
+    }
+  }
   ["tsc"] = (Builtins.tsc) {
     check = new CommandSpec {
       command = new Command {

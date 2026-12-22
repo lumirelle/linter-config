@@ -9,7 +9,7 @@ This bundle is an optional peer of the config package. A project that only runs 
 ## Usage
 
 > [!Note]
-> Packages that `@antfu/eslint-config` treats as optional peers, such as the framework and language plugins, parsers and formatters, are not in this bundle. Install the ones your enabled Modules need. `@stylistic/eslint-plugin` is not in this bundle either: its Module is off by default because this config is meant for Oxfmt, so the plugin is an optional peer of the config package.
+> Framework and language plugins, parsers and formatters are optional peers and are not in this bundle. Install the ones your enabled Modules need. `@stylistic/eslint-plugin` is not in this bundle either: its Module is off by default because this config is meant for Oxfmt, so the plugin is an optional peer of the config package.
 
 Install this package, then use it with `@lumirelle/linter-config/eslint`:
 

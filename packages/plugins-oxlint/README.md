@@ -73,8 +73,8 @@ The remaining plugins are real ESLint plugins that Oxlint loads as JS plugins. T
 packages behind the Plugin ids the default Modules load, and resolves each one to an absolute path
 while your config loads, so you install the Bundle and nothing else for those.
 
-Packages `@antfu/eslint-config` declares as optional peers stay yours to install, and a Module that
-needs a missing one names it: `eslint-plugin-slop`, `eslint-plugin-solid`, `eslint-plugin-sonarjs`,
+Optional peer plugins stay yours to install, and a Module that needs a missing one names it:
+`eslint-plugin-slop`, `eslint-plugin-solid`, `eslint-plugin-sonarjs`,
 `@unocss/eslint-plugin`, and `@stylistic/eslint-plugin` when you turn `stylistic` on.
 
 ## License

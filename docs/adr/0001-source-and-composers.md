@@ -2,7 +2,7 @@
 
 The shared configuration is a hand-written function graph: each Module is an `(options) => ConfigObject[]`, with module boundaries and option shapes mirroring Upstream. A Config object is plain ESLint-flat-config-shaped data that references plugins by Plugin id. The ESLint adapter resolves Plugin ids to real plugin objects and hands the result to `eslint-flat-config-utils`' `FlatConfigComposer`; the Oxlint adapter maps rule names and strips ESLint-only fields before handing the result to `oxlint-flat-config`'s composer. Both sides expose a Composer, so consumers compose with `append` / `override` instead of editing our source.
 
-Comparison with Upstream renders both sides under the same options and aligns them by `name`. `name` is therefore public API and cannot be renamed once published.
+The retired comparison with Upstream rendered both sides under the same options and aligned them by `name`. `name` is therefore public API and cannot be renamed once published.
 
 Terms are defined in [GLOSSARY.md](../../GLOSSARY.md); the field-level shape, invariants and adapter algorithms are in the [Source schema](../design/source-schema.md), and where plugin dependencies live is [ADR 0002](0002-plugin-bundles.md).
 

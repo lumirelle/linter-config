@@ -13,7 +13,7 @@ One ESLint-flat-config-shaped item produced by Source, carrying Module metadata 
 _Avoid_: block, item, entry
 
 **Module**:
-A grouping unit in Source that maps one-to-one to an upstream `configs/*` file; it is both the key for upstream comparison and the key for consumer options.
+A grouping unit in Source that maps one-to-one to an upstream `configs/*` file; it is the key for consumer options.
 _Avoid_: section, category
 
 **Domain**:
@@ -49,7 +49,7 @@ The per-Module list of rules a tool's Emission cannot implement; it changes when
 _Avoid_: unsupported list, gap report
 
 **Upstream**:
-`@antfu/eslint-config`, used as the comparison baseline; the pinned tag and versions live in [`upstream/pin.json`](upstream/pin.json), and `mise run upstream:diff` renders the comparison.
+`@antfu/eslint-config`, the original inspiration and reference for this configuration; the repository no longer pins or compares against it.
 _Avoid_: base config, parent config
 
 **Flavor**:

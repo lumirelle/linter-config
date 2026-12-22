@@ -136,19 +136,18 @@ mise run play --all      # Print every example
 See the [playground index][playground] for the Flavor × Stack matrix and the project each stack
 simulates.
 
-## Coverage report and upstream comparison
+## Coverage report
 
-This configuration is highly inspired by the upstream package [`@antfu/eslint-config`](https://github.com/antfu/eslint-config). It introduces a mechanism to compare with upstream.
+This configuration is inspired by [`@antfu/eslint-config`](https://github.com/antfu/eslint-config).
 
 - The Coverage report lists, per Module, the rules the Oxlint Emission cannot implement and why. It is committed at [`packages/config/coverage.json`][coverage] and a snapshot test guards it.
-- The Upstream comparison is rendered by `mise run upstream:diff`, which writes `reports/upstream-diff.md`. `mise run upstream:check` fails only when the pinned submodule tag and the installed `@antfu/eslint-config` version disagree.
 - This repository runs both subpaths on itself, in [`eslint.config.js`][dogfood-eslint] and [`oxlint.config.ts`][dogfood-oxlint].
 
 ## Credits
 
 - [`eslint-flat-config-utils`](https://github.com/antfu/eslint-flat-config-utils): ESLint composer API.
 - [`@oxlint-flat-config/composer`](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer): Oxlint composer API.
-- [`@antfu/eslint-config`](https://github.com/antfu/eslint-config): the upstream this config compares against.
+- [`@antfu/eslint-config`](https://github.com/antfu/eslint-config): the upstream configuration this project was inspired by.
 
 ## Sponsors
 

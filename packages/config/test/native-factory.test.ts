@@ -1,5 +1,6 @@
 import type { OxlintConfig } from 'oxlint'
 import type { Rules } from '../src/native'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,6 +44,7 @@ describe('staged native Oxlint factory', () => {
     expect(Array.isArray(config)).toBe(false)
     expect(config.categories).toEqual({ correctness: 'off' })
     expect(rulesOf(config)).toEqual({
+      'max-nested-callbacks': 'off',
       'no-throw-literal': 'error',
       'typescript/only-throw-error': 'error',
     })
@@ -257,6 +259,89 @@ describe('staged native Oxlint factory', () => {
     expect(overrideWith(config, 'vitest/no-disabled-tests').files).toEqual(['specs/**/*.test.ts'])
   })
 
+  it('merges both override forms for every block with module form winning', async () => {
+    const config = await oxlint({
+      overrides: {
+        javascript: { 'no-alert': 'off' },
+        typescript: { 'typescript/no-explicit-any': 'off' },
+        jsx: { 'jsx-a11y/alt-text': 'off' },
+        react: { 'react/rules-of-hooks': 'off' },
+        nextjs: { 'nextjs/no-assign-module-variable': 'off' },
+        vue: { 'vue/no-import-compiler-macros': 'off' },
+        node: { 'node/no-path-concat': 'off' },
+        jest: { 'jest/no-disabled-tests': 'off' },
+        vitest: { 'vitest/no-disabled-tests': 'off' },
+      },
+      javascript: { overrides: { 'no-alert': 'warn' } },
+      typescript: { overrides: { 'typescript/no-explicit-any': 'warn' } },
+      jsx: { a11y: { overrides: { 'jsx-a11y/alt-text': 'warn' } } },
+      react: { overrides: { 'react/rules-of-hooks': 'warn' } },
+      nextjs: { overrides: { 'nextjs/no-assign-module-variable': 'warn' } },
+      vue: { overrides: { 'vue/no-import-compiler-macros': 'warn' } },
+      node: { overrides: { 'node/no-path-concat': 'warn' } },
+      jest: { overrides: { 'jest/no-disabled-tests': 'warn' } },
+      vitest: { overrides: { 'vitest/no-disabled-tests': 'warn' } },
+    })
+
+    expect(rulesOf(config)).toMatchObject({
+      'no-alert': 'warn',
+      'typescript/no-explicit-any': 'warn',
+      'jsx-a11y/alt-text': 'warn',
+      'react/rules-of-hooks': 'warn',
+      'nextjs/no-assign-module-variable': 'warn',
+      'vue/no-import-compiler-macros': 'warn',
+      'node/no-path-concat': 'warn',
+      'jest/no-disabled-tests': 'warn',
+      'vitest/no-disabled-tests': 'warn',
+    })
+  })
+
+  it('resolves built-ins through block, module, semantic, appended and Composer overrides', async () => {
+    const defaults = await oxlint({ vue: true })
+    expect(rulesOf(defaults)['vue/no-import-compiler-macros']).toBe('error')
+
+    const blockOverride = await oxlint({
+      overrides: { vue: { 'vue/no-import-compiler-macros': 'off' } },
+      vue: true,
+    })
+    expect(rulesOf(blockOverride)['vue/no-import-compiler-macros']).toBe('off')
+
+    const moduleOverride = await oxlint({
+      overrides: { vue: { 'vue/no-import-compiler-macros': 'off' } },
+      vue: { overrides: { 'vue/no-import-compiler-macros': 'warn' } },
+    })
+    expect(rulesOf(moduleOverride)['vue/no-import-compiler-macros']).toBe('warn')
+
+    const semanticOverride = await oxlint({
+      typescript: {
+        overrides: { 'typescript/no-floating-promises': 'off' },
+        overridesTypeAware: { 'typescript/no-floating-promises': 'warn' },
+      },
+      overrides: {
+        typescript: { 'typescript/no-floating-promises': 'error' },
+      },
+    })
+    expect(rulesOf(semanticOverride)['typescript/no-floating-promises']).toBe('warn')
+
+    const appended = await oxlint(
+      {
+        vue: { overrides: { 'vue/no-import-compiler-macros': 'warn' } },
+      },
+      {
+        files: ['web/**/*.vue'],
+        rules: { 'vue/no-import-compiler-macros': 'error' },
+      },
+    )
+    expect(rulesOf(appended)['vue/no-import-compiler-macros']).toBe('error')
+
+    const composed = await oxlint({
+      vue: { overrides: { 'vue/no-import-compiler-macros': 'warn' } },
+    })
+      .override('lumirelle/vue', { rules: { 'vue/no-import-compiler-macros': 'error' } })
+      .overrideRules({ 'vue/no-import-compiler-macros': 'off' })
+    expect(rulesOf(composed)['vue/no-import-compiler-macros']).toBe('off')
+  })
+
   it('disables explicit targets and omitted accessibility while still enabling forced objects', async () => {
     const disabled = await oxlint({
       typescript: false,
@@ -280,6 +365,7 @@ describe('staged native Oxlint factory', () => {
       },
     })
     expect(rulesOf(disabled)).toEqual({
+      'max-nested-callbacks': 'off',
       'no-alert': 'off',
       'no-throw-literal': 'error',
       'typescript/only-throw-error': 'error',
@@ -364,6 +450,70 @@ export default oxlint().append({
           line: 1,
           column: 1,
         },
+      ])
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('applies default, extended and native Git ignores during discovery', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-ignores-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint({
+  ignores: ['generated/**'],
+  javascript: { overrides: { 'no-debugger': 'error' } },
+})
+`,
+      {
+        '.gitignore': 'scratch.js\n',
+        'dist/bundle.js': 'debugger\n',
+        'generated/out.js': 'debugger\n',
+        'scratch.js': 'debugger\n',
+        'src/index.js': 'debugger\n',
+      },
+    )
+
+    try {
+      const git = spawnSync('git', ['init', '--quiet'], {
+        cwd: fixture.directory,
+        encoding: 'utf8',
+      })
+      expect(git.status).toBe(0)
+
+      const result = lintNativeProject(fixture.directory, ['.'])
+      expect(result.status).toBe(1)
+      expect(result.diagnostics.map(diagnostic => diagnostic.file)).toEqual(['src/index.js'])
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('replaces default ignores with callback output during discovery', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-callback-ignores-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint({
+  ignores: originals => (originals.includes('**/dist') ? ['custom/**'] : []),
+  javascript: { overrides: { 'no-debugger': 'error' } },
+})
+`,
+      {
+        'custom/out.js': 'debugger\n',
+        'dist/bundle.js': 'debugger\n',
+        'src/index.js': 'debugger\n',
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory, ['src', 'dist', 'custom'])
+      expect(result.status).toBe(1)
+      expect(result.files).toBe(2)
+      expect(result.diagnostics.map(diagnostic => diagnostic.file)).toEqual([
+        'dist/bundle.js',
+        'src/index.js',
       ])
     } finally {
       fixture.remove()

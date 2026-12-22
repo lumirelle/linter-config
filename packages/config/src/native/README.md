@@ -2,6 +2,14 @@
 
 The native factory coordinates type-aware rule selection between root and nested Oxlint configs. Both options are emitted only when explicitly supplied, including `false`. Oxlint owns discovery, validation and backend resolution.
 
+## File Scopes, Ignores, and Overrides
+
+`files` replaces the default scope for every contribution of `jsx.a11y`, `react`, `nextjs`, `vue`, `jest` and `vitest`, including rules, Vue setup globals, conditional rules and exceptions. Language baselines remain outside the Vue module scope. The Next.js route export exception applies only at the intersection of active React, Next.js and `**/app/**/{page,layout,route}.{jsx,tsx}` paths, including custom React and Next.js scopes. `max-nested-callbacks` is disabled on conventional tests and on the union of active runner scopes; each runner replaces only its own scope.
+
+`ignores` extends a local default list adapted from `@antfu/eslint-config` v9.5.1 `GLOB_EXCLUDE`. A callback receives a fresh copy of those defaults and returns the replacement list. Repository `.gitignore` filtering stays with Oxlint's native discovery.
+
+Rule precedence runs from built-in defaults and conditions through top-level `overrides[block]`, module-level `<block>.overrides` and `typescript.overridesTypeAware`, then appended user configs and Composer operations. Both override forms address every block, the `jsx` override key aliases `lumirelle/jsx-a11y`, and disabled targets stay disabled.
+
 ## Shared Registry and Evaluation Order
 
 For nested configs, use this package in the root config and set `typeAware` on the factory. The factory records this setting on `globalThis` in Oxlint's JavaScript runtime. Nested configs use that record to select rules, not to enable semantic linting. This requires a compatible registry protocol and a shared JavaScript context.

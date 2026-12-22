@@ -6,12 +6,12 @@ import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
 import { resolveIgnores } from './ignores'
 
 /**
- * Staged scaffold blocks.
+ * Staged native blocks.
  *
- * Project-relative detection is in place. Replacement scopes and conditional contributions arrive
- * with #67/#72/#73/#74, and the reviewed rule inventory with #69-#74. This stage keeps the named
- * block shapes, activation, option merging, ignores and Composer addressability in place with no
- * implicit rules besides what callers configure.
+ * Project-relative detection is in place. The remaining rule inventory arrives with #69-#74 and
+ * full handoff wiring later. This stage keeps named block shapes, activation, replacement file
+ * scopes, ignores, override precedence, scoped conditional exceptions and Composer addressability
+ * in place.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
@@ -19,7 +19,53 @@ const JSX_FILES = ['**/*.{jsx,tsx}']
 const TS_FILES = ['**/*.{ts,mts,cts,tsx}', '**/*.{vue,svelte,astro}']
 const VUE_FILES = ['**/*.vue']
 const NEXT_FILES = ['**/*.{js,jsx,ts,tsx}']
+const ROUTE_FILES = ['**/app/**/{page,layout,route}.{jsx,tsx}']
 const TEST_FILES = ['**/__tests__/**/*', '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}']
+
+// Conditional contributions already owned by file scopes; full rule inventories arrive later.
+const ROUTE_EXPORT_RULES: Rules = {
+  'react/only-export-components': [
+    'error',
+    {
+      allowExportNames: [
+        'dynamic',
+        'dynamicParams',
+        'revalidate',
+        'fetchCache',
+        'runtime',
+        'preferredRegion',
+        'maxDuration',
+        'generateStaticParams',
+        'metadata',
+        'generateMetadata',
+        'viewport',
+        'generateViewport',
+        'generateImageMetadata',
+        'generateSitemaps',
+      ],
+    },
+  ],
+}
+const TEST_EXCEPTION_RULES: Rules = {
+  'max-nested-callbacks': 'off',
+}
+const VUE_SCRIPT_SETUP_RULES: Rules = {
+  'vue/no-import-compiler-macros': 'error',
+}
+const VUE_TYPESCRIPT_SCRIPT_SETUP_RULES: Rules = {
+  'vue/define-emits-declaration': 'error',
+  'vue/define-props-declaration': 'error',
+  'vue/require-typed-ref': 'error',
+}
+const VUE_SCRIPT_SETUP_GLOBALS: NonNullable<FlatConfigItem['globals']> = {
+  defineProps: 'readonly',
+  defineEmits: 'readonly',
+  defineExpose: 'readonly',
+  defineOptions: 'readonly',
+  defineSlots: 'readonly',
+  defineModel: 'readonly',
+  withDefaults: 'readonly',
+}
 
 function mergedRules(
   options: OxlintOptions,
@@ -50,11 +96,20 @@ function throwConditionRules(typeAwareMode: boolean): Rules {
 
 function scopedBlock(
   name: string,
-  files: string[],
+  files: NonNullable<FlatConfigItem['files']>,
   rules: Rules,
   more: Partial<FlatConfigItem> = {},
 ): FlatConfigItem {
   return { name, files, rules, ...more } as FlatConfigItem
+}
+
+/** Combines scopes as AND groups so a file must match every scope to enter the block. */
+function intersectScopes(...scopes: readonly string[][]): string[][] {
+  return scopes.reduce<string[][]>(
+    (combinations, scope) =>
+      combinations.flatMap(prefix => scope.map(pattern => [...prefix, pattern])),
+    [[]],
+  )
 }
 
 /** Builds the staged flat-config blocks, in precedence order, before user configurations. */
@@ -128,38 +183,49 @@ export function createBlocks(
     )
   }
 
+  const reactOptions = moduleOptions(options.react)
+  const reactFiles = reactOptions?.files ?? JSX_FILES
   if (targets.react) {
-    const reactOptions = moduleOptions(options.react)
     blocks.push(
-      scopedBlock(
-        'lumirelle/react',
-        reactOptions?.files ?? JSX_FILES,
-        mergedRules(options, 'react', reactOptions),
-      ),
+      scopedBlock('lumirelle/react', reactFiles, mergedRules(options, 'react', reactOptions)),
     )
   }
 
+  const nextjsOptions = moduleOptions(options.nextjs)
+  const nextjsFiles = nextjsOptions?.files ?? NEXT_FILES
   if (targets.nextjs) {
-    const nextjsOptions = moduleOptions(options.nextjs)
+    blocks.push(
+      scopedBlock('lumirelle/nextjs', nextjsFiles, mergedRules(options, 'nextjs', nextjsOptions)),
+    )
+  }
+
+  if (targets.react && targets.nextjs) {
     blocks.push(
       scopedBlock(
-        'lumirelle/nextjs',
-        nextjsOptions?.files ?? NEXT_FILES,
-        mergedRules(options, 'nextjs', nextjsOptions),
+        'lumirelle/react/routes',
+        intersectScopes(reactFiles, nextjsFiles, ROUTE_FILES),
+        mergedRules(options, 'react', reactOptions, undefined, ROUTE_EXPORT_RULES),
       ),
     )
   }
 
   if (targets.vue) {
     const vueOptions = moduleOptions(options.vue)
+    const defaults: Rules = {
+      ...VUE_SCRIPT_SETUP_RULES,
+      ...(targets.typescript ? VUE_TYPESCRIPT_SCRIPT_SETUP_RULES : {}),
+    }
     blocks.push(
       scopedBlock(
         'lumirelle/vue',
         vueOptions?.files ?? VUE_FILES,
-        mergedRules(options, 'vue', vueOptions),
+        mergedRules(options, 'vue', vueOptions, undefined, defaults),
+        { globals: VUE_SCRIPT_SETUP_GLOBALS },
       ),
     )
   }
+
+  blocks.push(scopedBlock('lumirelle/tests', TEST_FILES, TEST_EXCEPTION_RULES))
 
   for (const key of ['jest', 'vitest'] as const) {
     if (!targets[key]) {
@@ -170,7 +236,7 @@ export function createBlocks(
       scopedBlock(
         `lumirelle/${key}`,
         runnerOptions?.files ?? TEST_FILES,
-        mergedRules(options, key, runnerOptions),
+        mergedRules(options, key, runnerOptions, undefined, TEST_EXCEPTION_RULES),
       ),
     )
   }

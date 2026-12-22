@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
@@ -69,43 +68,15 @@ export function rehearseRepository(): RehearsalLint {
   )
 }
 
-interface ConsumerExample {
-  name: string
-  directory: string
-}
-
-/** Surviving Oxlint consumer directories kept runnable until the Stack examples replace them. */
-export function listOxlintExamples(): ConsumerExample[] {
-  const examples: ConsumerExample[] = []
-  const flavorDirectory = join(REPO_ROOT, 'playground', 'oxlint')
-  for (const stack of readdirSync(flavorDirectory, { withFileTypes: true })) {
-    if (!stack.isDirectory()) {
-      continue
-    }
-    const directory = join(flavorDirectory, stack.name)
-    examples.push({ name: `oxlint/${stack.name}`, directory })
-  }
-  return examples.toSorted((left, right) => left.name.localeCompare(right.name))
-}
-
-/** Lints every surviving Oxlint example from its own directory through the public Root entry. */
-export function rehearseOxlintExamples(): RehearsalLint[] {
-  return listOxlintExamples().map(example =>
-    parseLint(example.name, example.directory, runOxlint(example.directory, ['.'])),
-  )
-}
-
 export interface RehearsalReport {
   repository: RehearsalLint
-  consumers: RehearsalLint[]
   stacks: { name: string; status: number | null; files: number; diagnostics: number }[]
   formatterGate: { changedByLint: number; changedByFormat: number }
 }
 
-/** Runs the complete native repository, example, Stack and formatter rehearsal. */
+/** Runs the complete native repository, Stack and formatter rehearsal. */
 export async function runRehearsal(): Promise<RehearsalReport> {
   const repository = rehearseRepository()
-  const consumers = rehearseOxlintExamples()
   const stacks = await runCleanStackGate()
   const formatter = runFormatterGate()
   const changedByLint = Object.keys(formatter.firstFormatted).filter(
@@ -116,7 +87,6 @@ export async function runRehearsal(): Promise<RehearsalReport> {
   ).length
   return {
     repository,
-    consumers,
     stacks: stacks.map(result => ({
       name: result.name,
       status: result.status,
@@ -136,9 +106,6 @@ function printLint(result: RehearsalLint): void {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const report = await runRehearsal()
   printLint(report.repository)
-  for (const consumer of report.consumers) {
-    printLint(consumer)
-  }
   for (const stack of report.stacks) {
     process.stdout.write(
       `${stack.name}: ${stack.files} file(s), ${stack.diagnostics} diagnostic(s)\n`,

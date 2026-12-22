@@ -1,23 +1,15 @@
 # Playground
 
-The playground keeps the surviving Oxlint Flavor examples runnable and ships the native Stack
-examples that replace the Flavor matrix incrementally.
+The playground ships nine native Stack examples. Each Stack is a directory `playground/<stack>/`
+carrying a private `package.json`, an `oxlint.config.ts` importing the built public Root entry,
+representative clean sources and a README. Intentional diagnostics live outside the clean examples
+under `test/fixtures/stacks/` and are exercised by the Stack tests.
 
-## Flavor Examples
-
-| Example                                      | Simulates                                                                                      |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`oxlint/nuxt`](./oxlint/nuxt/README.md)     | [`lumirelle/starter-nuxt`](https://github.com/lumirelle/starter-nuxt), a Nuxt application      |
-| [`oxlint/webext`](./oxlint/webext/README.md) | [`lumirelle/starter-webext`](https://github.com/lumirelle/starter-webext), a browser extension |
-
-## Native Stack Examples
-
-The native Stack set registers as directories `playground/<stack>/` carrying a `package.json` and an
-`oxlint.config.ts`, independently of the `<flavor>/<stack>` directories. The shared catalog in
-[`stacks.ts`](./stacks.ts) discovers those Stack names, and the harness in
+The shared catalog in [`stacks.ts`](./stacks.ts) discovers the Stack directories, the harness in
 [`stack-harness.ts`](./stack-harness.ts) lints each clean example with real Oxlint from its own
-directory. Intentional diagnostics live outside the clean examples under `test/fixtures/stacks/` and
-are exercised by the Stack tests.
+directory, and [`run-stacks.ts`](./run-stacks.ts) runs the `play` and `play:stacks` tasks.
+
+## Stack Examples
 
 | Stack                                  | Demonstrates                                                                                                                                    |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,23 +29,18 @@ The supported Stack names are `astro`, `javascript`, `monorepo`, `next`, `node`,
 ## Running an Example
 
 ```sh
-mise run play nuxt          # Print one surviving Flavor stack
-mise run play oxlint/nuxt   # Print one flavor-qualified example
-mise run play --all         # Print every surviving Flavor example
-mise run play:stacks        # Lint every registered Stack example
-mise run play:stacks react  # Lint one registered Stack
+mise run play typescript   # Print one Stack's Oxlint configuration
+mise run play --all        # Print every Stack's Oxlint configuration
+mise run play:stacks       # Lint every registered Stack example
+mise run play:stacks react # Lint one registered Stack
 ```
 
 The tasks depend on `mise run build`, because each example's `oxlint.config.ts` imports the built
-public Root entry of `@lumirelle/linter-config`.
+public Root entry of `@lumirelle/linter-config`. The repository `mise run build` also builds the
+monorepo example declarations before `mise run play:stacks` consumes that example.
 
 ## Layout
 
-Each Flavor example is a directory under `playground/<flavor>/<stack>/` with a private
-`package.json`, an `oxlint.config.ts` importing the public package, a `tsconfig.json`, a minimal
-representative source tree and a README.
-
-Each Stack example is a directory under `playground/<stack>/` with a private `package.json`, an
-`oxlint.config.ts` importing the public package, representative clean sources, a README, and
-intentional failure fixtures kept in the test suite rather than the clean example tree. Nested
-configs and package manifests live inside the Stack where the example demonstrates them.
+Each Stack example is a directory `playground/<stack>/` with a private `package.json`, an
+`oxlint.config.ts` importing the public Root entry, representative clean sources and a README.
+Nested configs and package manifests live inside the Stack where the example demonstrates them.

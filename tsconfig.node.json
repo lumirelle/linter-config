@@ -12,18 +12,12 @@
     "*.js",
     "*.ts",
 
-    // The example registries and runners, the native Stack config modules and each surviving
-    // example's Oxlint/UnoCSS/Vite config: root checks lint them with the type-aware parser,
-    // so they must be here.
+    // The Stack catalog, harness and runner, the native Stack config modules and each nested
+    // Stack config: root checks lint and type-check them with the type-aware parser.
     "playground/*.ts",
-    "playground/*/*/oxlint.config.ts",
-    "playground/*/*/oxlint.config.mts",
-    "playground/*/*/uno.config.ts",
-    "playground/*/*/vite.config.ts",
-    "playground/*/packages/*/oxlint.config.ts",
     "playground/*/oxlint.config.ts",
-    "playground/*/vite.config.ts",
-    "playground/*/uno.config.ts"
+    "playground/*/*/oxlint.config.mts",
+    "playground/*/packages/*/oxlint.config.ts"
   ],
   "exclude": ["test/fixtures/**"]
 }

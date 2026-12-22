@@ -24,7 +24,8 @@ features:
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default rules may change.
 
-See the [guide](/guide/) for installation, configuration, type-aware linting, components, and CLI
-and editor usage. The repository [README](https://github.com/lumirelle/linter-config#readme) and
+See the [guide](/guide/) for installation, configuration, type-aware linting, components, CLI and
+editor usage, and the [direct migration guide](/guide/migration) for moving from the previous major
+version. The repository [README](https://github.com/lumirelle/linter-config#readme) and
 [glossary](https://github.com/lumirelle/linter-config/blob/main/GLOSSARY.md) mirror the public
 package contract.

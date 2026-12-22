@@ -1,29 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import {
-  listOxlintExamples,
-  rehearseOxlintExamples,
-  rehearseRepository,
-} from '../scripts/rehearsal'
+import { STACK_NAMES } from '../playground/stacks'
+import { runRehearsal } from '../scripts/rehearsal'
 
 describe('the native repository rehearsal', () => {
-  it('lints the repository with the native public configuration', () => {
-    const result = rehearseRepository()
+  it('lints the repository and every registered Stack through the public configuration', async () => {
+    const report = await runRehearsal()
 
-    expect(result.files).toBeGreaterThan(50)
-    expect(result.diagnostics, result.stderr).toBe(0)
-    expect(result.status).toBe(0)
-  })
-
-  it('lints every surviving Oxlint example through the public Root entry', () => {
-    const consumers = listOxlintExamples()
-    expect(consumers.length).toBeGreaterThan(0)
-
-    const results = rehearseOxlintExamples()
-    expect(results.map(result => result.name)).toEqual(consumers.map(consumer => consumer.name))
-    for (const result of results) {
-      expect(result.files, result.name).toBeGreaterThan(0)
-      expect(result.diagnostics, `${result.name}: ${result.stderr}`).toBe(0)
-      expect(result.status, result.name).toBe(0)
+    expect(report.repository.files).toBeGreaterThan(50)
+    expect(report.repository.diagnostics, report.repository.stderr).toBe(0)
+    expect(report.repository.status).toBe(0)
+    expect(report.stacks.map(stack => stack.name)).toEqual([...STACK_NAMES].toSorted())
+    for (const stack of report.stacks) {
+      expect(stack.files, stack.name).toBeGreaterThan(0)
+      expect(stack.diagnostics, stack.name).toBe(0)
+      expect(stack.status, stack.name).toBe(0)
     }
   })
 })

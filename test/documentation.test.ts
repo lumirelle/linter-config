@@ -120,7 +120,7 @@ describe('the public documentation contract', () => {
     expect(readme).toContain(
       'https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect',
     )
-    for (const page of ['configuration', 'type-aware', 'components', 'usage']) {
+    for (const page of ['configuration', 'type-aware', 'components', 'usage', 'migration']) {
       expect(readme).toContain(`docs/guide/${page}.md`)
     }
 
@@ -133,8 +133,15 @@ describe('the public documentation contract', () => {
     expect(blob.stdout.trim()).toBe('packages/config/README.md')
   })
 
-  it('publishes guide pages for configuration, type-aware linting, components and usage', () => {
-    for (const page of ['index', 'configuration', 'type-aware', 'components', 'usage']) {
+  it('publishes guide pages for configuration, type-aware linting, components, usage and migration', () => {
+    for (const page of [
+      'index',
+      'configuration',
+      'type-aware',
+      'components',
+      'usage',
+      'migration',
+    ]) {
       expect(existsSync(join(DOCS, 'guide', `${page}.md`)), page).toBe(true)
     }
 
@@ -145,6 +152,7 @@ describe('the public documentation contract', () => {
       '/guide/type-aware',
       '/guide/components',
       '/guide/usage',
+      '/guide/migration',
     ]) {
       expect(site, route).toContain(`'${route}'`)
     }
@@ -217,6 +225,72 @@ describe('the public documentation contract', () => {
     for (const concept of ['--type-aware', '--type-check', '-c', 'child', 'editor']) {
       expect(usage.toLowerCase(), concept).toContain(concept)
     }
+
+    const migration = read('docs/guide/migration.md')
+    for (const section of [
+      'Dependency Changes',
+      'Root Entry Imports',
+      'Removing Shared Configuration',
+      'Option and Flag Mapping',
+      'Module and Rule ID Mapping',
+      'Overrides and Composition',
+      'Ignores and Native Git Discovery',
+      'Type-Aware Linting and Backends',
+      'CLI, Child Invocation, and Editors',
+      'Known Limits and Component Paths',
+      'Oxfmt Pairing',
+      'Stack Examples',
+    ]) {
+      expect(migration, section).toMatch(new RegExp(`^## ${section}$`, 'mu'))
+    }
+    const migrationText = migration.toLowerCase()
+    for (const concept of [
+      '@lumirelle/linter-config',
+      'oxlint >=1.98.0',
+      'tsrs',
+      'oxlint-tsgolint',
+      'linter.config.ts',
+      'options.ts',
+      "type: 'lib'",
+      'oxlint.typeaware',
+      './eslint',
+      './oxlint',
+      'composer',
+      'ignores',
+      '.gitignore',
+      'oxfmt',
+      'typeaware',
+      'typecheck',
+      'root-config-only',
+      '--type-aware',
+      '--type-check',
+      '-c',
+      'child',
+      '--lsp',
+      'project references',
+      'declaration',
+      'no-undef',
+      'svelte',
+      'astro',
+      'vue',
+      'no compatibility layer',
+      'codemod',
+    ]) {
+      expect(migrationText, concept).toContain(concept)
+    }
+    for (const stack of [
+      'astro',
+      'javascript',
+      'monorepo',
+      'next',
+      'node',
+      'react',
+      'svelte',
+      'typescript',
+      'vue',
+    ]) {
+      expect(migration, stack).toContain(`playground/${stack}/README.md`)
+    }
   })
 
   it('keeps the glossary, package metadata and contributor guidance on the native architecture', () => {
@@ -263,6 +337,7 @@ describe('the public documentation contract', () => {
       'AGENTS.md',
       ...markdownFiles(DOCS).map(file => relative(ROOT, file).replaceAll('\\', '/')),
     ].filter((file, index, files) => files.indexOf(file) === index)
+    expect(activeFiles).toContain('docs/guide/migration.md')
 
     const broken: string[] = []
     let checked = 0
@@ -284,7 +359,7 @@ describe('the public documentation contract', () => {
     const stale =
       /upstream\/|docs\/adr\/000\d|docs\/design\/source-schema|@lumirelle\/linter-config\/(?:eslint|oxlint)|linter\.config\.ts|eslint\.config\.js|Plugin Bundles?|Source schema|Bridge|Flavor|\bUpstream\b/iu
     const staleReferences: string[] = []
-    // A future migration guide may describe retired concepts as history; current guides stay clean.
+    // The migration guide intentionally names retired concepts as history; current guides stay clean.
     for (const file of activeFiles.filter(path => !path.endsWith('guide/migration.md'))) {
       for (const match of read(file).matchAll(new RegExp(stale.source, 'giu'))) {
         staleReferences.push(`${file}: ${match[0]}`)

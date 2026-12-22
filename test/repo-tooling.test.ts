@@ -66,7 +66,10 @@ describe('the repository tooling after the native cutover', () => {
       'playground/*/*',
       'playground/monorepo/packages/*',
     ])
+    expect(mise).toContain('[tasks.play]')
     expect(mise).toContain('[tasks."play:stacks"]')
+    expect(mise).toContain('playground/run-stacks.ts')
+    expect(mise).not.toMatch(/flavor/i)
     expect(mise).toContain('[tasks.rehearsal]')
     expect(mise).toContain('[tasks.formatter-gate]')
     expect(mise).toContain('depends = "build"')
@@ -76,6 +79,19 @@ describe('the repository tooling after the native cutover', () => {
     expect(tsconfig).toContain('"scripts/**/*"')
     expect(tsconfig).toContain('"playground/*/oxlint.config.ts"')
     expect(knip).not.toContain('oxlint.config.native.ts')
+    expect(knip).not.toContain('playground/examples.ts')
+    expect(knip).not.toContain('playground/index.ts')
     expect(knip).toContain('"playground/*":')
+  })
+
+  it('removes the remaining Flavor scaffolding and stale example wiring', () => {
+    expect(existsSync(join(root, 'playground/oxlint'))).toBe(false)
+    expect(existsSync(join(root, 'playground/examples.ts'))).toBe(false)
+    expect(existsSync(join(root, 'playground/index.ts'))).toBe(false)
+    expect(existsSync(join(root, 'test/examples'))).toBe(false)
+    const playgroundReadme = read('playground/README.md')
+    expect(playgroundReadme).not.toMatch(/Flavor|surviving/u)
+    expect(playgroundReadme).toContain('mise run play typescript')
+    expect(playgroundReadme).toContain('mise run play:stacks')
   })
 })

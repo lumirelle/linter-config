@@ -30,14 +30,14 @@ afterEach(() => {
 })
 
 describe('the shared Stack catalog', () => {
-  it('registers every stack directory with a manifest, independently of legacy flavors', async () => {
+  it('registers every stack directory with a direct manifest', async () => {
     const root = scratchPlayground()
     writeStack(root, 'typescript')
     writeStack(root, 'javascript')
     writeStack(root, 'vue')
-    // Legacy Flavor directories and plain directories are not Stack examples.
-    mkdirSync(join(root, 'eslint', 'ts'), { recursive: true })
-    writeFileSync(join(root, 'eslint', 'ts', 'package.json'), '{"name":"legacy"}')
+    // Nested directories without a direct manifest and plain directories are not Stack examples.
+    mkdirSync(join(root, 'nested', 'ts'), { recursive: true })
+    writeFileSync(join(root, 'nested', 'ts', 'package.json'), '{"name":"nested"}')
     mkdirSync(join(root, 'notes'))
 
     const catalog = createStackCatalog(root)
@@ -69,6 +69,12 @@ describe('the shared Stack catalog', () => {
       'typescript',
       'vue',
     ])
+  })
+
+  it('discovers exactly the nine supported Stack examples in the repository', async () => {
+    const examples = await createStackCatalog().list()
+
+    expect(examples.map(example => example.name)).toEqual([...STACK_NAMES].toSorted())
   })
 
   it('resolves a registered stack and rejects an unknown name with the registered names', async () => {

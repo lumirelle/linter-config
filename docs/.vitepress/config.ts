@@ -31,6 +31,10 @@ const GUIDE: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [
     text: 'CLI and Editors',
     link: '/guide/usage',
   },
+  {
+    text: 'Migration',
+    link: '/guide/migration',
+  },
 ]
 
 const REFERENCE: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [

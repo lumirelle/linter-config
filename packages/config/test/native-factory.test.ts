@@ -1,0 +1,386 @@
+import type { OxlintConfig } from 'oxlint'
+import type { Rules } from '../src/native'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { createNativeProject, lintNativeProject, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+
+const { default: oxlint, oxlint: namedOxlint } = await import('../dist/native.mjs')
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+
+/** All rule entries the resolved native Oxlint configuration sets, at root or in overrides. */
+function rulesOf(config: OxlintConfig): Rules {
+  const rules: Rules = { ...config.rules }
+  for (const override of config.overrides ?? []) {
+    Object.assign(rules, override.rules ?? {})
+  }
+  return rules
+}
+
+/** The resolved override carrying `ruleId`; a missing override fails loudly. */
+function overrideWith(
+  config: OxlintConfig,
+  ruleId: string,
+): NonNullable<OxlintConfig['overrides']>[number] {
+  const override = (config.overrides ?? []).find(item => ruleId in (item.rules ?? {}))
+  if (!override) {
+    throw new Error(`No resolved Oxlint override carries "${ruleId}".`)
+  }
+  return override
+}
+
+describe('staged native Oxlint factory', () => {
+  it('exports the factory as both default and named export', () => {
+    expect(typeof oxlint).toBe('function')
+    expect(namedOxlint).toBe(oxlint)
+  })
+
+  it('resolves the empty baseline with correctness disabled and no implicit rules', async () => {
+    const config = await oxlint()
+
+    expect(Array.isArray(config)).toBe(false)
+    expect(config.categories).toEqual({ correctness: 'off' })
+    expect(rulesOf(config)).toEqual({})
+    expect(config.options).toBeUndefined()
+  })
+
+  it('builds a thenable Composer with the full named editing surface', () => {
+    const composer = oxlint()
+
+    expect(typeof composer.then).toBe('function')
+    for (const method of [
+      'append',
+      'prepend',
+      'insertBefore',
+      'insertAfter',
+      'override',
+      'replace',
+      'remove',
+      'overrideRules',
+      'removeRules',
+    ] as const) {
+      expect(typeof composer[method]).toBe('function')
+    }
+  })
+
+  it('emits only explicit typeAware and typeCheck values', async () => {
+    expect((await oxlint({ typeAware: false })).options).toEqual({ typeAware: false })
+    expect((await oxlint({ typeCheck: true })).options).toEqual({ typeCheck: true })
+    expect((await oxlint({ typeAware: false, typeCheck: false })).options).toEqual({
+      typeAware: false,
+      typeCheck: false,
+    })
+
+    const removed = await oxlint({ typeAware: true }).remove('lumirelle/type-aware')
+    expect(removed.options).toBeUndefined()
+  })
+
+  it('extends default ignores and replaces them with a callback over a fresh copy', async () => {
+    const extended = await oxlint({ ignores: ['generated/**'] })
+    expect(extended.ignorePatterns).toContain('/**/dist')
+    expect(extended.ignorePatterns).toContain('/generated/**')
+
+    const received: string[][] = []
+    const replaced = await oxlint({
+      ignores: originals => {
+        received.push([...originals])
+        originals.push('mutated/**')
+        return ['custom-only/**']
+      },
+    })
+    expect(replaced.ignorePatterns).toEqual(['/custom-only/**'])
+    expect(received[0]).toContain('**/dist')
+    expect(received[0]).not.toContain('mutated/**')
+
+    const second = await oxlint({
+      ignores: originals => {
+        expect(originals).not.toContain('mutated/**')
+        return originals
+      },
+    })
+    expect(second.ignorePatterns).not.toContain('/mutated/**')
+  })
+
+  it('merges flat block and module override precedence into named blocks', async () => {
+    const config = await oxlint({
+      overrides: {
+        javascript: { 'no-alert': 'error', 'no-console': 'warn' },
+        typescript: { 'typescript/no-explicit-any': 'off' },
+        jsx: { 'jsx-a11y/alt-text': 'error' },
+      },
+      javascript: { overrides: { 'no-console': 'error' } },
+      typescript: {
+        overrides: { 'typescript/no-explicit-any': 'warn' },
+        overridesTypeAware: { 'typescript/no-floating-promises': 'error' },
+      },
+      jsx: { a11y: { overrides: { 'jsx-a11y/alt-text': 'warn' } } },
+      react: {
+        files: ['apps/web/**/*.tsx'],
+        overrides: { 'react/rules-of-hooks': 'error' },
+      },
+    })
+
+    const rules = rulesOf(config)
+    expect(rules['no-alert']).toBe('error')
+    expect(rules['no-console']).toBe('error')
+    expect(rules['typescript/no-explicit-any']).toBe('warn')
+    expect(rules['typescript/no-floating-promises']).toBe('error')
+    expect(rules['jsx-a11y/alt-text']).toBe('warn')
+    expect(rules['react/rules-of-hooks']).toBe('error')
+    expect(overrideWith(config, 'react/rules-of-hooks').files).toEqual(['apps/web/**/*.tsx'])
+  })
+
+  it('accepts nested arrays, falsy inputs and awaitables in userConfigs', async () => {
+    const config = await oxlint(
+      undefined,
+      [
+        { files: ['nested/**'], rules: { 'no-var': 'error' } },
+        false,
+        null,
+        undefined,
+        [{ files: ['deep/**'], rules: { 'no-eval': 'error' } }],
+      ],
+      Promise.resolve({ files: ['async/**'], rules: { 'no-with': 'error' } }),
+    )
+
+    const rules = rulesOf(config)
+    expect(rules['no-var']).toBe('error')
+    expect(rules['no-eval']).toBe('error')
+    expect(rules['no-with']).toBe('error')
+  })
+
+  it('supports append, prepend, insert, override, replace, remove and rule edits', async () => {
+    const config = await oxlint({
+      node: { overrides: { 'no-console': 'warn', 'node/no-path-concat': 'warn' } },
+      vitest: { overrides: { 'no-debugger': 'error', 'no-console': 'warn' } },
+    })
+      .override('lumirelle/javascript', config => ({
+        ...config,
+        rules: { ...config.rules, 'no-alert': 'error' },
+      }))
+      .override('lumirelle/javascript', { rules: { 'no-console': 'error' } })
+      .overrideRules({ 'no-console': 'error' })
+      .removeRules('no-debugger')
+      .insertBefore('lumirelle/node', {
+        name: 'consumer/before',
+        files: ['src/**'],
+        rules: { 'no-with': 'error' },
+      })
+      .insertAfter('lumirelle/node', {
+        name: 'consumer/after',
+        files: ['src/**'],
+        rules: { 'no-eval': 'error' },
+      })
+      .replace('lumirelle/vitest', {
+        name: 'consumer/vitest',
+        files: ['specs/**'],
+        rules: { 'no-console': 'warn' },
+      })
+      .prepend({ name: 'consumer/prepend', files: ['src/**'], rules: { 'no-var': 'error' } })
+      .append({ name: 'consumer/append', files: ['src/**'], rules: { 'no-call': 'error' } })
+
+    const rules = rulesOf(config)
+    expect(rules['no-alert']).toBe('error')
+    expect(rules['no-console']).toBe('warn')
+    expect(rules['node/no-path-concat']).toBe('warn')
+    expect(rules['no-debugger']).toBeUndefined()
+    expect(rules['no-with']).toBe('error')
+    expect(rules['no-eval']).toBe('error')
+    expect(rules['no-var']).toBe('error')
+    expect(rules['no-call']).toBe('error')
+
+    const overrides = config.overrides ?? []
+    const indexOfRule = (ruleId: string) =>
+      overrides.findIndex(override => ruleId in (override.rules ?? {}))
+    expect(indexOfRule('no-with')).toBeLessThan(indexOfRule('node/no-path-concat'))
+    expect(indexOfRule('no-eval')).toBeGreaterThan(indexOfRule('node/no-path-concat'))
+    expect(indexOfRule('no-var')).toBe(0)
+    expect(indexOfRule('no-call')).toBe(overrides.length - 1)
+  })
+
+  it('removes a named block and replaces its old contents', async () => {
+    const removed = await oxlint({
+      vitest: { overrides: { 'no-console': 'error' } },
+    }).remove('lumirelle/vitest')
+    expect(rulesOf(removed)['no-console']).toBeUndefined()
+
+    const replaced = await oxlint({
+      vitest: { overrides: { 'no-console': 'error' } },
+    }).replace('lumirelle/vitest', {
+      name: 'consumer/vitest',
+      files: ['specs/**'],
+      rules: { 'no-console': 'warn' },
+    })
+    expect(rulesOf(replaced)['no-console']).toBe('warn')
+    expect(overrideWith(replaced, 'no-console').files).toEqual(['specs/**'])
+  })
+
+  it('scopes each enabled target block and lets target files replace its scope', async () => {
+    const config = await oxlint({
+      javascript: { overrides: { 'no-alert': 'error' } },
+      typescript: { overrides: { 'typescript/no-explicit-any': 'error' } },
+      node: { overrides: { 'no-console': 'error' } },
+      jsx: { a11y: { files: ['apps/web/**/*.tsx'], overrides: { 'jsx-a11y/alt-text': 'error' } } },
+      react: { files: ['apps/web/**/*.tsx'], overrides: { 'react/rules-of-hooks': 'error' } },
+      nextjs: {
+        files: ['apps/site/**/*.tsx'],
+        overrides: { 'nextjs/no-assign-module-variable': 'error' },
+      },
+      vue: {
+        files: ['apps/web/**/*.vue'],
+        overrides: { 'vue/no-arrow-functions-in-watch': 'error' },
+      },
+      jest: { files: ['legacy/**/*.test.js'], overrides: { 'jest/no-disabled-tests': 'error' } },
+      vitest: { files: ['specs/**/*.test.ts'], overrides: { 'vitest/no-disabled-tests': 'error' } },
+    })
+
+    expect(overrideWith(config, 'no-alert').files).toEqual(
+      expect.arrayContaining(['**/*.js', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    )
+    expect(overrideWith(config, 'typescript/no-explicit-any').files).toEqual(
+      expect.arrayContaining(['**/*.ts', '**/*.tsx', '**/*.vue', '**/*.svelte', '**/*.astro']),
+    )
+    expect(overrideWith(config, 'jsx-a11y/alt-text').files).toEqual(['apps/web/**/*.tsx'])
+    expect(overrideWith(config, 'react/rules-of-hooks').files).toEqual(['apps/web/**/*.tsx'])
+    expect(overrideWith(config, 'nextjs/no-assign-module-variable').files).toEqual([
+      'apps/site/**/*.tsx',
+    ])
+    expect(overrideWith(config, 'vue/no-arrow-functions-in-watch').files).toEqual([
+      'apps/web/**/*.vue',
+    ])
+    expect(overrideWith(config, 'jest/no-disabled-tests').files).toEqual(['legacy/**/*.test.js'])
+    expect(overrideWith(config, 'vitest/no-disabled-tests').files).toEqual(['specs/**/*.test.ts'])
+  })
+
+  it('disables explicit targets and omitted accessibility while still enabling forced objects', async () => {
+    const disabled = await oxlint({
+      typescript: false,
+      react: false,
+      nextjs: false,
+      vue: false,
+      node: false,
+      jest: false,
+      vitest: false,
+      jsx: false,
+      overrides: {
+        javascript: { 'no-alert': 'off' },
+        typescript: { 'typescript/no-explicit-any': 'off' },
+        jsx: { 'jsx-a11y/alt-text': 'off' },
+        react: { 'react/rules-of-hooks': 'off' },
+        nextjs: { 'nextjs/no-assign-module-variable': 'off' },
+        vue: { 'vue/no-arrow-functions-in-watch': 'off' },
+        node: { 'node/no-path-concat': 'off' },
+        jest: { 'jest/no-disabled-tests': 'off' },
+        vitest: { 'vitest/no-disabled-tests': 'off' },
+      },
+    })
+    expect(rulesOf(disabled)).toEqual({
+      'no-alert': 'off',
+    })
+
+    const noA11y = await oxlint({
+      react: { overrides: { 'react/rules-of-hooks': 'error' } },
+      jsx: false,
+      overrides: { jsx: { 'jsx-a11y/alt-text': 'error' } },
+    })
+    expect(rulesOf(noA11y)).toMatchObject({ 'react/rules-of-hooks': 'error' })
+    expect(rulesOf(noA11y)['jsx-a11y/alt-text']).toBeUndefined()
+
+    const omittedA11y = await oxlint({
+      react: { overrides: { 'react/rules-of-hooks': 'error' } },
+      overrides: { jsx: { 'jsx-a11y/alt-text': 'error' } },
+    })
+    expect(overrideWith(omittedA11y, 'jsx-a11y/alt-text').files).toEqual(
+      expect.arrayContaining(['**/*.jsx', '**/*.tsx']),
+    )
+
+    const forced = await oxlint({
+      overrides: { jsx: { 'jsx-a11y/alt-text': 'error' } },
+      jsx: { a11y: true },
+    })
+    expect(overrideWith(forced, 'jsx-a11y/alt-text').files).toEqual(
+      expect.arrayContaining(['**/*.jsx', '**/*.tsx']),
+    )
+  })
+
+  it('emits declarations for the staged exported contract', () => {
+    const declarations = readFileSync(join(root, 'dist/native.d.mts'), 'utf8')
+    expect(declarations).toContain('declare function oxlint')
+    expect(declarations).toContain('oxlint as default')
+    expect(declarations).toContain('export {')
+    expect(declarations).toContain('typeAware')
+    expect(declarations).toContain('typeCheck')
+    expect(
+      declarations.match(
+        /@see https:\/\/oxc\.rs\/docs\/guide\/usage\/linter\/nested-config\.html#what-to-expect/g,
+      ),
+    ).toHaveLength(2)
+    expect(declarations).not.toContain('nested?:')
+    expect(declarations).not.toContain("type: 'lib'")
+  })
+})
+
+describe('staged native factory in a real Oxlint 1.98 consumer fixture', () => {
+  it('appends a scoped rule and reports only the expected diagnostic', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-diagnostic-',
+      `import oxlint, { oxlint as namedOxlint } from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+if (oxlint !== namedOxlint) {
+  throw new Error('The default and named exports must be the same factory.')
+}
+
+export default oxlint().append({
+  files: ['src/scoped.js'],
+  rules: { 'no-debugger': 'error' },
+})
+`,
+      {
+        'src/scoped.js': 'debugger\n',
+        'src/unscoped.js': 'debugger\n',
+        'src/correctness.js': 'const unused = 1\nif (1 == 1) { debugger }\n',
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory)
+      expect(result.status).toBe(1)
+      expect(result.files).toBe(3)
+      expect(result.diagnostics).toEqual([
+        {
+          file: 'src/scoped.js',
+          ruleId: 'no-debugger',
+          severity: 'error',
+          line: 1,
+          column: 1,
+        },
+      ])
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('leaves correctness diagnostics off in the empty baseline', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-baseline-',
+      `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
+
+export default oxlint()
+`,
+      {
+        'src/correctness.js': 'const unused = 1\ndebugger\nif (1 == 1) { debugger }\n',
+      },
+    )
+
+    try {
+      const result = lintNativeProject(fixture.directory)
+      expect(result.status).toBe(0)
+      expect(result.files).toBe(1)
+      expect(result.diagnostics).toEqual([])
+    } finally {
+      fixture.remove()
+    }
+  })
+})

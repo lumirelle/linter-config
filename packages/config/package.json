@@ -51,7 +51,7 @@
     "@lumirelle/linter-plugins-oxlint": "workspace:^",
     "@stylistic/eslint-plugin": "catalog:peer",
     "eslint": "^9.10.0 || ^10.0.0",
-    "oxlint": ">=1.85.0"
+    "oxlint": ">=1.98.0"
   },
   "peerDependenciesMeta": {
     "@lumirelle/linter-plugins-eslint": {

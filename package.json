@@ -56,8 +56,8 @@
         "eslint": "^10.12.0",
         "knip": "^6.41.0",
         "oxfmt": "^0.75.0",
-        "oxlint": "^1.88.0",
-        "oxlint-tsgolint": "^7.0.2004",
+        "oxlint": "^1.98.0",
+        "oxlint-tsgolint": "^7.1.2000",
         "publint": "^0.3.25"
       },
       "test": {

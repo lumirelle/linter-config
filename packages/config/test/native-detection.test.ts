@@ -355,12 +355,21 @@ export default oxlint(${options})
         'oxlint.config.ts',
         rootConfigSource(`{
   overrides: {
-    react: { 'no-debugger': 'error' },
-    typescript: { 'no-console': 'error' },
+    react: { 'react/jsx-no-duplicate-props': 'error' },
+    typescript: { 'typescript/no-explicit-any': 'error' },
   },
 }`),
       )
-      writeFixtureFile(workspace.directory, 'src/root.tsx', 'debugger\nconsole.log("root")\n')
+      writeFixtureFile(
+        workspace.directory,
+        'src/root.tsx',
+        `export function Root() {
+  return <div id="first" id="second" />
+}
+
+export const anyRoot: any = 1
+`,
+      )
 
       writeFixtureFile(
         workspace.directory,
@@ -372,21 +381,32 @@ export default oxlint(${options})
         'child/oxlint.config.ts',
         rootConfigSource(`{
   overrides: {
-    vue: { 'no-debugger': 'error' },
-    react: { 'no-console': 'error' },
-    typescript: { 'no-var': 'error' },
+    vue: { 'vue/no-import-compiler-macros': 'error' },
+    react: { 'react/jsx-no-duplicate-props': 'error' },
+    typescript: { 'typescript/no-explicit-any': 'error' },
   },
 }`),
       )
       writeFixtureFile(
         workspace.directory,
         'child/src/child.vue',
-        '<script setup>\ndebugger\n</script>\n<template><div /></template>\n',
+        `<script setup>
+import { defineProps } from 'vue'
+
+defineProps()
+</script>
+<template><div /></template>
+`,
       )
       writeFixtureFile(
         workspace.directory,
         'child/src/child.tsx',
-        "debugger\nconsole.log('child')\nvar value = 1\n",
+        `export function Child() {
+  return <div id="first" id="second" />
+}
+
+export const anyChild: any = 1
+`,
       )
 
       writeFixtureFile(
@@ -395,19 +415,51 @@ export default oxlint(${options})
         JSON.stringify(manifest({ name: 'external' })),
       )
 
+      const probeRuleIds = new Set([
+        'react/jsx-no-duplicate-props',
+        'typescript/no-explicit-any',
+        'vue/no-import-compiler-macros',
+      ])
+      const probes = (result: {
+        diagnostics: Array<{ file: string; ruleId: string; severity: string; line: number }>
+      }) =>
+        summaries({
+          diagnostics: result.diagnostics.filter(diagnostic => probeRuleIds.has(diagnostic.ruleId)),
+        })
+
       const fromWorkspace = lintNativeWorkspace(workspace.directory, ['src', 'child/src'])
       expect(fromWorkspace.files).toBe(3)
-      expect(summaries(fromWorkspace)).toEqual([
-        { file: 'child/src/child.vue', ruleId: 'no-debugger', severity: 'error', line: 2 },
-        { file: 'src/root.tsx', ruleId: 'no-debugger', severity: 'error', line: 1 },
-        { file: 'src/root.tsx', ruleId: 'no-console', severity: 'error', line: 2 },
+      expect(probes(fromWorkspace)).toEqual([
+        {
+          file: 'child/src/child.vue',
+          ruleId: 'vue/no-import-compiler-macros',
+          severity: 'error',
+          line: 2,
+        },
+        {
+          file: 'src/root.tsx',
+          ruleId: 'react/jsx-no-duplicate-props',
+          severity: 'error',
+          line: 2,
+        },
+        {
+          file: 'src/root.tsx',
+          ruleId: 'typescript/no-explicit-any',
+          severity: 'error',
+          line: 5,
+        },
       ])
 
       const childDirectory = join(workspace.directory, 'child')
       const fromChild = lintNativeWorkspace(childDirectory, ['src'], childDirectory)
       expect(fromChild.files).toBe(2)
-      expect(summaries(fromChild)).toEqual([
-        { file: 'src/child.vue', ruleId: 'no-debugger', severity: 'error', line: 2 },
+      expect(probes(fromChild)).toEqual([
+        {
+          file: 'src/child.vue',
+          ruleId: 'vue/no-import-compiler-macros',
+          severity: 'error',
+          line: 2,
+        },
       ])
 
       const explicitChild = lintNativeWorkspace(workspace.directory, [
@@ -417,8 +469,13 @@ export default oxlint(${options})
         'child/src',
       ])
       expect(explicitChild.files).toBe(3)
-      expect(summaries(explicitChild)).toEqual([
-        { file: 'child/src/child.vue', ruleId: 'no-debugger', severity: 'error', line: 2 },
+      expect(probes(explicitChild)).toEqual([
+        {
+          file: 'child/src/child.vue',
+          ruleId: 'vue/no-import-compiler-macros',
+          severity: 'error',
+          line: 2,
+        },
       ])
 
       const fromExternalRoot = lintNativeWorkspace(
@@ -428,24 +485,26 @@ export default oxlint(${options})
       )
       expect(fromExternalRoot.files).toBe(1)
       expect(
-        fromExternalRoot.diagnostics.map(({ file, ruleId, severity, line }) => ({
-          matchesRootFile: file.endsWith('src/root.tsx'),
-          ruleId,
-          severity,
-          line,
-        })),
+        fromExternalRoot.diagnostics
+          .filter(diagnostic => probeRuleIds.has(diagnostic.ruleId))
+          .map(({ file, ruleId, severity, line }) => ({
+            matchesRootFile: file.endsWith('src/root.tsx'),
+            ruleId,
+            severity,
+            line,
+          })),
       ).toEqual([
         {
           matchesRootFile: true,
-          ruleId: 'no-debugger',
+          ruleId: 'react/jsx-no-duplicate-props',
           severity: 'error',
-          line: 1,
+          line: 2,
         },
         {
           matchesRootFile: true,
-          ruleId: 'no-console',
+          ruleId: 'typescript/no-explicit-any',
           severity: 'error',
-          line: 2,
+          line: 5,
         },
       ])
 
@@ -456,12 +515,14 @@ export default oxlint(${options})
       )
       expect(fromExternalChild.files).toBe(2)
       expect(
-        fromExternalChild.diagnostics.map(({ ruleId, severity, line }) => ({
-          ruleId,
-          severity,
-          line,
-        })),
-      ).toEqual([{ ruleId: 'no-debugger', severity: 'error', line: 2 }])
+        fromExternalChild.diagnostics
+          .filter(diagnostic => probeRuleIds.has(diagnostic.ruleId))
+          .map(({ ruleId, severity, line }) => ({
+            ruleId,
+            severity,
+            line,
+          })),
+      ).toEqual([{ ruleId: 'vue/no-import-compiler-macros', severity: 'error', line: 2 }])
     } finally {
       workspace.remove()
       external.remove()

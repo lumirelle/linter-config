@@ -38,15 +38,20 @@ describe('staged native Oxlint factory', () => {
     expect(namedOxlint).toBe(oxlint)
   })
 
-  it('resolves the empty baseline with correctness disabled and only staged conditional rules', async () => {
+  it('resolves the JavaScript and Node baseline with correctness disabled', async () => {
     const config = await oxlint()
 
     expect(Array.isArray(config)).toBe(false)
     expect(config.categories).toEqual({ correctness: 'off' })
-    expect(rulesOf(config)).toEqual({
+    expect(rulesOf(config)).toMatchObject({
+      'eqeqeq': ['error', 'smart'],
       'max-nested-callbacks': 'off',
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+      'no-debugger': 'error',
       'no-throw-literal': 'error',
-      'typescript/only-throw-error': 'error',
+      'node/no-path-concat': 'error',
+      'prefer-promise-reject-errors': 'error',
+      'unicorn/prefer-module': 'error',
     })
     expect(config.options).toBeUndefined()
   })
@@ -171,12 +176,12 @@ describe('staged native Oxlint factory', () => {
       .insertBefore('lumirelle/node', {
         name: 'consumer/before',
         files: ['src/**'],
-        rules: { 'no-with': 'error' },
+        rules: { 'consumer/before-rule': 'error' },
       })
       .insertAfter('lumirelle/node', {
         name: 'consumer/after',
         files: ['src/**'],
-        rules: { 'no-eval': 'error' },
+        rules: { 'consumer/after-rule': 'error' },
       })
       .replace('lumirelle/vitest', {
         name: 'consumer/vitest',
@@ -191,35 +196,35 @@ describe('staged native Oxlint factory', () => {
     expect(rules['no-console']).toBe('warn')
     expect(rules['node/no-path-concat']).toBe('warn')
     expect(rules['no-debugger']).toBeUndefined()
-    expect(rules['no-with']).toBe('error')
-    expect(rules['no-eval']).toBe('error')
+    expect(rules['consumer/before-rule']).toBe('error')
+    expect(rules['consumer/after-rule']).toBe('error')
     expect(rules['no-var']).toBe('error')
     expect(rules['no-call']).toBe('error')
 
     const overrides = config.overrides ?? []
     const indexOfRule = (ruleId: string) =>
       overrides.findIndex(override => ruleId in (override.rules ?? {}))
-    expect(indexOfRule('no-with')).toBeLessThan(indexOfRule('node/no-path-concat'))
-    expect(indexOfRule('no-eval')).toBeGreaterThan(indexOfRule('node/no-path-concat'))
+    expect(indexOfRule('consumer/before-rule')).toBeLessThan(indexOfRule('node/no-path-concat'))
+    expect(indexOfRule('consumer/after-rule')).toBeGreaterThan(indexOfRule('node/no-path-concat'))
     expect(indexOfRule('no-var')).toBe(0)
     expect(indexOfRule('no-call')).toBe(overrides.length - 1)
   })
 
   it('removes a named block and replaces its old contents', async () => {
     const removed = await oxlint({
-      vitest: { overrides: { 'no-console': 'error' } },
+      vitest: { overrides: { 'consumer/vitest-rule': 'error' } },
     }).remove('lumirelle/vitest')
-    expect(rulesOf(removed)['no-console']).toBeUndefined()
+    expect(rulesOf(removed)['consumer/vitest-rule']).toBeUndefined()
 
     const replaced = await oxlint({
-      vitest: { overrides: { 'no-console': 'error' } },
+      vitest: { overrides: { 'consumer/vitest-rule': 'error' } },
     }).replace('lumirelle/vitest', {
       name: 'consumer/vitest',
       files: ['specs/**'],
-      rules: { 'no-console': 'warn' },
+      rules: { 'consumer/vitest-rule': 'warn' },
     })
-    expect(rulesOf(replaced)['no-console']).toBe('warn')
-    expect(overrideWith(replaced, 'no-console').files).toEqual(['specs/**'])
+    expect(rulesOf(replaced)['consumer/vitest-rule']).toBe('warn')
+    expect(overrideWith(replaced, 'consumer/vitest-rule').files).toEqual(['specs/**'])
   })
 
   it('scopes each enabled target block and lets target files replace its scope', async () => {
@@ -364,12 +369,25 @@ describe('staged native Oxlint factory', () => {
         vitest: { 'vitest/no-disabled-tests': 'off' },
       },
     })
-    expect(rulesOf(disabled)).toEqual({
+    const disabledRules = rulesOf(disabled)
+    expect(disabledRules).toMatchObject({
       'max-nested-callbacks': 'off',
       'no-alert': 'off',
       'no-throw-literal': 'error',
-      'typescript/only-throw-error': 'error',
+      'prefer-promise-reject-errors': 'error',
     })
+    for (const ruleId of [
+      'typescript/no-explicit-any',
+      'jsx-a11y/alt-text',
+      'react/rules-of-hooks',
+      'nextjs/no-assign-module-variable',
+      'vue/no-arrow-functions-in-watch',
+      'node/no-path-concat',
+      'jest/no-disabled-tests',
+      'vitest/no-disabled-tests',
+    ]) {
+      expect(disabledRules[ruleId], ruleId).toBeUndefined()
+    }
 
     const noA11y = await oxlint({
       react: { overrides: { 'react/rules-of-hooks': 'error' } },
@@ -428,13 +446,13 @@ if (oxlint !== namedOxlint) {
 
 export default oxlint().append({
   files: ['src/scoped.js'],
-  rules: { 'no-debugger': 'error' },
+  rules: { 'no-console': ['error', { allow: [] }] },
 })
 `,
       {
-        'src/scoped.js': 'debugger\n',
-        'src/unscoped.js': 'debugger\n',
-        'src/correctness.js': 'const unused = 1\nif (1 == 1) { debugger }\n',
+        'src/scoped.js': "console.warn('scoped')\n",
+        'src/unscoped.js': "console.warn('unscoped')\n",
+        'src/correctness.js': 'export const value = 1\n',
       },
     )
 
@@ -445,7 +463,7 @@ export default oxlint().append({
       expect(result.diagnostics).toEqual([
         {
           file: 'src/scoped.js',
-          ruleId: 'no-debugger',
+          ruleId: 'no-console',
           severity: 'error',
           line: 1,
           column: 1,
@@ -520,7 +538,7 @@ export default oxlint({
     }
   })
 
-  it('leaves correctness diagnostics off in the empty baseline', () => {
+  it('leaves unselected correctness diagnostics off in the baseline', () => {
     const fixture = createNativeProject(
       'lumirelle-native-baseline-',
       `import oxlint from ${JSON.stringify(STAGED_FACTORY_URL)}
@@ -528,7 +546,7 @@ export default oxlint({
 export default oxlint()
 `,
       {
-        'src/correctness.js': 'const unused = 1\ndebugger\nif (1 == 1) { debugger }\n',
+        'src/correctness.js': 'export const control = /\\u001F/\n',
       },
     )
 

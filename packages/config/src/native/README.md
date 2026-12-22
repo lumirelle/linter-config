@@ -1,6 +1,6 @@
 # Native Oxlint Coordination
 
-The native factory coordinates type-aware rule selection between root and nested Oxlint configs. Both options are emitted only when explicitly supplied, including `false`. Oxlint owns discovery, validation and backend resolution.
+The native factory coordinates type-aware rule selection between root and nested Oxlint configs. Both options are emitted only when explicitly supplied, including `false`. Oxlint owns discovery, validation and backend resolution. The single approved rule inventory lives in `src/native/rules.ts`.
 
 ## File Scopes, Ignores, and Overrides
 
@@ -9,6 +9,14 @@ The native factory coordinates type-aware rule selection between root and nested
 `ignores` extends a local default list adapted from `@antfu/eslint-config` v9.5.1 `GLOB_EXCLUDE`. A callback receives a fresh copy of those defaults and returns the replacement list. Repository `.gitignore` filtering stays with Oxlint's native discovery.
 
 Rule precedence runs from built-in defaults and conditions through top-level `overrides[block]`, module-level `<block>.overrides` and `typescript.overridesTypeAware`, then appended user configs and Composer operations. Both override forms address every block, the `jsx` override key aliases `lumirelle/jsx-a11y`, and disabled targets stay disabled.
+
+## JavaScript and Node Baselines
+
+The `lumirelle/javascript` baseline applies the approved `eslint`, `oxc`, `unicorn`, `import`, `promise` and `jsdoc` selections to program files, including scripts and tests. Its conditional `typeAware` fallback changes with the resolved type-aware mode; semantic replacements stay selected for explicit `--type-aware` runs. JavaScript cannot be disabled.
+
+Module kind comes from explicit extensions plus the owning manifest: `.mjs` is always ESM and `.cjs` is always CommonJS. Ambiguous `.js` and `.jsx` files follow `package.json` `type`: `module` is ESM; otherwise Node's CommonJS default applies. `lumirelle/javascript/esm` adds the ESM-only condition and `lumirelle/node/commonjs` adds the CommonJS-only Node rules to those scopes.
+
+The `lumirelle/node` block applies the approved Node selections by default and can be disabled with `node: false`. Browser and Node globals always stay active from the base environment even when Node rules are disabled. The Node switch controls rules only, not language globals.
 
 ## Shared Registry and Evaluation Order
 

@@ -19,10 +19,10 @@ header, and have a drift test:
 | `src/oxlint/inventory.generated.ts`        | `mise run //packages/config:inventory`    | `oxlint --rules --format json`                                       |
 
 Every other table is **hand-transcribed** from Upstream's own source, because there is nothing to
-call: Upstream writes those lists as literals, and Source's copy is a transcription of
-`upstream/antfu-eslint-config/src/configs/<module>.ts` under the canonical Plugin id prefixes. The
-`upstream:diff` report is the drift test for them: a rule Upstream adds or changes shows up as
-`added` / `removed` / `severity-changed` against the same options. Hand-transcribed tables are
+call: Upstream writes those lists as literals, and Source's copy is a transcription of its
+`configs/<module>.ts` under the canonical Plugin id prefixes. The retired `upstream:diff` report was
+the drift test for them: a rule Upstream added or changed showed up as `added` / `removed` /
+`severity-changed` against the same options. Hand-transcribed tables are
 `javascript`, `typescript`, `imports`, `unicorn`, `node`, `jsdoc`, `test`, `jsx`, `vue`, `nextjs`,
 `react`, `solid`, `svelte`, `astro`, `angular`, `unocss`, `perfectionist`, `antfu`, `command`,
 `eslint-comments`, `unused-imports`, `antislop`, `jsonc`, `yaml`, `toml`, `markdown`, `pnpm`,

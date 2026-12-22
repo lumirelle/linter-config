@@ -39,7 +39,7 @@ import { yaml } from './modules/yaml'
 import { isPackageInstalled } from './packages'
 import { enabledRuleKeys } from './rules'
 
-export const CONFIG_NAME_PREFIX = 'lumirelle/'
+const CONFIG_NAME_PREFIX = 'lumirelle/'
 
 type Overrides = NonNullable<Options['overrides']>
 type Override = NonNullable<Overrides[keyof Overrides]>

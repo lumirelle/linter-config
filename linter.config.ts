@@ -9,7 +9,6 @@ export const options = {
   oxlint: { typeAware: true, typeCheck: true },
   ignores: [
     'packages/config/test/fixtures/**',
-    'upstream/antfu-eslint-config/**',
     'playground/*/*/src/**',
     'playground/*/*/app/**',
     'playground/*/*/packages/*/src/**',

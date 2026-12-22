@@ -51,8 +51,7 @@
   ],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.ts", "playground/index.ts", "playground/examples.ts"],
-      "ignore": ["upstream/**"],
+      "entry": ["playground/index.ts", "playground/examples.ts"],
       "ignoreFiles": [
         "test/__snapshots__/**",
         "packages/config/test/fixtures/**",

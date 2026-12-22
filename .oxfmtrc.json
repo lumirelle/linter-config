@@ -13,7 +13,6 @@
     "**/*.generated.ts",
     "test/__snapshots__/**",
     "test/fixtures/**",
-    "packages/config/test/fixtures/**",
-    "upstream/antfu-eslint-config/**"
+    "packages/config/test/fixtures/**"
   ]
 }

@@ -10,6 +10,14 @@ The native factory coordinates type-aware rule selection between root and nested
 
 Rule precedence runs from built-in defaults and conditions through top-level `overrides[block]`, module-level `<block>.overrides` and `typescript.overridesTypeAware`, then appended user configs and Composer operations. Both override forms address every block, the `jsx` override key aliases `lumirelle/jsx-a11y`, and disabled targets stay disabled.
 
+## TypeScript Baseline and Module Semantics
+
+TypeScript activates from a direct `typescript` or `@typescript/native-preview` dependency in the nearest manifest, or explicitly through `options.typescript` with a boolean or option object. Backends such as `tsrs` or `oxlint-tsgolint` and `tsconfig` files do not activate it. An explicit `typescript: false` disables the typed baseline and keeps the JavaScript fallback on TypeScript and component files.
+
+The baseline uses the 410 approved selections from the native rule draft, including semantic `typescript/*` declarations kept for CLI `--type-aware` activation. Its unconditional scope covers `**/*.{ts,tsx,mts,cts,svelte,astro}`, plus `**/*.vue` when Vue is inactive; declarations, tests and config scripts follow the same extension scopes. When Vue is active, `lumirelle/typescript/vue` layers typed checks on all Vue files and retires JavaScript-only rules; Vue setup rules and macro globals stay in the Vue block. The JavaScript scope excludes typed files while TypeScript is active and expands to them when it is disabled. Both language baselines keep independent overrides: JavaScript overrides do not propagate to TypeScript files and vice versa.
+
+The TypeScript conditional selections apply `conditions.typescript.esmOnly` after the unconditional rules. In a manifest with `"type": "commonjs"`, only `**/*.mts` receives `unicorn/prefer-module` and `typescript/no-require-imports`; otherwise `**/*.{ts,tsx,mts}` receives them, so ambiguous `.ts` files follow the manifest type and `.cts` stays CommonJS. When type-aware mode is off, the seven nonsemantic fallbacks from `conditions.typescript.typeAware.off` stay enabled; when on, they are turned off while the semantic declarations remain. `typescript.overridesTypeAware` sits after top-level and module TypeScript overrides and before appended user configs and Composer edits.
+
 ## Shared Registry and Evaluation Order
 
 For nested configs, use this package in the root config and set `typeAware` on the factory. The factory records this setting on `globalThis` in Oxlint's JavaScript runtime. Nested configs use that record to select rules, not to enable semantic linting. This requires a compatible registry protocol and a shared JavaScript context.

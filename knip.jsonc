@@ -38,6 +38,10 @@
         "taze.config.js",
       ],
     },
+    "benchmark": {
+      "entry": ["index.ts", "*.test.ts"],
+      "ignoreDependencies": ["@lumirelle/linter-config", "oxlint"],
+    },
     "playground/*/*": {
       "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],
     },

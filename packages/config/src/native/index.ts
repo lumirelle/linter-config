@@ -3,6 +3,7 @@ import type { ConfigInput } from 'oxlint-flat-config'
 import type { OxlintOptions } from './types'
 import { composer } from '@oxlint-flat-config/composer'
 import { createBlocks } from './blocks'
+import { resolveProject } from './project'
 import { findCallerConfigLocation, selectTypeAware } from './semantic'
 
 export type * from './types'
@@ -31,7 +32,7 @@ type Awaitable<T> = T | Promise<T>
 function oxlint(options: OxlintOptions = {}, ...userConfigs: Awaitable<ConfigInput>[]): Composer {
   const location = findCallerConfigLocation()
   const typeAwareMode = selectTypeAware(location, options.typeAware)
-  return composer(...createBlocks(options, typeAwareMode), ...userConfigs)
+  return composer(...createBlocks(options, resolveProject(location), typeAwareMode), ...userConfigs)
 }
 
 export { oxlint as default, oxlint }

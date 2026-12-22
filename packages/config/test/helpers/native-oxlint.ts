@@ -2,7 +2,7 @@ import type { Diagnostic } from './oxlint-binary'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, isAbsolute, join, relative } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { scratchDirectory } from './oxlint-binary'
@@ -86,7 +86,10 @@ export function runNativeOxlint(
 }
 
 /** Normalizes a JSON Oxlint report's diagnostics. */
-function parseNativeReport(stdout: string): {
+function parseNativeReport(
+  stdout: string,
+  cwd: string,
+): {
   diagnostics: Diagnostic[]
   files: number
 } {
@@ -96,8 +99,11 @@ function parseNativeReport(stdout: string): {
     diagnostics: report.diagnostics
       .map(diagnostic => {
         const label = diagnostic.labels?.[0]?.span
+        const file = isAbsolute(diagnostic.filename)
+          ? toPosixPath(relative(cwd, diagnostic.filename))
+          : toPosixPath(diagnostic.filename).replace(LEADING_DOT_SLASH, '')
         return {
-          file: toPosixPath(diagnostic.filename).replace(LEADING_DOT_SLASH, ''),
+          file,
           ruleId: ruleIdOf(diagnostic.code),
           severity: diagnostic.severity,
           line: label?.line ?? 0,
@@ -126,7 +132,7 @@ export function lintNativeWorkspace(
   }
   return {
     status: result.status,
-    ...parseNativeReport(result.stdout),
+    ...parseNativeReport(result.stdout, cwd),
   }
 }
 

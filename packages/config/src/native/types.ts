@@ -60,12 +60,25 @@ export interface OxlintOptions {
   /**
    * Root config only. Oxlint reports an error if `options.typeAware` is set
    * in a nested config, even when set to `false`.
+   *
+   * For nested configs, use this package in the root config and set `typeAware` on the factory.
+   * The factory records this setting on `globalThis` in Oxlint's JavaScript runtime. Nested
+   * configs use that record to select rules, not to enable semantic linting. This requires a
+   * compatible registry protocol and a shared JavaScript context.
+   *
+   * The root config must be evaluated first, and an exact `--type-aware` token before `--`
+   * selects semantic replacements without changing the emitted default. Native roots, isolated
+   * contexts, incompatible protocols, wrappers and later Composer or editor edits have the limits
+   * documented in `src/native/README.md`.
    * @see https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect
    */
   typeAware?: boolean
   /**
    * Root config only. Oxlint reports an error if `options.typeCheck` is set
    * in a nested config, even when set to `false`.
+   *
+   * Controls compiler diagnostics only; neither this option nor `--type-check` selects
+   * type-aware conditional rules.
    * @see https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect
    */
   typeCheck?: boolean

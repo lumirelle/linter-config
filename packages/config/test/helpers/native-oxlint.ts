@@ -9,7 +9,7 @@ import { scratchDirectory } from './oxlint-binary'
 import { toPosixPath } from './paths'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../../', import.meta.url))
-const OXLINT_BIN = join(
+export const NATIVE_OXLINT_BIN = join(
   dirname(createRequire(import.meta.url).resolve('oxlint/package.json')),
   'bin',
   'oxlint',
@@ -62,23 +62,36 @@ export function createNativeProject(
   return { directory, remove }
 }
 
-/** Runs real Oxlint 1.98 over a native consumer project and returns normalized diagnostics. */
-export function lintNativeProject(
-  directory: string,
-  patterns: string[] = ['src'],
-): { status: number | null; diagnostics: Diagnostic[]; files: number } {
-  const result = spawnSync(
-    process.execPath,
-    [OXLINT_BIN, '--config', join(directory, 'oxlint.config.mjs'), '--format', 'json', ...patterns],
-    { cwd: directory, encoding: 'utf8' },
-  )
-  if (result.status !== 0 && result.status !== 1) {
-    throw new Error(`oxlint exited with ${result.status}: ${result.stderr}`)
-  }
+export interface NativeOxlintResult {
+  status: number | null
+  stdout: string
+  stderr: string
+}
 
-  const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{'))) as OxlintReport
+/** Runs the real Oxlint binary with raw arguments for CLI, nested and editor scenarios. */
+export function runNativeOxlint(
+  directory: string,
+  args: string[],
+  cwd: string = directory,
+): NativeOxlintResult {
+  const result = spawnSync(process.execPath, [NATIVE_OXLINT_BIN, ...args], {
+    cwd,
+    encoding: 'utf8',
+  })
   return {
     status: result.status,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  }
+}
+
+/** Normalizes a JSON Oxlint report's diagnostics. */
+function parseNativeReport(stdout: string): {
+  diagnostics: Diagnostic[]
+  files: number
+} {
+  const report = JSON.parse(stdout.slice(stdout.indexOf('{'))) as OxlintReport
+  return {
     files: report.number_of_files,
     diagnostics: report.diagnostics
       .map(diagnostic => {
@@ -99,6 +112,34 @@ export function lintNativeProject(
           || left.ruleId.localeCompare(right.ruleId),
       ),
   }
+}
+
+/** Runs real Oxlint 1.98 over a native workspace and returns normalized diagnostics. */
+export function lintNativeWorkspace(
+  directory: string,
+  args: string[],
+  cwd: string = directory,
+): { status: number | null; diagnostics: Diagnostic[]; files: number } {
+  const result = runNativeOxlint(directory, ['--format', 'json', ...args], cwd)
+  if (result.status !== 0 && result.status !== 1) {
+    throw new Error(`oxlint exited with ${result.status}: ${result.stderr}${result.stdout}`)
+  }
+  return {
+    status: result.status,
+    ...parseNativeReport(result.stdout),
+  }
+}
+
+/** Runs real Oxlint 1.98 over a native consumer project and returns normalized diagnostics. */
+export function lintNativeProject(
+  directory: string,
+  patterns: string[] = ['src'],
+): { status: number | null; diagnostics: Diagnostic[]; files: number } {
+  return lintNativeWorkspace(directory, [
+    '--config',
+    join(directory, 'oxlint.config.mjs'),
+    ...patterns,
+  ])
 }
 
 /** `eslint(eqeqeq)` -> `eqeqeq`, `nextjs(no-assign-module-variable)` -> `nextjs/no-assign-module-variable`. */

@@ -1,10 +1,11 @@
-<script>
+<script lang="ts">
+const value: any = 1
 missingOutside()
 debugger
 
 const component = {
   watch: {
-    value: () => 1,
+    value: (): number => 1,
   },
 }
 

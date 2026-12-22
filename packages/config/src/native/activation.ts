@@ -62,7 +62,7 @@ export function resolveActivation(
   }
 }
 
-/** Returns the module-level options object, if the toggle is an object. */
+/** Returns the block options object, if the toggle is an object. */
 export function moduleOptions<T extends ModuleOptions>(
   value: boolean | T | undefined,
 ): T | undefined {

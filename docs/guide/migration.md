@@ -164,8 +164,8 @@ original config location or CLI arguments.
 
 ## Option and Flag Mapping
 
-Most old flags moved to a short target key, a root option or a module object. Retired flags are
-removed rather than ignored.
+Most old flags moved to a short target key, a root option or a target option object. Retired flags
+are removed rather than ignored.
 
 | Legacy option or flag                                                                                                                                                                              | Native replacement                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -177,20 +177,20 @@ removed rather than ignored.
 | `react: boolean`, `nextjs: boolean`                                                                                                                                                                | Accept `boolean \| { files, overrides }`, detected from `react`/`react-dom` and `next` unless overridden. `files` replaces the target scope for all of its rules.                                                                                                                                   |
 | `node: boolean`                                                                                                                                                                                    | Default on and still accepts `boolean \| { overrides }`; `node: false` disables Node rules while browser and Node globals stay active. `node` does not accept `files`.                                                                                                                              |
 | `jsx: boolean`                                                                                                                                                                                     | Accepts `boolean \| { a11y?: boolean \| { files, overrides } }`. Omitted accessibility follows active React or Vue, `jsx: false` disables it and `jsx.a11y` configures it. The `jsx` override key aliases `lumirelle/jsx-a11y`.                                                                     |
-| `svelte`, `astro`, `solid`, `angular`, `unocss`                                                                                                                                                    | No dedicated options or presets. Svelte and Astro are natively extracted under the language baselines; the other legacy modules are retired. Append a native config or JS plugin for an extra rule set.                                                                                             |
+| `svelte`, `astro`, `solid`, `angular`, `unocss`                                                                                                                                                    | No dedicated target options or blocks. Svelte and Astro are natively extracted under the language baselines; the other legacy modules are retired. Append a native config or JS plugin for an extra rule set.                                                                                       |
 | `test: boolean \| { overrides }`                                                                                                                                                                   | Split into `jest` and `vitest` targets, each detected from its manifest dependency and accepting `boolean \| { files, overrides }`. The `max-nested-callbacks` exception is built in for conventional tests and active runner scopes.                                                               |
 | `componentExts`                                                                                                                                                                                    | Removed. Component extensions and language baselines are built in; use a target's replacement `files` or an appended native config for an extra extension.                                                                                                                                          |
 | `gitignore: boolean \| options`                                                                                                                                                                    | Removed. Oxlint owns native `.gitignore` discovery; the package does not parse `.gitignore` a second time. Use Oxlint's `--no-ignore` controls when a run must ignore repository ignore sources.                                                                                                    |
 | `ignores`                                                                                                                                                                                          | Still an array that extends the local defaults; a callback now receives a fresh copy of the defaults and returns the replacement list.                                                                                                                                                              |
 | `isInEditor`                                                                                                                                                                                       | Removed. The package no longer changes autofixable severities in editor environments.                                                                                                                                                                                                               |
-| `overrides`                                                                                                                                                                                        | Top-level `overrides` is keyed by short block names and carries rules only; module objects carry `<block>.overrides` and `files`, and `typescript.overridesTypeAware` tunes semantic rules. See [Overrides and Composition](#overrides-and-composition).                                            |
+| `overrides`                                                                                                                                                                                        | Top-level `overrides` is keyed by short block names and carries rules only; target option objects carry `<block>.overrides` and `files`, and `typescript.overridesTypeAware` tunes semantic rules. See [Overrides and Composition](#overrides-and-composition).                                     |
 | `perfectionist`, `stylistic`, `formatters`, `sort`, `pnpm`, `e18e`, `regexp`, `antfu`, `command`, `eslint-comments`, `unused-imports`, `antislop`, `jsonc`, `yaml`, `toml`, `markdown`, `disables` | Retired as package flags. The reviewed native inventory covers the supported language/framework rules; Oxfmt owns formatting. Append a native configuration or JS plugin when a project needs another legacy rule set.                                                                              |
 | `javascript`                                                                                                                                                                                       | New `ModuleOptions` with `overrides` only. JavaScript is always active and cannot be disabled.                                                                                                                                                                                                      |
 
 The old `oxlint` boolean Bridge is gone; there is no separate ESLint configuration to keep in
 sync.
 
-## Module and Rule ID Mapping
+## Legacy Module and Rule ID Mapping
 
 Old `ModuleId` values and emitted names do not all have a one-to-one native block. The table maps
 the retained concepts and the prefix changes; rules that are not in the reviewed inventory can be
@@ -235,7 +235,7 @@ are also addressable: `lumirelle/ignores`, `lumirelle/base`, `lumirelle/javascri
 
 ## Overrides and Composition
 
-Top-level `overrides` uses short block names and native rule IDs. Module-level `<block>.overrides`
+Top-level `overrides` uses short block names and native rule IDs. Block-level `<block>.overrides`
 merges after the top-level entry, and `typescript.overridesTypeAware` applies after both to semantic
 TypeScript rules. Disabled targets stay disabled.
 
@@ -321,7 +321,7 @@ export default oxlint({
 ```
 
 Override precedence runs from the built-in rules and conditions through top-level `overrides[block]`,
-module `<block>.overrides`, `typescript.overridesTypeAware`, appended `userConfigs`, and finally
+block `<block>.overrides`, `typescript.overridesTypeAware`, appended `userConfigs`, and finally
 Composer operations. Composer edits after evaluation do not rewrite the shared root registry record
 used for nested semantic selection.
 
@@ -499,8 +499,8 @@ changes do not rewrite the root registry record or emit inherited options.
   JavaScript baseline and loses typed checks. The same applies to Svelte `<script>` and Astro
   frontmatter/scripts.
 - **Extraction coverage:** Oxlint checks Vue scripts, Svelte scripts and Astro frontmatter plus
-  eligible `<script>` regions. Templates, markup, styles, non-JS data and dedicated framework
-  presets beyond the reviewed Vue target are not promised; Vue layout rules belong to Oxfmt.
+  eligible `<script>` regions. Templates, markup, styles, non-JS data and dedicated framework blocks
+  beyond the reviewed Vue target are not promised; Vue layout rules belong to Oxfmt.
 
 For a known JavaScript-only Vue path in a mixed TypeScript project, append a scoped override that
 restores `no-undef`. The `vue` Stack uses the same pattern for its `legacy` components:
@@ -518,8 +518,10 @@ export default oxlint(
 )
 ```
 
-Narrow `vue.files` when only some components should receive Vue-specific checks, macro globals and
-typed Vue rules; independent language baselines remain active outside that scope. See
+Narrow `vue.files` when only some components should receive Vue plugin rules, typed Vue setup checks,
+macro globals and Vue overrides; independent language baselines remain active outside that scope, so
+excluded `.vue` files keep the typed baseline and retired JavaScript-only rules in a TypeScript
+project or the JavaScript baseline in a JavaScript project. See
 [Components](./components.md) for the Vue layering and Svelte/Astro details.
 
 ## Oxfmt Pairing

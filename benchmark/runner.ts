@@ -120,7 +120,7 @@ interface RepetitionsEvidence {
     treeReused: true
   }
   rotation: {
-    orders: Arm[][]
+    orders: readonly (readonly Arm[])[]
     fresh: string
     warm: string
   }
@@ -222,14 +222,6 @@ function measureRun(
     files: validated.files,
     diagnostics: validated.diagnostics,
   }
-}
-
-function rotationOrders(): Arm[][] {
-  const orders: Arm[][] = []
-  for (const order of ORDERS) {
-    orders.push([...order])
-  }
-  return orders
 }
 
 function summarizePhase(samples: readonly RawSample[], phase: Phase): PhaseSummary {
@@ -417,7 +409,7 @@ export function runBenchmark(options: BenchmarkRunOptions = {}): BenchmarkEviden
         treeReused: true,
       },
       rotation: {
-        orders: rotationOrders(),
+        orders: ORDERS,
         fresh: 'orders[round % 6]',
         warm: 'orders[round % 6]',
       },

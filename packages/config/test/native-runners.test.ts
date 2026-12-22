@@ -355,7 +355,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
     }
   })
 
-  it('keeps the test exception without leaking disabled runners or module overrides', () => {
+  it('keeps the test exception without leaking disabled runners or block overrides', () => {
     const nestedFile = nestedCallbacks()
     const skippedNested = `${SKIPPED_TEST}${nestedCallbacks()}`
 

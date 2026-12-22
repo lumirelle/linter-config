@@ -50,7 +50,7 @@ describe('the Vue Stack example', () => {
     expect(result.diagnostics).toEqual([])
   })
 
-  it('narrows Vue rules, preserves language checks and restores no-undef in diagnostics', async () => {
+  it('narrows Vue rules, preserves typed language checks and restores no-undef in diagnostics', async () => {
     const result = await lintDiagnosticFixture('vue')
 
     expect(result.status).toBe(1)
@@ -71,7 +71,7 @@ describe('the Vue Stack example', () => {
       result.diagnostics
         .filter(item => item.file === 'src/admin/Outside.vue')
         .map(item => item.ruleId),
-    ).toEqual(['no-undef', 'no-debugger'])
+    ).toEqual(['typescript/no-explicit-any', 'no-debugger'])
     expect(result.diagnostics.filter(item => item.file === 'src/legacy/Macro.vue')).toEqual([])
     expect(
       result.diagnostics

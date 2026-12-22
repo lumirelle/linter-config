@@ -1,61 +1,21 @@
-import type { OxlintConfig } from 'oxlint'
 import type { Rules } from '../src'
-import { spawnSync } from 'node:child_process'
-import { pathToFileURL } from 'node:url'
-import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/native/rules'
+import {
+  configSource,
+  effectiveGlobals,
+  effectiveRules,
+  resolveConsumerConfig,
+} from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
 const MODULE_MANIFEST = { name: 'native-consumer', private: true, type: 'module' }
 
-function matches(pattern: string, file: string): boolean {
-  return minimatch(file, pattern, { dot: true })
-}
-
-/** Effective rules for one representative file after applying every matching resolved override. */
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    const included = (override.files ?? ['**/*']).some(pattern => matches(pattern, file))
-    const excluded = (override.excludeFiles ?? []).some(pattern => matches(pattern, file))
-    if (included && !excluded) {
-      Object.assign(rules, override.rules ?? {})
-    }
-  }
-  return rules
-}
-
-/** Resolves a factory config from a scratch consumer project with its own manifest. */
-async function resolveConfig(
+function resolveConfig(
   options: Record<string, unknown>,
   manifest: Record<string, unknown> = MODULE_MANIFEST,
-): Promise<OxlintConfig> {
-  const fixture = createNativeProject(
-    'lumirelle-native-vue-config-',
-    `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-export default oxlint(${JSON.stringify(options)})
-`,
-    {},
-    manifest,
-  )
-  try {
-    const configPath = `${fixture.directory}/oxlint.config.mjs`
-    const script = `const module = await import(${JSON.stringify(pathToFileURL(configPath).href)})
-const config = await module.default
-process.stdout.write(JSON.stringify(config))
-`
-    const result = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
-      cwd: fixture.directory,
-      encoding: 'utf8',
-    })
-    if (result.status !== 0) {
-      throw new Error(`Resolving the fixture configuration failed: ${result.stderr}`)
-    }
-    return JSON.parse(result.stdout) as OxlintConfig
-  } finally {
-    fixture.remove()
-  }
+) {
+  return resolveConsumerConfig(options, manifest)
 }
 
 function asRules(source: object): Rules {
@@ -99,11 +59,11 @@ function expectedVueRules(typescript: boolean): Rules {
   }
 }
 
-function configSource(options: string): string {
-  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint(${options})
-`
+function expectedOutsideVueRules(typescript: boolean): Rules {
+  return {
+    ...(typescript ? TYPESCRIPT_VUE_BASELINE : JAVASCRIPT_VUE_BASELINE),
+    ...NODE_RULES,
+  }
 }
 
 function diagnosticsFor(
@@ -115,7 +75,7 @@ function diagnosticsFor(
 
 describe('vue rule inventory', () => {
   it('integrates the exact approved Vue selections, script-setup conditions and retirement', async () => {
-    const javascriptConfig = await resolveConfig({ vue: true }, MODULE_MANIFEST)
+    const javascriptConfig = resolveConfig({ vue: true }, MODULE_MANIFEST)
     expect(effectiveRules(javascriptConfig, 'src/Plain.vue')).toEqual(expectedVueRules(false))
     expect(effectiveRules(javascriptConfig, 'src/plain.js')).toMatchObject({
       'no-debugger': 'error',
@@ -124,7 +84,7 @@ describe('vue rule inventory', () => {
       'vue/no-arrow-functions-in-watch',
     )
 
-    const typescriptConfig = await resolveConfig(
+    const typescriptConfig = resolveConfig(
       {},
       {
         name: 'vue-ts-consumer',
@@ -140,7 +100,7 @@ describe('vue rule inventory', () => {
       VUE_TYPESCRIPT_SCRIPT_SETUP_RULES,
     )
 
-    const disabled = await resolveConfig(
+    const disabled = resolveConfig(
       { typescript: false },
       {
         name: 'vue-js-consumer',
@@ -158,7 +118,7 @@ describe('vue rule inventory', () => {
   })
 
   it('scopes every Vue contribution to replacement files while baselines stay outside', async () => {
-    const config = await resolveConfig(
+    const config = resolveConfig(
       {
         javascript: { overrides: { 'no-debugger': 'error', 'no-undef': 'error' } },
         typescript: { overrides: { 'typescript/no-explicit-any': 'error' } },
@@ -177,55 +137,62 @@ describe('vue rule inventory', () => {
       },
     )
 
-    const vueOverride = (config.overrides ?? []).find(
-      override => 'vue/no-arrow-functions-in-watch' in (override.rules ?? {}),
-    )
-    expect(vueOverride?.files).toEqual(['apps/web/**/*.vue'])
-    expect(vueOverride?.globals).toEqual(conditions.vue.javascriptScriptSetup.globals)
-    expect(vueOverride?.rules).toMatchObject({
+    const typed = effectiveRules(config, 'apps/web/Card.vue')
+    expect(typed).toMatchObject({
       ...VUE_RULES,
       ...VUE_SCRIPT_SETUP_RULES,
       ...VUE_TYPESCRIPT_SCRIPT_SETUP_RULES,
-      'no-console': 'off',
       'vue/no-arrow-functions-in-watch': 'warn',
       'vue/require-default-export': 'off',
+      'no-console': 'off',
+      'no-undef': 'off',
+      'typescript/no-explicit-any': 'error',
     })
-
-    const typescriptVue = (config.overrides ?? []).find(
-      override => override.rules?.['no-undef'] === 'off',
+    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toEqual(
+      conditions.vue.javascriptScriptSetup.globals,
     )
-    expect(typescriptVue?.files).toEqual(['apps/web/**/*.vue'])
-    expect(typescriptVue?.rules).toMatchObject({
-      'no-undef': 'off',
-      'typescript/no-explicit-any': 'error',
-    })
-
-    const typed = effectiveRules(config, 'apps/web/Card.vue')
-    expect(typed).toMatchObject({
-      'vue/no-arrow-functions-in-watch': 'warn',
-      'vue/no-import-compiler-macros': 'error',
-      'vue/define-props-declaration': 'error',
-      'vue/require-default-export': 'off',
-      'no-console': 'off',
-      'no-undef': 'off',
-      'typescript/no-explicit-any': 'error',
-    })
 
     const outside = effectiveRules(config, 'apps/admin/Card.vue')
     expect(outside['vue/no-arrow-functions-in-watch']).toBeUndefined()
     expect(outside['vue/no-import-compiler-macros']).toBeUndefined()
     expect(outside['vue/define-props-declaration']).toBeUndefined()
     expect(outside['vue/require-default-export']).toBeUndefined()
-    expect(outside['typescript/no-explicit-any']).toBeUndefined()
+    expect(outside['typescript/no-explicit-any']).toBe('error')
     expect(outside['no-console']).toEqual(JAVASCRIPT_VUE_BASELINE['no-console'])
     expect(outside['no-debugger']).toBe('error')
-    expect(outside['no-undef']).toBe('error')
-
-    const globalScopes = (config.overrides ?? []).filter(override => override.globals !== undefined)
-    expect(globalScopes.map(override => override.files)).toEqual([['apps/web/**/*.vue']])
+    expect(outside['no-undef']).toBe('off')
+    expect(effectiveGlobals(config, 'apps/admin/Card.vue')).not.toHaveProperty('defineProps')
     expect(effectiveRules(config, 'apps/web/Card.js')).not.toHaveProperty(
       'vue/no-arrow-functions-in-watch',
     )
+    expect(effectiveGlobals(config, 'apps/web/Card.js')).not.toHaveProperty('defineProps')
+  })
+
+  it('keeps the JavaScript baseline on excluded Vue files when TypeScript is disabled', async () => {
+    const config = resolveConfig(
+      { typescript: false, vue: { files: ['apps/web/**/*.vue'] } },
+      {
+        name: 'scoped-vue-js-consumer',
+        private: true,
+        type: 'module',
+        dependencies: { vue: '*' },
+        devDependencies: { typescript: '*' },
+      },
+    )
+
+    const inside = effectiveRules(config, 'apps/web/Card.vue')
+    expect(inside).toMatchObject({
+      ...expectedVueRules(false),
+      'no-undef': 'error',
+    })
+    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toEqual(
+      conditions.vue.javascriptScriptSetup.globals,
+    )
+
+    const outside = effectiveRules(config, 'apps/admin/Card.vue')
+    expect(outside).toEqual(expectedOutsideVueRules(false))
+    expect(outside['no-undef']).toBe('error')
+    expect(effectiveGlobals(config, 'apps/admin/Card.vue')).not.toHaveProperty('defineProps')
   })
 })
 
@@ -496,6 +463,11 @@ export default { watch: { value: () => {} } }
 console.log('outside')
 </script>
 `,
+        'src/outside/Typed.vue': `<script setup lang="ts">
+const value: any = 1
+missingName()
+</script>
+`,
         'src/typed/Inside.vue': `<script setup lang="ts">
 defineModel()
 const value: any = 1
@@ -514,12 +486,17 @@ console.log(value)
     try {
       const result = lintNativeProject(narrowed.directory, ['src'])
       expect(result.status).toBe(1)
-      expect(result.files).toBe(4)
-      expect(diagnosticsFor(result, 'src/outside/Macro.vue')).toContain('no-undef')
+      expect(result.files).toBe(5)
+      const macro = diagnosticsFor(result, 'src/outside/Macro.vue')
+      expect(macro).not.toContain('no-undef')
+      expect(macro.filter(ruleId => ruleId.startsWith('vue/'))).toEqual([])
       expect(diagnosticsFor(result, 'src/outside/Arrow.vue')).not.toContain(
         'vue/no-arrow-functions-in-watch',
       )
       expect(diagnosticsFor(result, 'src/outside/Console.vue')).toContain('no-console')
+      const outsideTyped = diagnosticsFor(result, 'src/outside/Typed.vue')
+      expect(outsideTyped).toContain('typescript/no-explicit-any')
+      expect(outsideTyped).not.toContain('no-undef')
       const inside = diagnosticsFor(result, 'src/typed/Inside.vue')
       expect(inside).not.toContain('no-undef')
       expect(inside).not.toContain('no-console')

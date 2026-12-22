@@ -1,10 +1,7 @@
 import type { FlatConfigItem } from 'oxlint-flat-config'
 import type { Rules } from '../types'
 import { conditions, rules as inventory } from '../rules'
-
-function asRules(source: object): Rules {
-  return { ...source }
-}
+import { asRules } from './as-rules'
 
 /**
  * Approved Vue selections from the single inventory in `../rules.ts`.

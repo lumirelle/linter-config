@@ -57,8 +57,8 @@ function mergedRules(
   options: OxlintOptions,
   key: BlockName,
   blockOptions: ModuleOptions | undefined,
-  typeAwareOverrides?: Rules,
   defaults: Rules = {},
+  typeAwareOverrides?: Rules,
 ): Rules {
   return {
     ...defaults,
@@ -154,7 +154,6 @@ export function createBlocks(
     options,
     'javascript',
     javascriptOptions,
-    undefined,
     javascriptConditionRules(typeAwareMode),
   )
   blocks.push(
@@ -166,7 +165,6 @@ export function createBlocks(
         options,
         'javascript',
         javascriptOptions,
-        undefined,
         inventoryRules(conditions.javascript.esmOnly),
       ),
     ),
@@ -180,7 +178,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/typescript',
         tsFiles,
-        mergedRules(options, 'typescript', typescriptOptions, tsOverrides, tsRules),
+        mergedRules(options, 'typescript', typescriptOptions, tsRules, tsOverrides),
       ),
     )
 
@@ -188,11 +186,17 @@ export function createBlocks(
       blocks.push(
         scopedBlock(
           'lumirelle/typescript/vue',
-          vueScope,
-          mergedRules(options, 'typescript', typescriptOptions, tsOverrides, {
-            ...retiredRules(javascriptRules, tsRules),
-            ...tsRules,
-          }),
+          VUE_FILES,
+          mergedRules(
+            options,
+            'typescript',
+            typescriptOptions,
+            {
+              ...retiredRules(javascriptRules, tsRules),
+              ...tsRules,
+            },
+            tsOverrides,
+          ),
         ),
       )
     }
@@ -202,7 +206,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/typescript/esm',
         commonjs ? TS_COMMONJS_ESM_FILES : TS_ESM_FILES,
-        mergedRules(options, 'typescript', typescriptOptions, tsOverrides, TYPESCRIPT_ESM_ONLY),
+        mergedRules(options, 'typescript', typescriptOptions, TYPESCRIPT_ESM_ONLY, tsOverrides),
       ),
     )
   }
@@ -213,18 +217,12 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/node',
         PROGRAM_FILES,
-        mergedRules(options, 'node', nodeOptions, undefined, inventoryRules(inventory.node)),
+        mergedRules(options, 'node', nodeOptions, inventoryRules(inventory.node)),
       ),
       scopedBlock(
         'lumirelle/node/commonjs',
         commonjsOnlyFiles(kind),
-        mergedRules(
-          options,
-          'node',
-          nodeOptions,
-          undefined,
-          inventoryRules(conditions.node.commonjsOnly),
-        ),
+        mergedRules(options, 'node', nodeOptions, inventoryRules(conditions.node.commonjsOnly)),
       ),
     )
   }
@@ -235,7 +233,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/jsx-a11y',
         a11yOptions?.files ?? JSX_FILES,
-        mergedRules(options, 'jsx', a11yOptions, undefined, FRAMEWORK_RULES['jsx-a11y']),
+        mergedRules(options, 'jsx', a11yOptions, FRAMEWORK_RULES['jsx-a11y']),
       ),
     )
   }
@@ -247,7 +245,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/react',
         reactFiles,
-        mergedRules(options, 'react', reactOptions, undefined, FRAMEWORK_RULES.react),
+        mergedRules(options, 'react', reactOptions, FRAMEWORK_RULES.react),
       ),
     )
   }
@@ -259,7 +257,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/nextjs',
         nextjsFiles,
-        mergedRules(options, 'nextjs', nextjsOptions, undefined, FRAMEWORK_RULES.nextjs),
+        mergedRules(options, 'nextjs', nextjsOptions, FRAMEWORK_RULES.nextjs),
       ),
     )
   }
@@ -269,7 +267,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/react/routes',
         intersectScopes(reactFiles, nextjsFiles, ROUTE_FILES),
-        mergedRules(options, 'react', reactOptions, undefined, REACT_NEXTJS_ROUTE_RULES),
+        mergedRules(options, 'react', reactOptions, REACT_NEXTJS_ROUTE_RULES),
       ),
     )
   }
@@ -281,12 +279,9 @@ export function createBlocks(
       ...(targets.typescript ? VUE_TYPESCRIPT_SCRIPT_SETUP_RULES : {}),
     }
     blocks.push(
-      scopedBlock(
-        'lumirelle/vue',
-        vueScope,
-        mergedRules(options, 'vue', vueOptions, undefined, defaults),
-        { globals: VUE_SCRIPT_SETUP_GLOBALS },
-      ),
+      scopedBlock('lumirelle/vue', vueScope, mergedRules(options, 'vue', vueOptions, defaults), {
+        globals: VUE_SCRIPT_SETUP_GLOBALS,
+      }),
     )
   }
 
@@ -304,7 +299,7 @@ export function createBlocks(
       scopedBlock(
         `lumirelle/${key}`,
         files,
-        mergedRules(options, key, runnerOptions, undefined, inventoryRules(inventory[key])),
+        mergedRules(options, key, runnerOptions, inventoryRules(inventory[key])),
       ),
     )
   }

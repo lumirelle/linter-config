@@ -1,18 +1,11 @@
-import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-
-const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url))
-const PACKAGE_ENTRY_PATH = join(REPO_ROOT, 'packages/config/dist/index.mjs')
-const resolver = createRequire(join(REPO_ROOT, 'package.json'))
-
-const OXLINT_BIN = join(dirname(resolver.resolve('oxlint/package.json')), 'bin', 'oxlint')
-const OXFMT_BIN = join(dirname(resolver.resolve('oxfmt/package.json')), 'bin', 'oxfmt')
+import { pathToFileURL } from 'node:url'
+import type { Snapshot } from './tooling'
+import { differingFiles, OXFMT_BIN, OXLINT_BIN, PACKAGE_ENTRY_PATH } from './tooling'
 
 /**
  * Cleanable fixtures that exercise the JS, TS and Vue lint/format handoff, including the Vue
@@ -79,44 +72,21 @@ export interface FormatterGateOptions {
   keepProject?: boolean
 }
 
-type Snapshot = Record<string, string | Uint8Array>
-
-function bytesOf(value: string | Uint8Array): Buffer {
-  return typeof value === 'string' ? Buffer.from(value, 'utf8') : Buffer.from(value)
-}
-
-function differingFiles(firstFormatted: Snapshot, candidate: Snapshot): string[] {
-  const paths = [...new Set([...Object.keys(firstFormatted), ...Object.keys(candidate)])].toSorted()
-  return paths.filter(path => {
-    const expected = firstFormatted[path]
-    const actual = candidate[path]
-    if (expected === undefined || actual === undefined) {
-      return true
-    }
-    return !bytesOf(expected).equals(bytesOf(actual))
-  })
-}
-
 /**
- * Fails when a repeated write changed any fixture byte away from the first formatted result.
+ * Fails immediately when one repeated write changed any fixture byte away from the first
+ * formatted result.
  *
- * The comparison is made after each tool, not only after the second formatter write, so a rewrite
- * by Oxlint cannot be hidden when Oxfmt writes the original bytes back.
+ * Call this after each repeated tool so a rewrite by Oxlint cannot be hidden when the following
+ * Oxfmt write restores the original bytes.
  */
-export function verifyRepeatedWrites(
+export function verifyRepeatedWrite(
   firstFormatted: Snapshot,
-  repeatedLintFix: Snapshot,
-  repeatedFormatWrite: Snapshot,
+  candidate: Snapshot,
   label = 'repeated write',
 ): void {
-  for (const [candidate, step] of [
-    [repeatedLintFix, 'lint fix'],
-    [repeatedFormatWrite, 'format write'],
-  ] as const) {
-    const changed = differingFiles(firstFormatted, candidate)
-    if (changed.length > 0) {
-      throw new Error(`${label} (${step}) changed bytes in ${changed.join(', ')}.`)
-    }
+  const changed = differingFiles(firstFormatted, candidate)
+  if (changed.length > 0) {
+    throw new Error(`${label} changed bytes in ${changed.join(', ')}.`)
   }
 }
 
@@ -195,16 +165,11 @@ export default oxlint()
 
     expectClean('repeated oxlint --fix', runTool(OXLINT_BIN, ['--fix', 'src'], projectDirectory))
     const lintFixSecond = snapshot(projectDirectory)
-    verifyRepeatedWrites(firstFormatted, lintFixSecond, lintFixSecond, 'second oxlint --fix')
+    verifyRepeatedWrite(firstFormatted, lintFixSecond, 'second oxlint --fix')
 
     expectClean('repeated oxfmt --write', runTool(OXFMT_BIN, ['--write', 'src'], projectDirectory))
     const formatWriteSecond = snapshot(projectDirectory)
-    verifyRepeatedWrites(
-      firstFormatted,
-      formatWriteSecond,
-      formatWriteSecond,
-      'second oxfmt --write',
-    )
+    verifyRepeatedWrite(firstFormatted, formatWriteSecond, 'second oxfmt --write')
 
     const repeatedLint = runTool(OXLINT_BIN, ['--deny-warnings', 'src'], projectDirectory)
     expectClean('repeated oxlint --deny-warnings', repeatedLint)

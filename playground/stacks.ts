@@ -6,14 +6,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const PLAYGROUND_DIRECTORY = import.meta.dirname
 
-/** The legacy `<flavor>/<stack>` layout groups, skipped by the Stack catalog. */
-const LEGACY_FLAVORS = new Set(['eslint', 'oxlint', 'eslint-oxlint'])
-
 /**
  * The nine Stack names of the native example set.
  *
  * Registering a Stack needs no edit here or in a separate list: a directory `playground/<name>`
- * carrying a `package.json` is registered, and later example groups add their own directories.
+ * carrying a `package.json` is registered.
  */
 export const STACK_NAMES = [
   'astro',
@@ -102,7 +99,7 @@ async function discoverStacks(directory: string): Promise<StackExample[]> {
   const entries = await readdir(directory, { withFileTypes: true })
   const examples: StackExample[] = []
   for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name === 'node_modules' || LEGACY_FLAVORS.has(entry.name)) {
+    if (!entry.isDirectory() || entry.name === 'node_modules') {
       continue
     }
     const stackDirectory = join(directory, entry.name)

@@ -9,8 +9,7 @@ export default defineConfig({
       'test/fixtures/**',
       'playground/**',
     ],
-    // The first Emission in a worker imports every bundled plugin; the Modules that lean on
-    // `jsPlugins` make that import the slowest thing a unit test does, well past the default.
+    // Real Oxlint and type-aware backend checks spawn processes and load the built Root entry.
     testTimeout: 20_000,
   },
 })

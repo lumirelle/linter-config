@@ -8,10 +8,8 @@ import { listStackExamples, loadStackConfig, STACK_NAMES } from '../../playgroun
 const EXAMPLES = await listStackExamples()
 
 describe('the registered Stack examples', () => {
-  it('uses only supported Stack names', () => {
-    for (const example of EXAMPLES) {
-      expect([...STACK_NAMES], example.name).toContain(example.name)
-    }
+  it('contains exactly the nine supported Stack names', () => {
+    expect(EXAMPLES.map(example => example.name)).toEqual([...STACK_NAMES].toSorted())
   })
 
   it.each(EXAMPLES)('$name ships a loadable native Oxlint configuration', async example => {

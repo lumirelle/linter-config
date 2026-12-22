@@ -7,10 +7,8 @@ export default oxlint({
   ignores: [
     'packages/config/test/fixtures/**',
     'test/fixtures/**',
+    // Nested Stack example (JavaScript CommonJS) uses its own configuration and detection.
     'playground/*/*/src/**',
-    'playground/*/*/app/**',
-    'playground/*/*/packages/*/src/**',
-    'playground/*/*/nuxt.config.ts',
     // Stack examples use their own configurations and detection.
     'playground/*/src/**',
     'playground/*/app/**',

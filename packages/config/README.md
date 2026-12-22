@@ -83,8 +83,9 @@ module `<block>.overrides`, then `typescript.overridesTypeAware`, then appended 
 and finally Composer edits. Disabled targets stay disabled.
 
 See the [configuration guide][docs-configuration] for activation, toggles, scopes, ignores, override
-precedence and composition, [components][docs-components] for Vue, Svelte and Astro limits, and
-[CLI and editors][docs-usage] for discovery, invocation and formatting handoff.
+precedence and composition, [components][docs-components] for Vue, Svelte and Astro limits,
+[CLI and editors][docs-usage] for discovery, invocation and formatting handoff, and the
+[direct migration guide][docs-migration] for moving from the previous major version.
 
 ### Type-Aware Linting
 
@@ -136,17 +137,18 @@ as `lumirelle/ignores`, `lumirelle/base`, `lumirelle/javascript/esm`, `lumirelle
 
 ## Examples
 
-[`playground/`][playground] holds runnable Oxlint examples, including the incrementally added Stack
-examples and the surviving consumer projects. The shared Stack harness lints the nine native Stack
-directories as they are added.
+[`playground/`][playground] holds nine runnable Stack examples: Astro, JavaScript, Monorepo,
+Next.js, Node.js, React, Svelte, TypeScript and Vue. Each Stack imports the built Root entry, ships
+its own manifest and configuration, and lints clean through the shared Stack harness.
 
 ```sh
-mise run play ts          # Print one stack's Oxlint configuration
-mise run play --all       # Print every surviving example
-mise run play:stacks      # Lint every registered Stack example
+mise run play typescript   # Print one Stack's Oxlint configuration
+mise run play --all        # Print every Stack's Oxlint configuration
+mise run play:stacks       # Lint every registered Stack example
 ```
 
-See the [playground index][playground] for the layout and the projects each example simulates.
+See the [playground index][playground] for the layout and the projects each Stack simulates, and the
+[direct migration guide][docs-migration] for a tested path from the previous major version.
 
 ## Credits
 
@@ -191,4 +193,5 @@ See the [playground index][playground] for the layout and the projects each exam
 [docs-type-aware]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/type-aware.md
 [docs-components]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/components.md
 [docs-usage]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/usage.md
+[docs-migration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/migration.md
 [oxlint-nested]: https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect

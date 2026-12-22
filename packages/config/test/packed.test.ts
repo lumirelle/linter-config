@@ -72,6 +72,9 @@ describe('the packed package artifact', () => {
     expect(readme).toContain(
       'https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md',
     )
+    expect(readme).toContain(
+      'https://github.com/lumirelle/linter-config/blob/main/docs/guide/migration.md',
+    )
 
     for (const dependency of ['oxlint', 'oxlint-flat-config', '@oxlint-flat-config']) {
       linkDependency(consumer, dependency)

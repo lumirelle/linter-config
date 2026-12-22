@@ -26,8 +26,6 @@
     ".": {
       "entry": [
         "scripts/*.ts",
-        "playground/index.ts",
-        "playground/examples.ts",
         "playground/stacks.ts",
         "playground/stack-harness.ts",
         "playground/run-stacks.ts",

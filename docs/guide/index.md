@@ -45,6 +45,9 @@ file, emits a reviewed native Oxlint baseline and returns a thenable Composer yo
   and physical-path limits.
 - [CLI and Editor Usage](./usage.md): root and child invocation, explicit configuration, editors,
   wrappers and the Oxlint/Oxfmt formatting handoff.
+- [Direct Migration Guide](./migration.md): dependency removal and installation, Root entry imports,
+  option and rule ID mapping, overrides, ignores, type-aware backends, workspaces, editors, known
+  limits and Oxfmt pairing for existing consumers.
 
 Repository-wide terms are defined in the [glossary][glossary], and the
 [package README][readme] mirrors the repository root. Runnable examples live in the

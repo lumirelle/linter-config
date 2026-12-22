@@ -388,39 +388,6 @@ importers:
         specifier: catalog:check
         version: 1.98.0(oxlint-tsgolint@7.1.2000)
 
-  playground/oxlint/nuxt:
-    devDependencies:
-      '@lumirelle/linter-config':
-        specifier: workspace:*
-        version: link:../../../packages/config
-      '@lumirelle/tsconfig':
-        specifier: catalog:types
-        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
-      oxlint:
-        specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.1.2000)
-      typescript:
-        specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
-        version: 6.0.3-bridge.18.tsgo.7.0.2
-
-  playground/oxlint/webext:
-    devDependencies:
-      '@lumirelle/linter-config':
-        specifier: workspace:*
-        version: link:../../../packages/config
-      '@lumirelle/tsconfig':
-        specifier: catalog:types
-        version: 0.2.0(typescript@6.0.3-bridge.18.tsgo.7.0.2)
-      oxlint:
-        specifier: catalog:check
-        version: 1.98.0(oxlint-tsgolint@7.1.2000)
-      typescript:
-        specifier: npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2
-        version: 6.0.3-bridge.18.tsgo.7.0.2
-      vitest:
-        specifier: catalog:test
-        version: 5.0.4(@types/node@22.20.8)(@vitest/coverage-v8@5.0.4)(vite@8.3.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
-
   playground/react:
     devDependencies:
       '@lumirelle/linter-config':

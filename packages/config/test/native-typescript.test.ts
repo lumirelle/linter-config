@@ -173,11 +173,13 @@ describe('typescript rule inventory', () => {
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
       ...TEST_EXCEPTION,
+      ...inventory.vitest,
     })
     expect(effectiveRules(config, 'src/__tests__/sample.ts')).toEqual({
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
       ...TEST_EXCEPTION,
+      ...inventory.vitest,
     })
   })
 

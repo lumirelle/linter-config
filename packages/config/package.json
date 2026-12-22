@@ -109,9 +109,11 @@
     "fast-glob": "catalog:test",
     "minimatch": "catalog:test",
     "oxlint": "catalog:check",
+    "oxlint-tsgolint": "catalog:check",
     "svelte": "catalog:peer",
     "svelte-eslint-parser": "catalog:peer",
     "tsdown": "catalog:build",
+    "tsrs": "catalog:check",
     "typescript": "catalog:types",
     "vitest": "catalog:test"
   }

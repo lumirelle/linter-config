@@ -30,6 +30,56 @@ The baseline uses the 410 approved selections from the native rule draft, includ
 
 The TypeScript conditional selections apply `conditions.typescript.esmOnly` after the unconditional rules. In a manifest with `"type": "commonjs"`, only `**/*.mts` receives `unicorn/prefer-module` and `typescript/no-require-imports`; otherwise `**/*.{ts,tsx,mts}` receives them, so ambiguous `.ts` files follow the manifest type and `.cts` stays CommonJS. When type-aware mode is off, the seven nonsemantic fallbacks from `conditions.typescript.typeAware.off` stay enabled; when on, they are turned off while the semantic declarations remain. `typescript.overridesTypeAware` sits after top-level and module TypeScript overrides and before appended user configs and Composer edits.
 
+## Conditional Replacements
+
+Semantic selection swaps syntax-only checks for type-aware equivalents without changing the single
+approved rule inventory in `src/native/rules.ts`. The JavaScript condition keeps
+`no-throw-literal` and `prefer-promise-reject-errors` enabled when type-aware selection is off. When
+it is on, those two rules turn off and `typescript/only-throw-error` and
+`typescript/prefer-promise-reject-errors` take their place. The same choice applies to JavaScript
+and JSX files and to typed files when TypeScript is disabled.
+
+The TypeScript condition keeps seven nonsemantic fallbacks when type-aware selection is off:
+`no-implied-eval`, `no-throw-literal`, `prefer-promise-reject-errors`, `require-await`,
+`unicorn/no-unnecessary-await`, `unicorn/prefer-string-starts-ends-with` and
+`unicorn/prefer-includes`. When selection is on, those fallbacks turn off while the matching
+semantic declarations already present in the TypeScript inventory stay enabled:
+`typescript/no-implied-eval`, `typescript/only-throw-error`,
+`typescript/prefer-promise-reject-errors`, `typescript/require-await`,
+`typescript/await-thenable`, `typescript/prefer-string-starts-ends-with` and
+`typescript/prefer-includes`.
+
+Selection follows the resolved root `typeAware` setting, overridden by an exact `--type-aware`
+token before `--`, but never by `typeCheck` or `--type-check`. Emitted options keep the explicit
+configuration value. Each mutually exclusive JavaScript or TypeScript throw or rejection sample
+therefore produces the intended fallback diagnostic when selection is off and one semantic
+diagnostic when it is on, provided the installed backend runs. Semantic declarations remain in the
+emitted configuration even while type-aware selection is off so a one-off `--type-aware` CLI run
+can activate them.
+
+## Semantic Backends and Compiler Diagnostics
+
+Oxlint owns type-aware backend discovery, precedence and TypeScript project resolution. The factory
+never detects, selects or filters rules by backend. Install either `tsrs` (recommended, 7.1.0 or
+newer) or `oxlint-tsgolint` (7.1.2000 is compatible with this inventory) alongside `oxlint` in the
+project. When both are available, Oxlint prefers `tsrs-lint`; the `OXLINT_TSGOLINT_PATH`
+environment variable overrides backend selection for isolated runs. When type-aware linting is
+enabled and no backend can be found, Oxlint fails with its missing type-aware linter message; runs
+with type-aware selection off do not require a backend.
+
+`typeCheck` adds TypeScript compiler diagnostics such as `typescript/TS2322` to rule diagnostics
+like `typescript/no-floating-promises`. An assignment mismatch is a compiler diagnostic, not a
+floating-promise rule replacement. Type-checking requires type-aware linting: `typeCheck: true` or
+`--type-check` without type-aware activation makes Oxlint exit with its requirement message while
+the emitted conditional rules remain on the nonsemantic fallback.
+
+Project references are resolved per tsconfig by the backend. Build dependency packages so their
+declaration files exist before semantic runs; missing declaration output can leave imported types
+unresolved and produce compiler errors such as `typescript/TS2307` instead of the expected semantic
+rule. Files outside a tsconfig include remain lint inputs: Oxlint 1.98 still applies syntax rules to
+them and can provide simple semantic diagnostics through its fallback program, while
+declaration-dependent behavior remains a backend and project configuration concern.
+
 ## Shared Registry and Evaluation Order
 
 For nested configs, use this package in the root config and set `typeAware` on the factory. The factory records this setting on `globalThis` in Oxlint's JavaScript runtime. Nested configs use that record to select rules, not to enable semantic linting. This requires a compatible registry protocol and a shared JavaScript context.
@@ -49,4 +99,4 @@ See the [Oxlint nested configuration reference](https://oxc.rs/docs/guide/usage/
 - **Protocol mismatch:** Package copies using a different registry protocol version do not share state; each protocol has its own registry.
 - **Wrappers:** A helper module that calls the factory is not a configuration file. The factory prefers the calling config frame when available, but wrappers may not forward CLI arguments or preserve the original config location; pass the setting in the root config itself.
 - **Editor and Composer changes:** Editor language servers that launch outside the workspace still resolve a config from the edited document, but reloads depend on Oxlint re-evaluating the config in a shared context. The registry records factory evaluation input; later Composer edits or editor-side option changes do not rewrite a root record or emit inherited options. Metadata validation also cannot observe arbitrary dependency changes, only the config file's revision.
-- **Backend and project references:** The factory does not install or resolve a type-aware backend, crawl workspaces or manage project references. Unmatched files, project references and backend initialization failures remain Oxlint and backend concerns.
+- **Backend and project references:** The factory does not install or resolve a type-aware backend, crawl workspaces or manage project references. Backend discovery and precedence, missing backend failures, compiler diagnostics, declaration build prerequisites, project references, unmatched files and backend rule coverage remain Oxlint and backend concerns. Install compatible `tsrs` (recommended) or `oxlint-tsgolint` separately.

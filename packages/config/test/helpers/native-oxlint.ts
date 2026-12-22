@@ -1,6 +1,6 @@
 import type { Diagnostic } from './oxlint-binary'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, relative } from 'node:path'
 import process from 'node:process'
@@ -18,17 +18,66 @@ export const NATIVE_OXLINT_BIN = join(
 /** The built internal staging entry that upcoming tickets expose as the public Root entry. */
 export const STAGED_FACTORY_URL = pathToFileURL(join(PACKAGE_ROOT, 'dist/native.mjs')).href
 
+/** Type-aware backends supported by Oxlint and installed for the semantic test matrix. */
+export type NativeBackend = 'tsrs' | 'oxlint-tsgolint'
+
+const BACKEND_BINARIES: Record<NativeBackend, string> = {
+  'tsrs': 'tsrs-lint',
+  'oxlint-tsgolint': 'tsgolint',
+}
+
+function workspaceBin(name: string): string {
+  const extensions = process.platform === 'win32' ? ['.cmd', '.exe', ''] : ['']
+  let directory = dirname(fileURLToPath(import.meta.url))
+  while (true) {
+    for (const extension of extensions) {
+      const candidate = join(directory, 'node_modules', '.bin', `${name}${extension}`)
+      if (existsSync(candidate)) {
+        return candidate
+      }
+    }
+    const parent = dirname(directory)
+    if (parent === directory) {
+      throw new Error(`Could not find the workspace executable "${name}".`)
+    }
+    directory = parent
+  }
+}
+
+function installedBackendBin(backend: NativeBackend): string {
+  const resolve = createRequire(import.meta.url)
+  if (backend === 'tsrs') {
+    resolve.resolve('tsrs/package.json')
+  } else {
+    resolve.resolve('oxlint-tsgolint/package.json')
+  }
+  return workspaceBin(BACKEND_BINARIES[backend])
+}
+
+/** Environment overrides that make Oxlint run a specific installed type-aware backend. */
+export function nativeBackendEnvironment(backend: NativeBackend): NodeJS.ProcessEnv {
+  return { OXLINT_TSGOLINT_PATH: installedBackendBin(backend) }
+}
+
 /** Diagnostic filenames are relative to the project, with an optional leading `./`. */
 const LEADING_DOT_SLASH = /^\.?\//u
 
 /** `eslint(eqeqeq)` / `nextjs(no-assign-module-variable)`: a scope and the rule name inside it. */
 const DIAGNOSTIC_CODE = /^([^(]+)\((.*)\)$/u
 
+/** Some Oxlint diagnostics omit `code`; their rule page URL still identifies the rule. */
+const RULE_URL = /\/rules\/([^/]+)\/([^/]+?)(?:\.html)?$/u
+
+/** A diagnostic code that already uses the canonical `scope/rule` form. */
+const SCOPED_RULE_ID = /^[a-z0-9-]+\/[a-z0-9-]+$/iu
+
 interface OxlintReport {
   diagnostics: Array<{
-    code: string
+    code?: string
+    message?: string
     severity: string
     filename: string
+    url?: string
     labels?: Array<{ span: { line: number; column: number } }>
   }>
   number_of_files: number
@@ -73,10 +122,12 @@ export function runNativeOxlint(
   directory: string,
   args: string[],
   cwd: string = directory,
+  env?: NodeJS.ProcessEnv,
 ): NativeOxlintResult {
   const result = spawnSync(process.execPath, [NATIVE_OXLINT_BIN, ...args], {
     cwd,
     encoding: 'utf8',
+    env: env ? { ...process.env, ...env } : process.env,
   })
   return {
     status: result.status,
@@ -104,7 +155,7 @@ function parseNativeReport(
           : toPosixPath(diagnostic.filename).replace(LEADING_DOT_SLASH, '')
         return {
           file,
-          ruleId: ruleIdOf(diagnostic.code),
+          ruleId: ruleIdOf(diagnostic),
           severity: diagnostic.severity,
           line: label?.line ?? 0,
           column: label?.column ?? 0,
@@ -125,8 +176,9 @@ export function lintNativeWorkspace(
   directory: string,
   args: string[],
   cwd: string = directory,
+  env?: NodeJS.ProcessEnv,
 ): { status: number | null; diagnostics: Diagnostic[]; files: number } {
-  const result = runNativeOxlint(directory, ['--format', 'json', ...args], cwd)
+  const result = runNativeOxlint(directory, ['--format', 'json', ...args], cwd, env)
   if (result.status !== 0 && result.status !== 1) {
     throw new Error(`oxlint exited with ${result.status}: ${result.stderr}${result.stdout}`)
   }
@@ -140,20 +192,46 @@ export function lintNativeWorkspace(
 export function lintNativeProject(
   directory: string,
   patterns: string[] = ['src'],
+  env?: NodeJS.ProcessEnv,
 ): { status: number | null; diagnostics: Diagnostic[]; files: number } {
-  return lintNativeWorkspace(directory, [
-    '--config',
-    join(directory, 'oxlint.config.mjs'),
-    ...patterns,
-  ])
+  return lintNativeWorkspace(
+    directory,
+    ['--config', join(directory, 'oxlint.config.mjs'), ...patterns],
+    directory,
+    env,
+  )
 }
 
-/** `eslint(eqeqeq)` -> `eqeqeq`, `nextjs(no-assign-module-variable)` -> `nextjs/no-assign-module-variable`. */
-function ruleIdOf(code: string): string {
-  const match = DIAGNOSTIC_CODE.exec(code)
-  if (!match) {
-    throw new Error(`Oxlint reported an unexpected diagnostic code "${code}".`)
+/**
+ * `eslint(eqeqeq)` -> `eqeqeq`, `nextjs(no-assign-module-variable)` -> `nextjs/no-assign-module-variable`.
+ *
+ * Oxlint 1.98 can omit `code` on a report entry (for example `typescript/no-redeclare`), so derive
+ * the rule from the rule documentation URL when that happens.
+ */
+function ruleIdOf(diagnostic: { code?: string; message?: string; url?: string }): string {
+  const code = diagnostic.code
+  if (typeof code === 'string' && code.length > 0) {
+    const match = DIAGNOSTIC_CODE.exec(code)
+    if (match) {
+      const [, scope, rule] = match as unknown as [string, string, string]
+      return scope === 'eslint' ? rule : `${scope}/${rule}`
+    }
+    if (SCOPED_RULE_ID.test(code)) {
+      return code
+    }
   }
-  const [, scope, rule] = match as unknown as [string, string, string]
-  return scope === 'eslint' ? rule : `${scope}/${rule}`
+  if (typeof diagnostic.url === 'string') {
+    const match = RULE_URL.exec(diagnostic.url)
+    if (match) {
+      const [, scope, rule] = match as unknown as [string, string, string]
+      return scope === 'eslint' ? rule : `${scope}/${rule}`
+    }
+  }
+  throw new Error(
+    `Oxlint reported an unexpected diagnostic ${JSON.stringify({
+      code: diagnostic.code,
+      message: diagnostic.message,
+      url: diagnostic.url,
+    })}.`,
+  )
 }

@@ -16,6 +16,7 @@ import {
 import {
   lintNativeWorkspace,
   NATIVE_OXLINT_BIN,
+  nativeBackendEnvironment,
   runNativeOxlint,
   STAGED_FACTORY_URL,
 } from './helpers/native-oxlint'
@@ -63,6 +64,17 @@ export default oxlint(${options})
 }
 
 const THROW_SOURCE = "export function fail(): never {\n  throw 'bad'\n}\n"
+const JS_THROW_SOURCE = "export function fail() {\n  throw 'bad'\n}\n"
+const TS_REJECT_SOURCE =
+  "export function reject(): Promise<never> {\n  return Promise.reject('bad')\n}\n"
+const JS_REJECT_SOURCE = "export function reject() {\n  return Promise.reject('bad')\n}\n"
+const BACKENDS = ['tsrs', 'oxlint-tsgolint'] as const
+const THROW_REJECTION_RULES = new Set([
+  'no-throw-literal',
+  'prefer-promise-reject-errors',
+  'typescript/only-throw-error',
+  'typescript/prefer-promise-reject-errors',
+])
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../', import.meta.url))
 const BUILT_FACTORY = fileURLToPath(new URL(STAGED_FACTORY_URL))
@@ -463,6 +475,21 @@ describe('staged factory in real Oxlint CLI scenarios', () => {
       installFactoryCopy(project.directory, 'child', 'child-copy', '2.1.0')
       writeWorkspaceFile(
         project.directory,
+        'tsconfig.json',
+        JSON.stringify({
+          compilerOptions: {
+            strict: true,
+            target: 'ES2022',
+            module: 'NodeNext',
+            moduleResolution: 'NodeNext',
+            allowJs: true,
+            noEmit: true,
+            lib: ['ES2022', 'DOM'],
+          },
+        }),
+      )
+      writeWorkspaceFile(
+        project.directory,
         'oxlint.config.ts',
         `import oxlint from '@lumirelle/linter-config'
 export default oxlint({ typescript: true, typeAware: true })
@@ -475,12 +502,36 @@ export default oxlint({ typescript: true, typeAware: true })
 export default oxlint({ typescript: true })
 `,
       )
+      writeWorkspaceFile(project.directory, 'src/throw.js', JS_THROW_SOURCE)
+      writeWorkspaceFile(project.directory, 'src/reject.js', JS_REJECT_SOURCE)
+      writeWorkspaceFile(project.directory, 'src/reject.ts', TS_REJECT_SOURCE)
+      writeWorkspaceFile(project.directory, 'child/src/throw.js', JS_THROW_SOURCE)
+      writeWorkspaceFile(project.directory, 'child/src/reject.js', JS_REJECT_SOURCE)
+      writeWorkspaceFile(project.directory, 'child/src/reject.ts', TS_REJECT_SOURCE)
 
-      const result = lintNativeWorkspace(project.directory, ['src', 'child/src'])
-      expect(result.diagnostics.map(item => [item.file, item.ruleId])).toEqual([
-        ['child/src/throw.ts', 'typescript/only-throw-error'],
-        ['src/throw.ts', 'typescript/only-throw-error'],
-      ])
+      for (const backend of BACKENDS) {
+        const result = lintNativeWorkspace(
+          project.directory,
+          ['src', 'child/src'],
+          project.directory,
+          nativeBackendEnvironment(backend),
+        )
+        expect(result.files).toBe(8)
+        expect(
+          result.diagnostics
+            .filter(diagnostic => THROW_REJECTION_RULES.has(diagnostic.ruleId))
+            .map(item => [item.file, item.ruleId]),
+        ).toEqual([
+          ['child/src/reject.js', 'typescript/prefer-promise-reject-errors'],
+          ['child/src/reject.ts', 'typescript/prefer-promise-reject-errors'],
+          ['child/src/throw.js', 'typescript/only-throw-error'],
+          ['child/src/throw.ts', 'typescript/only-throw-error'],
+          ['src/reject.js', 'typescript/prefer-promise-reject-errors'],
+          ['src/reject.ts', 'typescript/prefer-promise-reject-errors'],
+          ['src/throw.js', 'typescript/only-throw-error'],
+          ['src/throw.ts', 'typescript/only-throw-error'],
+        ])
+      }
       const trace = readFileSync(join(project.directory, 'trace.log'), 'utf8').trim().split('\n')
       expect(trace).toContain('root-copy')
       expect(trace).toContain('child-copy')

@@ -12,9 +12,10 @@ import { TYPESCRIPT_ESM_ONLY, TYPESCRIPT_RULES, TYPESCRIPT_TYPE_AWARE } from './
  * Staged native blocks.
  *
  * Project-relative detection, file scopes, ignores, overrides, JavaScript and Node baselines,
- * framework rule sets and the TypeScript baseline are in place. Remaining component, conditional
- * and runner inventories arrive with #71, #73 and #74. Named block shapes, activation, replacement
- * file scopes, override precedence, conditional scopes and Composer addressability stay in place.
+ * framework rule sets, semantic conditional replacements and the TypeScript baseline are in place.
+ * Remaining component and runner inventories arrive with #73 and #74. Named block shapes,
+ * activation, replacement file scopes, override precedence, conditional scopes and Composer
+ * addressability stay in place.
  */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']

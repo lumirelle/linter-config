@@ -58,7 +58,8 @@
         "oxfmt": "^0.75.0",
         "oxlint": "^1.98.0",
         "oxlint-tsgolint": "^7.1.2000",
-        "publint": "^0.3.25"
+        "publint": "^0.3.25",
+        "tsrs": "^7.1.0"
       },
       "test": {
         "@vitest/coverage-v8": "^5.0.4",
@@ -147,6 +148,7 @@
     "publint": "catalog:check",
     "taze": "catalog:dev",
     "tsnapi": "catalog:test",
+    "tsrs": "catalog:check",
     "typescript": "catalog:types",
     "vitest": "catalog:test"
   },

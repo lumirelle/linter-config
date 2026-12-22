@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { getCallSites } from 'node:util'
+import { dirname, join, resolve } from 'node:path'
+import { findCallerConfigLocation } from './semantic'
 
 /** The manifest fields used for project-relative detection. */
 export interface PackageManifest {
@@ -12,37 +11,14 @@ export interface PackageManifest {
 }
 
 export interface ProjectContext {
-  /** Absolute path of the configuration file that called the factory, when on the call stack. */
+  /** Normalized location of the configuration file that called the factory, when found. */
   configFile?: string
-  /** Absolute directory of the nearest package manifest, when one exists. */
+  /** Directory of the nearest package manifest, when one exists. */
   manifestDirectory?: string
   manifest: PackageManifest
 }
 
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies'] as const
-
-const IMPLEMENTATION_PREFIX = `${dirname(fileURLToPath(import.meta.url))}${sep}`
-
-function callSitePath(scriptName: string | undefined): string | undefined {
-  if (!scriptName || scriptName.startsWith('node:') || scriptName.startsWith('[')) {
-    return undefined
-  }
-  if (scriptName.startsWith('file:')) {
-    return fileURLToPath(scriptName)
-  }
-  return isAbsolute(scriptName) ? scriptName : undefined
-}
-
-/** Locates the configuration file that called the factory, ignoring this implementation's frames. */
-function findCallingConfigFile(): string | undefined {
-  for (const site of getCallSites()) {
-    const path = callSitePath(site.scriptName)
-    if (path && !path.startsWith(IMPLEMENTATION_PREFIX)) {
-      return path
-    }
-  }
-  return undefined
-}
 
 /** Walks upward from `startDirectory` to the nearest package manifest. */
 function findNearestManifest(
@@ -76,9 +52,10 @@ function resolveProjectFromConfigFile(configFile: string): ProjectContext {
 }
 
 /** Resolves the project of the configuration file that is calling the factory. */
-export function resolveProject(): ProjectContext {
-  const configFile = findCallingConfigFile()
-  return configFile ? resolveProjectFromConfigFile(configFile) : { manifest: {} }
+export function resolveProject(
+  configLocation: string | undefined = findCallerConfigLocation(),
+): ProjectContext {
+  return configLocation ? resolveProjectFromConfigFile(configLocation) : { manifest: {} }
 }
 
 /** Whether `name` is a direct dependency, devDependency or peerDependency of the manifest. */

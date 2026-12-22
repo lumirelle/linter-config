@@ -9,7 +9,7 @@ import { scratchDirectory } from './oxlint-binary'
 import { toPosixPath } from './paths'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../../', import.meta.url))
-const OXLINT_BIN = join(
+export const NATIVE_OXLINT_BIN = join(
   dirname(createRequire(import.meta.url).resolve('oxlint/package.json')),
   'bin',
   'oxlint',
@@ -62,37 +62,39 @@ export function createNativeProject(
   return { directory, remove }
 }
 
-export interface NativeOxlintRunOptions {
-  cwd: string
-  /** Explicit configuration path; omit to exercise Oxlint's own configuration discovery. */
-  config?: string
-  patterns?: string[]
-}
-
 export interface NativeOxlintResult {
   status: number | null
-  diagnostics: Diagnostic[]
-  files: number
+  stdout: string
+  stderr: string
 }
 
-/** Runs real Oxlint 1.98 from `cwd` and returns diagnostics with files relative to `cwd`. */
-export function runNativeOxlint({
-  cwd,
-  config,
-  patterns = ['src'],
-}: NativeOxlintRunOptions): NativeOxlintResult {
-  const result = spawnSync(
-    process.execPath,
-    [OXLINT_BIN, ...(config ? ['--config', config] : []), '--format', 'json', ...patterns],
-    { cwd, encoding: 'utf8' },
-  )
-  if (result.status !== 0 && result.status !== 1) {
-    throw new Error(`oxlint exited with ${result.status}: ${result.stderr}`)
-  }
-
-  const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{'))) as OxlintReport
+/** Runs the real Oxlint binary with raw arguments for CLI, nested and editor scenarios. */
+export function runNativeOxlint(
+  directory: string,
+  args: string[],
+  cwd: string = directory,
+): NativeOxlintResult {
+  const result = spawnSync(process.execPath, [NATIVE_OXLINT_BIN, ...args], {
+    cwd,
+    encoding: 'utf8',
+  })
   return {
     status: result.status,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  }
+}
+
+/** Normalizes a JSON Oxlint report's diagnostics. */
+function parseNativeReport(
+  stdout: string,
+  cwd: string,
+): {
+  diagnostics: Diagnostic[]
+  files: number
+} {
+  const report = JSON.parse(stdout.slice(stdout.indexOf('{'))) as OxlintReport
+  return {
     files: report.number_of_files,
     diagnostics: report.diagnostics
       .map(diagnostic => {
@@ -118,16 +120,32 @@ export function runNativeOxlint({
   }
 }
 
-/** Runs real Oxlint 1.98 over a native consumer project with its explicit configuration. */
+/** Runs real Oxlint 1.98 over a native workspace and returns normalized diagnostics. */
+export function lintNativeWorkspace(
+  directory: string,
+  args: string[],
+  cwd: string = directory,
+): { status: number | null; diagnostics: Diagnostic[]; files: number } {
+  const result = runNativeOxlint(directory, ['--format', 'json', ...args], cwd)
+  if (result.status !== 0 && result.status !== 1) {
+    throw new Error(`oxlint exited with ${result.status}: ${result.stderr}${result.stdout}`)
+  }
+  return {
+    status: result.status,
+    ...parseNativeReport(result.stdout, cwd),
+  }
+}
+
+/** Runs real Oxlint 1.98 over a native consumer project and returns normalized diagnostics. */
 export function lintNativeProject(
   directory: string,
   patterns: string[] = ['src'],
-): NativeOxlintResult {
-  return runNativeOxlint({
-    cwd: directory,
-    config: join(directory, 'oxlint.config.mjs'),
-    patterns,
-  })
+): { status: number | null; diagnostics: Diagnostic[]; files: number } {
+  return lintNativeWorkspace(directory, [
+    '--config',
+    join(directory, 'oxlint.config.mjs'),
+    ...patterns,
+  ])
 }
 
 /** `eslint(eqeqeq)` -> `eqeqeq`, `nextjs(no-assign-module-variable)` -> `nextjs/no-assign-module-variable`. */

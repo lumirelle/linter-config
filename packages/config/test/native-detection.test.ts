@@ -1,13 +1,12 @@
 import type { OxlintConfig } from 'oxlint'
 import type { BlockName, Rules } from '../src/native'
-import type { NativeOxlintResult } from './helpers/native-oxlint'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { runNativeOxlint, STAGED_FACTORY_URL } from './helpers/native-oxlint'
+import { lintNativeWorkspace, STAGED_FACTORY_URL } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
 const BLOCK_ORDER: BlockName[] = [
@@ -110,7 +109,9 @@ function activeBlocks(config: OxlintConfig): BlockName[] {
   return BLOCK_ORDER.filter(block => rules.has(BLOCK_PROBES[block]))
 }
 
-function summaries(result: NativeOxlintResult): Array<{
+function summaries(result: {
+  diagnostics: Array<{ file: string; ruleId: string; severity: string; line: number }>
+}): Array<{
   file: string
   ruleId: string
   severity: string
@@ -394,10 +395,7 @@ export default oxlint(${options})
         JSON.stringify(manifest({ name: 'external' })),
       )
 
-      const fromWorkspace = runNativeOxlint({
-        cwd: workspace.directory,
-        patterns: ['src', 'child/src'],
-      })
+      const fromWorkspace = lintNativeWorkspace(workspace.directory, ['src', 'child/src'])
       expect(fromWorkspace.files).toBe(3)
       expect(summaries(fromWorkspace)).toEqual([
         { file: 'child/src/child.vue', ruleId: 'no-debugger', severity: 'error', line: 2 },
@@ -405,30 +403,29 @@ export default oxlint(${options})
         { file: 'src/root.tsx', ruleId: 'no-console', severity: 'error', line: 2 },
       ])
 
-      const fromChild = runNativeOxlint({
-        cwd: join(workspace.directory, 'child'),
-        patterns: ['src'],
-      })
+      const childDirectory = join(workspace.directory, 'child')
+      const fromChild = lintNativeWorkspace(childDirectory, ['src'], childDirectory)
       expect(fromChild.files).toBe(2)
       expect(summaries(fromChild)).toEqual([
         { file: 'src/child.vue', ruleId: 'no-debugger', severity: 'error', line: 2 },
       ])
 
-      const explicitChild = runNativeOxlint({
-        cwd: workspace.directory,
-        config: childConfig,
-        patterns: ['src', 'child/src'],
-      })
+      const explicitChild = lintNativeWorkspace(workspace.directory, [
+        '-c',
+        childConfig,
+        'src',
+        'child/src',
+      ])
       expect(explicitChild.files).toBe(3)
       expect(summaries(explicitChild)).toEqual([
         { file: 'child/src/child.vue', ruleId: 'no-debugger', severity: 'error', line: 2 },
       ])
 
-      const fromExternalRoot = runNativeOxlint({
-        cwd: external.directory,
-        config: rootConfig,
-        patterns: [join(workspace.directory, 'src')],
-      })
+      const fromExternalRoot = lintNativeWorkspace(
+        workspace.directory,
+        ['-c', rootConfig, join(workspace.directory, 'src')],
+        external.directory,
+      )
       expect(fromExternalRoot.files).toBe(1)
       expect(
         fromExternalRoot.diagnostics.map(({ file, ruleId, severity, line }) => ({
@@ -452,11 +449,11 @@ export default oxlint(${options})
         },
       ])
 
-      const fromExternalChild = runNativeOxlint({
-        cwd: external.directory,
-        config: childConfig,
-        patterns: [join(workspace.directory, 'child/src')],
-      })
+      const fromExternalChild = lintNativeWorkspace(
+        workspace.directory,
+        ['-c', childConfig, join(workspace.directory, 'child/src')],
+        external.directory,
+      )
       expect(fromExternalChild.files).toBe(2)
       expect(
         fromExternalChild.diagnostics.map(({ ruleId, severity, line }) => ({

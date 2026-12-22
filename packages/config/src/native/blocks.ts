@@ -26,11 +26,25 @@ function mergedRules(
   key: BlockName,
   blockOptions: ModuleOptions | undefined,
   typeAwareOverrides?: Rules,
+  defaults: Rules = {},
 ): Rules {
   return {
+    ...defaults,
     ...options.overrides?.[key],
     ...blockOptions?.overrides,
     ...typeAwareOverrides,
+  }
+}
+
+/**
+ * Minimal conditional replacement scaffold for #68.
+ *
+ * The reviewed inventory replaces this pair with the full type-aware conditions in #69-#71.
+ */
+function throwConditionRules(typeAwareMode: boolean): Rules {
+  return {
+    'no-throw-literal': typeAwareMode ? 'off' : 'error',
+    'typescript/only-throw-error': 'error',
   }
 }
 
@@ -44,8 +58,13 @@ function scopedBlock(
 }
 
 /** Builds the staged flat-config blocks, in precedence order, before user configurations. */
-export function createBlocks(options: OxlintOptions, project: ProjectContext): FlatConfigItem[] {
+export function createBlocks(
+  options: OxlintOptions,
+  project: ProjectContext,
+  typeAwareMode = false,
+): FlatConfigItem[] {
   const targets = resolveActivation(options, project.manifest)
+  const throwRules = throwConditionRules(typeAwareMode)
   const blocks: FlatConfigItem[] = [
     globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores'),
   ]
@@ -67,7 +86,7 @@ export function createBlocks(options: OxlintOptions, project: ProjectContext): F
     scopedBlock(
       'lumirelle/javascript',
       PROGRAM_FILES,
-      mergedRules(options, 'javascript', options.javascript),
+      mergedRules(options, 'javascript', options.javascript, undefined, throwRules),
     ),
   )
 
@@ -82,6 +101,7 @@ export function createBlocks(options: OxlintOptions, project: ProjectContext): F
           'typescript',
           typescriptOptions,
           typescriptOptions?.overridesTypeAware,
+          throwRules,
         ),
       ),
     )

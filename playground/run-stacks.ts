@@ -2,7 +2,7 @@ import process from 'node:process'
 import { lintStackExample } from './stack-harness'
 import { createStackCatalog } from './stacks'
 
-const USAGE = 'Usage: mise run play:stacks [stack]'
+const USAGE = 'Usage: mise run play [stack]'
 
 async function main(args: string[]): Promise<void> {
   try {

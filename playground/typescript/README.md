@@ -13,7 +13,7 @@ semantic checks.
 Run the clean example from the repository root after building the package:
 
 ```sh
-mise run play:stacks typescript
+mise run play typescript
 ```
 
 The separate diagnostic fixture under `test/fixtures/stacks/typescript-semantic`

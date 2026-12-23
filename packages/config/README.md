@@ -11,8 +11,8 @@ Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.
 
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default rules may change.
-
-If you encounter any problem, please just feel free to open an issue or pull request!
+>
+> If you encounter any problem, please just feel free to open an issue or pull request!
 
 ## Install
 
@@ -115,8 +115,8 @@ Next.js, Node.js, React, Svelte, TypeScript and Vue. Each Stack imports the buil
 its own manifest and configuration, and lints clean through the shared Stack harness.
 
 ```sh
-mise run play:stacks       # Lint every registered Stack example
-mise run play:stacks react # Lint one registered Stack
+mise run play       # Lint every registered Stack example
+mise run play react # Lint one registered Stack
 ```
 
 See the [playground index][playground] for the layout and the projects each Stack simulates.

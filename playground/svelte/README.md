@@ -21,7 +21,7 @@ See the [Components guide](../../docs/guide/components.md) for the component sco
 From the repository root after the package build:
 
 ```sh
-mise run play:stacks svelte
+mise run play svelte
 ```
 
 The clean example lints with zero diagnostics. Intentional failures live in the shared [diagnostic fixture](../../test/fixtures/stacks/svelte/diagnostics).

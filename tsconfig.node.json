@@ -6,8 +6,8 @@
     "allowJs": true
   },
   "include": [
-    "test/**/*",
     "scripts/**/*",
+    "test/**/*",
     "*.js",
     "*.ts",
 

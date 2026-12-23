@@ -10,7 +10,7 @@ A Node.js script consumer of the public native Oxlint configuration with a Jest 
 Run the clean example and its Jest suite from the repository root after building the package:
 
 ```sh
-mise run play:stacks node
+mise run play node
 cd playground/node && nub exec jest
 ```
 

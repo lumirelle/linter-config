@@ -33,7 +33,7 @@ built `dist/index.js` entry, so the declaration and runtime build must run first
 
 Without `dist/index.d.ts` in `packages/core`, type-aware linting can report `typescript/TS2307`
 instead of resolving the imported types. This example's `mise.toml` build task builds the
-declarations, and the repository `mise run build` runs it before `mise run play:stacks` consumes the
+declarations, and the repository `mise run build` runs it before `mise run play` consumes the
 example.
 
 ## Root versus Child Invocation
@@ -41,7 +41,7 @@ example.
 Run the clean example from the repository root after building the package and declarations:
 
 ```sh
-mise run play:stacks monorepo
+mise run play monorepo
 ```
 
 From `playground/monorepo`, `oxlint .` evaluates the root config first and then discovers each nested

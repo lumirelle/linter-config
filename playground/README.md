@@ -7,7 +7,7 @@ under `test/fixtures/stacks/` and are exercised by the Stack tests.
 
 The shared catalog in [`stacks.ts`](./stacks.ts) discovers the Stack directories, the harness in
 [`stack-harness.ts`](./stack-harness.ts) lints each clean example with real Oxlint from its own
-directory, and [`run-stacks.ts`](./run-stacks.ts) runs the `play:stacks` task. Each Stack config is
+directory, and [`run-stacks.ts`](./run-stacks.ts) runs the `play` task. Each Stack config is
 its own root configuration for an independent demo project that exercises complete configuration
 behavior.
 
@@ -31,13 +31,13 @@ The supported Stack names are `astro`, `javascript`, `monorepo`, `next`, `node`,
 ## Running an Example
 
 ```sh
-mise run play:stacks       # Lint every registered Stack example
-mise run play:stacks react # Lint one registered Stack
+mise run play       # Lint every registered Stack example
+mise run play react # Lint one registered Stack
 ```
 
 The task depends on `mise run build`, because each example's `oxlint.config.ts` imports the built
 public Root entry of `@lumirelle/linter-config`. The monorepo example's own `mise.toml` builds its
-workspace declarations as part of the repository build before `mise run play:stacks` consumes it.
+workspace declarations as part of the repository build before `mise run play` consumes it.
 
 ## Layout
 

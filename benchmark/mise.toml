@@ -1,0 +1,12 @@
+[env]
+_.path = ['{{config_root}}/node_modules/.bin']
+
+[tasks.benchmark]
+description = "Run the reproducible Oxlint benchmark on the deterministic fixture."
+usage = '''
+flag "-s --smoke" help="Run the quick reduced-corpus smoke validation instead of the full benchmark."
+arg "[rest]" var=#true help="Additional arguments passed to benchmark/index.ts."
+'''
+run = '''
+nub index.ts {{ "--smoke" if usage.smoke else "" }} {{ usage.rest | join(sep=' ') if usage.rest else '' }}
+'''

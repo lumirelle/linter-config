@@ -26,7 +26,7 @@ nearest manifest and the same public configuration contract as a consumer projec
 | [`svelte`][stack-svelte]         | Native Svelte `<script>` extraction under the project language baseline                        |
 | [`astro`][stack-astro]           | Native Astro frontmatter and eligible `<script>` extraction under the language baseline        |
 
-[`playground/README.md`][playground] describes how to print or lint every registered Stack.
+[`playground/README.md`][playground] describes the registered Stack examples and how to lint them.
 
 ## Dependency Changes
 
@@ -406,7 +406,7 @@ nub run test
 ```
 
 The monorepo example's `mise.toml` build task also runs during the repository `mise run build` before
-`mise run play:stacks` consumes the example. See [Type-Aware Linting](./type-aware.md) for the full
+`mise run play` consumes the example. See [Type-Aware Linting](./type-aware.md) for the full
 semantic matrix.
 
 ## CLI, Child Invocation, and Editors

@@ -31,15 +31,18 @@ describe('the benchmark workspace wiring', () => {
   })
 
   it('provides a documented mise task with a build prerequisite', () => {
-    const mise = read(`${rootDirectory}mise.toml`)
-    const benchmarkTask = mise.slice(
-      mise.indexOf('[tasks.benchmark]'),
-      mise.indexOf('[tasks.', mise.indexOf('[tasks.benchmark]') + 1),
+    const rootMise = read(`${rootDirectory}mise.toml`)
+    const rootBenchmarkTask = rootMise.slice(
+      rootMise.indexOf('[tasks.benchmark]'),
+      rootMise.indexOf('[tasks.', rootMise.indexOf('[tasks.benchmark]') + 1),
     )
+    const benchmarkMise = read(`${benchmarkDirectory}mise.toml`)
 
-    expect(benchmarkTask).toContain('[tasks.benchmark]')
-    expect(benchmarkTask).toContain('depends = "build"')
-    expect(benchmarkTask).toContain('benchmark/index.ts')
+    expect(rootBenchmarkTask).toContain('[tasks.benchmark]')
+    expect(rootBenchmarkTask).toContain('depends = "build"')
+    expect(rootBenchmarkTask).toContain('//benchmark:benchmark')
+    expect(benchmarkMise).toContain('[tasks.benchmark]')
+    expect(benchmarkMise).toContain('nub index.ts')
 
     const readme = read(`${benchmarkDirectory}README.md`)
     expect(readme).toContain('mise run benchmark')

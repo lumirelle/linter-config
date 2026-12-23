@@ -11,7 +11,7 @@ A vanilla JavaScript consumer of the public native Oxlint configuration.
 Run the clean example from the repository root after building the package:
 
 ```sh
-mise run play:stacks javascript
+mise run play javascript
 ```
 
 The separate diagnostic fixture under `test/fixtures/stacks/javascript-module`

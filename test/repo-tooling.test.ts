@@ -66,8 +66,8 @@ describe('the repository tooling after the native cutover', () => {
       'playground/*/*',
       'playground/monorepo/packages/*',
     ])
-    expect(mise).not.toMatch(/\[tasks\.play\]/u)
-    expect(mise).toContain('[tasks."play:stacks"]')
+    expect(mise).toContain('[tasks.play]')
+    expect(mise).not.toContain('play:stacks')
     expect(mise).toContain('playground/run-stacks.ts')
     expect(mise).not.toMatch(/flavor/i)
     expect(mise).not.toContain('[tasks.rehearsal]')
@@ -92,6 +92,6 @@ describe('the repository tooling after the native cutover', () => {
     const playgroundReadme = read('playground/README.md')
     expect(playgroundReadme).not.toMatch(/Flavor|surviving/u)
     expect(playgroundReadme).not.toContain('mise run play typescript')
-    expect(playgroundReadme).toContain('mise run play:stacks')
+    expect(playgroundReadme).toContain('mise run play')
   })
 })

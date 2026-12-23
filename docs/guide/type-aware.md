@@ -1,30 +1,8 @@
 # Type-Aware Linting
 
-Type-aware linting is opt-in and independent of installation, target detection and compiler
-diagnostics. Oxlint owns type-aware backend discovery, validation and TypeScript project resolution;
-this package supplies the reviewed semantic rule selections and coordinates root settings with
-nested configurations.
-
-## Root Options
-
-`typeAware` and `typeCheck` are optional booleans and are **root config only**. Oxlint reports an
-error if either is set in a nested config, even when set to `false`. Emitted options contain only
-explicitly supplied values, including `false`; when both are omitted, the factory emits no
-`lumirelle/type-aware` block.
-
-- `typeAware` controls whether conditional semantic replacements are selected. It is also recorded
-  in the shared root registry for nested configurations.
-- `typeCheck` adds TypeScript compiler diagnostics and requires type-aware linting to be enabled. It
-  does not select conditional semantic rules and does not participate in rule-selection lookup.
-
-Neither `tsrs` nor `oxlint-tsgolint` installation, nor a `tsconfig.json`, activates TypeScript or
-semantic linting. Only `typeAware` and an exact `--type-aware` CLI token before `--` select
-conditional semantic rules; `--type-check` and `typeCheck` never select them.
-
-An exact `--type-aware` token before the first `--` in `process.argv.slice(2)` activates semantic
-replacements for one CLI run without changing the emitted default value. Saved semantic
-`typescript/*` declarations remain in the emitted configuration even while selection is off, so a
-one-off `--type-aware` run can activate them. Arguments after `--` are not read as flags.
+To catch mistakes that require type information, such as an unhandled promise, install
+`tsrs` (recommended) or `oxlint-tsgolint` alongside Oxlint. Then enable `typeAware` in
+your root config:
 
 ```ts
 // oxlint.config.ts
@@ -32,107 +10,100 @@ import oxlint from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,
-  typeCheck: true, // Only when compiler diagnostics are wanted.
+  typeCheck: true, // Omit this if you run the TypeScript compiler separately.
 })
 ```
 
-See the [Oxlint nested configuration reference](https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect)
-for the root-only option rules.
+## Root Options
+
+- `typeAware: true` enables type-aware linting and tells the factory to select type-aware rules.
+- `typeCheck: true` also asks Oxlint to report TypeScript compiler diagnostics. For example,
+  assigning a string to a number can produce `typescript/TS2322` alongside lint findings such as
+  `typescript/no-floating-promises`.
+
+Set these options only in the root config. [Oxlint rejects either option in a nested config](https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect),
+even if you set it to `false`. The factory includes only the options you specify. If you omit
+both, it leaves out the `lumirelle/type-aware` block.
+
+For a single run, use `oxlint --type-aware .` or `oxlint --type-aware --type-check .`.
+The factory recognizes `--type-aware` as a separate argument before the first `--`, even if
+the config sets `typeAware: false`. The flag doesn't change the configured default.
+Oxlint rejects `--type-check` or `typeCheck: true` unless you also enable type-aware linting.
 
 ## Rule Selection
 
-Semantic selection swaps syntax-only checks for type-aware equivalents without changing the single
-reviewed inventory. Conditional replacements follow the resolved root `typeAware` setting (or an
-exact `--type-aware` token before `--`), never `typeCheck` or `--type-check`.
+When you enable type-aware linting, the factory disables the syntax-only rules in the left
+column so you don't get two reports for the same problem. The first two replacements apply
+to both JavaScript and TypeScript. The rest apply only to TypeScript.
 
-- **JavaScript:** when selection is off, `no-throw-literal` and `prefer-promise-reject-errors` stay
-  enabled. When selection is on, those turn off and `typescript/only-throw-error` and
-  `typescript/prefer-promise-reject-errors` take their place. This applies to JavaScript and JSX
-  files, and to typed files when TypeScript is disabled.
-- **TypeScript:** when selection is off, these seven fallbacks stay enabled:
-  `no-implied-eval`, `no-throw-literal`, `prefer-promise-reject-errors`, `require-await`,
-  `unicorn/no-unnecessary-await`, `unicorn/prefer-string-starts-ends-with` and
-  `unicorn/prefer-includes`. When selection is on, they turn off and their semantic declarations
-  stay enabled: `typescript/no-implied-eval`, `typescript/only-throw-error`,
-  `typescript/prefer-promise-reject-errors`, `typescript/require-await`,
-  `typescript/await-thenable`, `typescript/prefer-string-starts-ends-with` and
-  `typescript/prefer-includes`.
+| Syntax-only rule                         | Type-aware rule                             |
+| ---------------------------------------- | ------------------------------------------- |
+| `no-throw-literal`                       | `typescript/only-throw-error`               |
+| `prefer-promise-reject-errors`           | `typescript/prefer-promise-reject-errors`   |
+| `no-implied-eval`                        | `typescript/no-implied-eval`                |
+| `require-await`                          | `typescript/require-await`                  |
+| `unicorn/no-unnecessary-await`           | `typescript/await-thenable`                 |
+| `unicorn/prefer-string-starts-ends-with` | `typescript/prefer-string-starts-ends-with` |
+| `unicorn/prefer-includes`                | `typescript/prefer-includes`                |
 
-Each mutually exclusive throw or rejection sample therefore reports the intended fallback when
-selection is off and one semantic diagnostic when it is on, provided the installed backend runs.
-
-`typeCheck` adds TypeScript compiler diagnostics such as `typescript/TS2322` alongside rule
-diagnostics like `typescript/no-floating-promises`. An assignment mismatch is a compiler diagnostic,
-not a floating-promise replacement. Type-checking requires type-aware linting: `typeCheck: true` or
-`--type-check` without type-aware activation makes Oxlint exit with its requirement message while
-the emitted conditional rules remain on the non-semantic fallback.
+You may still see type-aware `typescript/*` rules in the resolved TypeScript config when
+`typeAware` is off. Keeping those rules in the config lets you run them with `--type-aware`
+without editing the file. Neither `typeCheck` nor `--type-check` changes which rules the
+factory selects.
 
 ## Backend Selection
 
-Oxlint selects, installs, prioritizes and resolves the type-aware backend and TypeScript projects.
-The factory never detects, selects or filters rules by backend.
+Use `tsrs` 7.1.0 or later, or `oxlint-tsgolint` 7.1.2000. If you install both, Oxlint prefers
+`tsrs-lint`. To try a specific backend, set `OXLINT_TSGOLINT_PATH` to its executable.
+Oxlint needs a backend only for type-aware runs and reports an error if it can't find one.
 
-- Install `tsrs` (recommended, 7.1.0 or newer) or `oxlint-tsgolint` (7.1.2000 is compatible with this
-  inventory) alongside `oxlint` in the project.
-- When both are available, Oxlint prefers `tsrs-lint`. Set `OXLINT_TSGOLINT_PATH` to override backend
-  selection for isolated runs.
-- When type-aware linting is enabled and no backend is found, Oxlint fails with its missing
-  type-aware linter message. Runs with type-aware selection off do not require a backend.
+Installing a backend or adding `tsconfig.json` doesn't enable TypeScript rules or type-aware
+linting. See [Activation and Detection](./configuration.md#activation-and-detection) for how
+the factory detects TypeScript.
 
-Project references are resolved per `tsconfig` by the backend. Build dependency packages so their
-declaration files exist before semantic runs; missing declaration output can leave imported types
-unresolved and produce compiler errors such as `typescript/TS2307` instead of the expected semantic
-rule. Files outside a `tsconfig` include remain lint inputs: Oxlint still applies syntax rules to
-them and can provide simple semantic diagnostics through its fallback program, while
-declaration-dependent behavior remains a backend and project configuration concern.
+If your project uses TypeScript project references, build the packages you depend on before
+linting. Missing declaration files can cause `typescript/TS2307` and prevent the backend from
+checking imported types.
+
+Oxlint still checks the syntax of files outside your `tsconfig.json` include patterns.
+The backend can use a fallback program for some type-aware checks, but it may lack the type
+information it needs to resolve imports.
 
 ## Nested Configs and the Shared Registry
 
-For nested configs, use this package in the root config and set `typeAware` on the factory. The
-factory records this setting on `globalThis` in Oxlint's JavaScript runtime. Nested configs use that
-record to select rules, not to enable semantic linting. This requires a compatible registry protocol
-and a shared JavaScript context.
+For nested configs, use this package in the root config and set `typeAware` on the factory.
+Run Oxlint from the workspace root so it loads the root config first.
 
-The root config must evaluate first. The registry uses a versioned shared `Symbol.for` protocol and
-is keyed by normalized configuration location (real path, platform case folding and forward slashes),
-so compatible package copies share state even across package versions. Each evaluation overwrites
-explicit values and evicts omitted ones. Ancestor lookup validates cached candidates against inode,
-size, nanosecond modification time and nanosecond change time, discarding missing or revised config
-files. There are no timers, watchers, root imports or working-directory inference.
+The factory records the root setting on `globalThis` in Oxlint's JavaScript runtime.
+Nested configs read that setting to select rules. They don't copy the root options or
+inherit the root package's dependencies.
 
-The record selects rules only; nested configs never emit inherited root options. Local target
-detection remains local to each calling configuration. Nested configs must not set either root-only
-option, even to `false`, or Oxlint rejects the configuration.
+Different copies of the package can share settings if they use a compatible registry protocol
+and a shared JavaScript context. The factory uses a versioned `Symbol.for` key and identifies
+each config by its normalized real path. It normalizes path separators and folds case on Windows.
 
-See the [Oxlint nested configuration reference](https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect).
+When Oxlint reloads a config, the factory replaces the previous setting or removes it if you
+omit `typeAware`. A nested config uses the nearest valid ancestor's setting. To detect edits,
+deletions, and replacements, the factory checks the file's inode, size, and modification and
+change times at nanosecond precision.
 
 ## Known Limits
 
-- **Native roots:** A root config that bypasses this factory does not write a registry record.
-  Replacing a factory root with a native config invalidates the old file revision, so nested
-  selection falls back to its default rather than reading the native root's options.
-- **Evaluation order:** The root config must evaluate before nested configs. If a nested config is
-  evaluated first, or the root did not evaluate in the same context, conditional replacements use
-  the nested default or the CLI token.
-- **Independent child invocation:** Running Oxlint from a child directory may load only the child
-  config in a fresh process; the root record is then absent until the root evaluates in that
-  process.
-- **Isolated contexts:** A compatible registry protocol and a shared JavaScript context are
-  required. Isolated contexts, workers or separate runtimes cannot see another context's record,
-  and cache refresh cannot span them.
-- **Protocol mismatch:** Package copies using a different registry protocol version do not share
-  state; each protocol has its own registry. Package version numbers do not enforce compatibility.
-- **Wrappers:** A helper module that calls the factory is not a configuration file. The factory
-  prefers the calling config frame when available, but wrappers may not forward CLI arguments or
-  preserve the original config location; pass the setting in the root config itself.
-- **Editor and Composer changes:** Editor language servers that launch outside the workspace still
-  resolve a config from the edited document, but reloads depend on Oxlint re-evaluating the config
-  in a shared context. The registry records factory evaluation input; later Composer edits or
-  editor-side option changes do not rewrite a root record or emit inherited options.
-- **Metadata validation:** File revision metadata catches config replacement, deletion and
-  recreation, but cannot observe arbitrary dependency changes or editor overrides.
-- **Backend and project references:** The factory does not install or resolve a type-aware backend,
-  crawl workspaces or manage project references. Install compatible `tsrs` or `oxlint-tsgolint`
-  separately and let Oxlint and the backend handle project resolution.
-- **Physical component paths:** Native overrides match the physical `.vue`, `.svelte` or `.astro`
-  file path, not individual embedded script languages. See [Components](./components.md#physical-path-limits).
+If the factory can't read a root setting, nested configs use the syntax-only rules unless you
+pass `--type-aware`. Check the following if your results differ between runs:
+
+- **Native roots:** A root config that doesn't call `oxlint()` from this package doesn't record
+  a setting. If you switch to a plain Oxlint config, the factory discards the previous record.
+- **Evaluation order:** If Oxlint loads a child config first, the root setting isn't available yet.
+  Running Oxlint from a child directory can skip the root config entirely.
+- **Isolated contexts:** Workers and separate JavaScript runtimes can't read each other's settings.
+- **Protocol mismatch:** Package copies that use different registry protocols can't share settings.
+  The protocol version, rather than the package version, determines compatibility.
+- **Wrappers:** A script can hide the calling config's location or drop CLI flags. Call the factory
+  in the root config and [forward the flags](./usage.md#scripts-and-wrappers).
+- **Editors and Composer:** The factory records the options you pass to `oxlint()`. Later Composer
+  edits and editor settings don't update that record. Changes to an imported dependency alone
+  may not invalidate it either.
+
+For components that mix JavaScript and TypeScript, see
+[Physical Path Limits](./components.md#physical-path-limits).

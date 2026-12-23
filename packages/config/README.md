@@ -12,39 +12,31 @@ Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default rules may change.
 >
-> If you encounter any problem, please just feel free to open an issue or pull request!
+> If you run into a problem, please open an issue or submit a pull request.
 
 ## Install
 
 ```sh
 nub add -D @lumirelle/linter-config oxlint@^1.98.0
-# Or PNPM
+# Or use pnpm
 pnpm add -D @lumirelle/linter-config oxlint@^1.98.0
-# Or NPM
+# Or use npm
 npm install -D @lumirelle/linter-config oxlint@^1.98.0
 ```
 
-Type-aware semantic linting is opt-in. Install `tsrs` (recommended) or `oxlint-tsgolint` alongside
-Oxlint and enable it in the root config:
+## Usage
 
-```json
-{
-  "devDependencies": {
-    "oxlint": "...",
-    "tsrs": "..."
-  }
-}
-```
+Create `oxlint.config.ts` in your project root:
 
 ```ts
+// oxlint.config.ts
 import oxlint from '@lumirelle/linter-config'
 
-export default oxlint({
-  typeAware: true,
-})
+export default oxlint()
 ```
 
-## Usage
+Run `oxlint .` from the project root. To use type-aware linting, install `tsrs` (recommended)
+or `oxlint-tsgolint` and enable `typeAware` in the root config:
 
 ```ts
 // oxlint.config.ts
@@ -52,45 +44,51 @@ import oxlint from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,
-  typeCheck: true, // Only when you want to perform type checking while linting, instead of running tsrs/tsc separately.
+  typeCheck: true, // Omit this if you run the TypeScript compiler separately.
 })
 ```
 
 ## Configuration
 
-The factory will detect the dependencies from the nearest `package.json` relative to the calling
-configuration file, this determines which modules will be automatically enabled:
+The factory looks for the nearest `package.json` starting in the directory that contains
+`oxlint.config.ts`. It enables rules based on the packages listed in `dependencies` and
+`devDependencies`:
 
-- **JavaScript** is always active and cannot be disabled.
-- **TypeScript** activates from `typescript` or `@typescript/native-preview`.
-- **React** activates from `react` or `react-dom`; **Next.js** from `next`; **Vue** from `vue`.
-- **Jest** activates from `jest`; **Vitest** from `vitest`.
-- **Node** is on by default.
-- **JSX** activates from `react` or `vue`.
-  - **JSX accessibility** is on by default.
-- Each module can be disabled by passing `false` (except for **JavaScript**) or enabled by passing
-  `true` or an object of options.
+| Rules      | Direct dependencies                          |
+| ---------- | -------------------------------------------- |
+| TypeScript | `typescript` or `@typescript/native-preview` |
+| React      | `react` or `react-dom`                       |
+| Next.js    | `next`                                       |
+| Vue        | `vue`                                        |
+| Jest       | `jest`                                       |
+| Vitest     | `vitest`                                     |
 
-See the [configuration guide][docs-configuration] for activation, toggles, scopes, ignores, override
-precedence and composition, [components][docs-components] for Vue, Svelte and Astro limits,
-[CLI and editors][docs-usage] for discovery, invocation and formatting handoff, and the
-[direct migration guide][docs-migration] for moving from the previous major version.
+The factory always enables JavaScript rules. It enables Node.js rules by default and JSX
+accessibility rules when either React or Vue is enabled.
+
+To override detection, set the corresponding option to `true` or pass an options object to enable
+the rules. Set it to `false` to disable them. You can customize JavaScript rules but cannot disable
+the entire set.
+
+See the [configuration guide][docs-configuration] for file patterns, ignores, and overrides.
+The [components guide][docs-components] explains which parts of Vue, Svelte, and Astro files
+Oxlint checks. For workspace and editor setup, see [CLI and Editors][docs-usage].
+If you're upgrading from the previous major version, start with the [migration guide][docs-migration].
 
 ### Type-Aware Linting
 
 `typeAware` and `typeCheck` are root-only options; [Oxlint reports an error][oxlint-nested] if either
 is set in a nested config, even when set to `false`.
 
-If you are using this package in the nested Oxlint config, you must use this package in the root
-config too. The config factory records the type-aware setting on `globalThis` in Oxlint's JavaScript
-runtime; nested configs use that record to select type-aware-only rules.
+If you use this package in a nested config, use it in the root config too. The factory
+records the type-aware setting on `globalThis` in Oxlint's JavaScript runtime. Oxlint must load
+the root config first so nested configs can select the same rules.
 
 ## Composition and Overrides
 
-The composer comes from
-[`@oxlint-flat-config/composer`](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer)
-and supports `append`, `prepend`, `insertBefore`, `insertAfter`, `override`, `replace`, `remove`,
-`overrideRules` and `removeRules`.
+Use `overrides` to change individual rules. The factory also returns a
+[Composer](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer)
+so you can edit a named block or append rules for specific files:
 
 ```ts
 // oxlint.config.ts
@@ -110,16 +108,13 @@ export default oxlint({
 
 ## Examples
 
-[`playground/`][playground] holds nine runnable Stack examples: Astro, JavaScript, Monorepo,
-Next.js, Node.js, React, Svelte, TypeScript and Vue. Each Stack imports the built Root entry, ships
-its own manifest and configuration, and lints clean through the shared Stack harness.
+The [playground][playground] includes nine examples, from a JavaScript project to a monorepo
+that uses both Jest and Vitest. Run these commands from the repository root:
 
 ```sh
-mise run play       # Lint every registered Stack example
-mise run play react # Lint one registered Stack
+mise run play       # Lint all examples
+mise run play react # Lint the React example
 ```
-
-See the [playground index][playground] for the layout and the projects each Stack simulates.
 
 ## Credits
 

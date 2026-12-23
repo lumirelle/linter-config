@@ -96,7 +96,7 @@ describe('the packed package artifact', () => {
     expect(cautionIndex).toBeGreaterThan(-1)
     expect(readme.indexOf('## Install')).toBeGreaterThan(cautionIndex)
     expect(intro).toMatch(/Oxlint configuration, designed for use with Oxfmt/u)
-    expect(intro).toMatch(/please just feel free to open an issue or pull request/u)
+    expect(intro).toContain('open an issue or submit a pull request')
     expect(readme).toContain(
       'https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md',
     )

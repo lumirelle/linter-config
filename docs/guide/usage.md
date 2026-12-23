@@ -1,92 +1,80 @@
-# CLI and Editor Usage
-
-This page covers how Oxlint discovers configurations, how root and child invocations behave, how
-editors interact with the shared registry, and how linting hands off to Oxfmt.
+# CLI and Editors
 
 ## Command Line
 
-Run Oxlint normally; it discovers the nearest configuration for the files it lints:
+Run `oxlint .` from your project root. Oxlint uses the nearest config for each file. If a package
+has its own config, Oxlint uses that config without merging in the parent config.
+
+Choose the command that matches what you want to lint:
 
 ```sh
-oxlint .
-```
-
-Nested configuration discovery belongs to Oxlint. A workspace with a root `oxlint.config.ts` and a
-child configuration does not implicitly merge their contents; each configuration's factory detects
-its own nearest package manifest. Use a root invocation when semantic root coordination is expected,
-or an explicit configuration when you need a specific config for every file.
-
-```sh
-# From a workspace root: root and nested configs can evaluate together.
+# Lint the workspace using each package's own config.
 oxlint .
 
-# From a child directory: may load only the child config in a fresh process.
-cd packages/web && oxlint .
-
-# Explicit configuration: disables nested discovery.
+# Apply the root config to every file, ignoring nested configs.
 oxlint -c oxlint.config.ts .
+
+# Lint only the web package from its own directory.
+cd packages/web && oxlint .
 ```
 
-Running from a child directory may leave the root registry record absent because the root config did
-not evaluate in that process. A one-off CLI flag can still select semantic replacements:
+If you run Oxlint from a child directory, it may load only the child config. In that case, the
+factory can't read the root config's `typeAware` setting. Run Oxlint from the workspace root to
+share the setting, or pass `--type-aware` for a single run:
 
 ```sh
-# Exact token before `--`: selects semantic replacements without changing emitted defaults.
 oxlint --type-aware .
 
-# After `--`, the token is a path/argument, not an Oxlint flag.
-oxlint . -- --type-aware
-
-# Compiler diagnostics require type-aware linting to be enabled.
-oxlint --type-check --type-aware .
+# Include TypeScript compiler diagnostics in the same run.
+oxlint --type-aware --type-check .
 ```
 
-`typeAware` and `typeCheck` are root-only in configuration files. Set them only in the root config
-that imports this package; Oxlint rejects either option in a nested configuration even when set to
-`false`. For `--type-check` and backend details, see [Type-Aware Linting](./type-aware.md).
+Pass `--type-aware` before the first `--`. Oxlint treats arguments after `--` as paths.
+Both commands require a [type-aware backend](./type-aware.md#backend-selection).
 
 ## Editors
 
-Oxlint's language server resolves a configuration from the edited document, including when the
-server launches outside the workspace. Reloads re-evaluate configuration files; the shared registry
-validates cached ancestor files by inode, size and nanosecond modification and change times, and
-reloads through `true`, `false`, omitted settings, config replacement, deletion and recreation.
+Oxlint's language server looks for a config relative to the file you're editing, even if your
+editor starts the server outside the workspace.
 
-Editor coordination still needs the root and child configs to use this package, the root config to
-evaluate first, and a shared JavaScript context with a compatible registry protocol. Later Composer
-edits or editor-side option changes do not rewrite a root registry record or emit inherited options.
-See [Nested Configs and the Shared Registry](./type-aware.md#nested-configs-and-the-shared-registry)
-and [Known Limits](./type-aware.md#known-limits).
+To use the same type-aware rules in your editor and on the command line, set `typeAware` in
+the root config and leave `oxc.typeAware` unset in VS Code. An editor setting can change how
+Oxlint runs without changing which rules the factory selects for nested configs.
+
+See [Editor and LSP Setup](./migration.md#editor-and-lsp-setup) for VS Code settings and
+[Known Limits](./type-aware.md#known-limits) for details about config reloads.
 
 ## Scripts and Wrappers
 
-A helper module that calls the factory is not a configuration file. The factory prefers the calling
-configuration frame when one is available, but wrappers may not forward CLI arguments or preserve
-the original configuration location. Pass root options in the root configuration file itself.
+Call `oxlint()` directly in `oxlint.config.ts` when possible. The factory looks for the config
+file in the call stack. If a wrapper hides that file, the factory may look for `package.json`
+relative to the wrapper instead. If you invoke Oxlint through a script, make sure the script
+forwards `--type-aware`.
 
 ## Monorepo Workflows
 
-Each package configuration detects its own nearest manifest independently; the factory never crawls
-workspaces or derives project identity from the working directory. Use Oxlint's nested discovery for
-root and child runs, or an explicit `-c` configuration when you want one config to cover files from
-another directory.
+Each config reads the nearest `package.json` independently. For example, one package can use
+Jest and another can use Vitest without either package enabling both sets of rules.
 
-For type-aware runs, build dependency packages so their declaration files exist before semantic
-linting. Project references and unmatched-file handling remain backend concerns; see
-[Backend Selection](./type-aware.md#backend-selection).
+If packages import types from each other's build output, build those packages before you run
+type-aware linting. Otherwise, the backend may report missing declarations. See the
+[monorepo example](https://github.com/lumirelle/linter-config/blob/main/playground/monorepo/README.md).
 
 ## Formatting Handoff
 
-Oxlint checks code, and Oxfmt owns formatting, so the two tools converge instead of fighting each
-other. The formatter handoff test runs this sequence on cleanable fixtures in this order:
+Apply lint fixes before formatting so Oxfmt also formats the code that Oxlint changes:
 
 ```sh
 oxlint --fix
 oxfmt --write
+```
+
+In CI, run the checks without rewriting files:
+
+```sh
 oxlint --deny-warnings
 oxfmt --check
 ```
 
-Repeat the writes and compare fixture bytes after each tool so a formatter rewrite cannot hide an
-earlier lint rewrite. The repository configuration lives in
+For an example of how to configure Oxfmt, see the repository's
 [`.oxfmtrc.json`](https://github.com/lumirelle/linter-config/blob/main/.oxfmtrc.json).

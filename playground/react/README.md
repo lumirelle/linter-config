@@ -1,13 +1,22 @@
-# `react` Example
+# React
 
-A React single-page consumer of the public native Oxlint configuration. TypeScript activates from
-the `typescript` development dependency, while the example explicitly enables React, accessibility
-and Jest with custom file scopes.
+The factory enables TypeScript rules because `package.json` lists `typescript` as a direct
+dependency. The [config](./oxlint.config.ts) limits React, JSX accessibility, and Jest rules
+to different sets of files:
 
-The configuration replaces the default accessibility and React scopes with `src/**/*.tsx`, and the
-default Jest scope with `src/**/*.test.tsx`. The clean application demonstrates accessible TSX
-markup, and `src/App.test.tsx` is a Jest suite that exercises the custom runner scope.
+- React and JSX accessibility rules apply to `src/**/*.tsx`. In
+  [`src/App.tsx`](./src/App.tsx), the logo has alternative text and the counter button
+  declares its `type` explicitly.
+- Jest rules apply to `src/**/*.test.tsx`. That means
+  Oxlint also checks [`src/App.test.tsx`](./src/App.test.tsx) for focused tests.
 
-Intentional failures live in separate diagnostic fixtures in the test suite: missing image alt text,
-a missing JSX key and a focused Jest test inside the custom scopes, plus matching files outside the
-scopes that still receive only the TypeScript baseline.
+Each `files` pattern replaces the default scope. TSX files outside `src/` still use
+TypeScript rules, but these three sets of rules no longer apply to them.
+
+## Running the Example
+
+From the repository root, run:
+
+```sh
+mise run play react
+```

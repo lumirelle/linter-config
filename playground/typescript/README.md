@@ -1,21 +1,23 @@
-# `typescript` Stack Example
+# TypeScript
 
-A TypeScript library consumer of the public native Oxlint configuration with declarations and
-semantic checks.
+The factory enables TypeScript rules because `package.json` lists `typescript` as a direct
+dependency. These rules apply to all `.ts` files under `src/`, including
+[`src/types.d.ts`](./src/types.d.ts) and the Vitest tests.
 
-- The manifest declares `typescript`, so the typed baseline applies to `src/**/*.ts`, including the
-  `src/types.d.ts` declaration file and the Vitest test file.
-- `oxlint.config.ts` sets the root-only `typeAware: true` option and `tsrs` is installed as the
-  semantic backend. `tsconfig.json` provides the project used for type resolution.
-- Compiler diagnostics are opt-in separately with `typeCheck: true`; this example uses semantic rule
-  diagnostics without enabling compiler diagnostics.
+The [root config](./oxlint.config.ts) sets `typeAware: true`. Oxlint uses `tsrs` and the
+project's [`tsconfig.json`](./tsconfig.json) to check how the code uses types. For example,
+it can detect a promise that the caller neither awaits nor handles.
 
-Run the clean example from the repository root after building the package:
+This example leaves compiler diagnostics off. To report TypeScript compiler errors during
+the same run, add `typeCheck: true` to the root config.
+
+## Running the Example
+
+From the repository root, run:
 
 ```sh
 mise run play typescript
 ```
 
-The separate diagnostic fixture under `test/fixtures/stacks/typescript-semantic`
-exercises a declaration-file violation and semantic floating-promise and literal-throw diagnostics
-against the same public configuration.
+The [test fixture](../../test/fixtures/stacks/typescript-semantic) includes a declaration
+file violation, an unhandled promise, and a `throw` statement that throws a literal.

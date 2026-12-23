@@ -111,10 +111,11 @@ describe('the public documentation contract', () => {
     expect(readme).toMatch(/Oxlint configuration, designed for use with Oxfmt/u)
     expect(cautionIndex).toBeGreaterThan(-1)
     expect(installIndex).toBeGreaterThan(cautionIndex)
-    expect(readme).toMatch(/please just feel free to open an issue or pull request/u)
+    expect(readme).toContain('open an issue or submit a pull request')
 
-    expect(prose(readme)).toContain('using this package in the nested Oxlint config')
-    expect(prose(readme)).toContain('must use this package in the root config too')
+    expect(prose(readme)).toContain(
+      'use this package in a nested config, use it in the root config too',
+    )
     expect(prose(readme)).toContain(
       "records the type-aware setting on `globalThis` in Oxlint's JavaScript runtime",
     )

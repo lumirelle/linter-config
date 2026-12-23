@@ -1,27 +1,27 @@
-# Astro Stack Example
+# Astro
 
-An Astro page consumer of the public native Oxlint configuration. Oxlint natively extracts Astro frontmatter and eligible `<script>` regions and lints them with the project language baseline; there is no dedicated Astro block or manifest target.
+Oxlint checks both the frontmatter and the `<script>` block in
+[`src/pages/index.astro`](./src/pages/index.astro). Since this project doesn't list TypeScript
+as a dependency, the factory applies JavaScript rules, including `no-undef` and `no-debugger`,
+to both parts of the page.
 
-## What It Demonstrates
+## Choosing the Language Rules
 
-[`src/pages/index.astro`](./src/pages/index.astro) is a clean page with both a frontmatter block and an eligible `<script>` block. This example manifest omits a TypeScript dependency, so both extracted regions receive the JavaScript baseline, including `no-undef` and `no-debugger`.
+The [config](./oxlint.config.ts) uses the defaults. If you add `typescript` or
+`@typescript/native-preview` as a direct dependency, the factory switches both parts of the
+page to TypeScript rules and disables `no-undef`. Set `typescript: false` to keep JavaScript rules.
 
-## Configuration
+Oxlint matches the `.astro` path, so you can't select different rules for the frontmatter and
+the script by changing their language. The package adds no checks for Astro markup, template
+expressions, or styles. See [Components](../../docs/guide/components.md) for details.
 
-`oxlint.config.ts` imports the built Root entry and calls the factory without target options. The project baseline follows the nearest manifest: adding a direct `typescript` or `@typescript/native-preview` dependency switches extracted regions to the TypeScript baseline and retires `no-undef`, while an explicit `typescript: false` keeps the JavaScript baseline.
+## Running the Example
 
-## Unsupported Regions and Limits
-
-Only frontmatter and eligible `<script>` regions recognized natively by Oxlint are checked. Astro templates, template expressions, markup, styles, non-JS data and Astro-specific rules are not promised. Extracted regions match the physical `.astro` path rather than each embedded region's language: JavaScript frontmatter or scripts in a typed project use the TypeScript baseline, while TypeScript regions in a JavaScript project use the JavaScript baseline.
-
-See the [Components guide](../../docs/guide/components.md) for the component scope contract and physical-path limits.
-
-## Running
-
-From the repository root after the package build:
+From the repository root, run:
 
 ```sh
 mise run play astro
 ```
 
-The clean example lints with zero diagnostics. Intentional failures live in the shared [diagnostic fixture](../../test/fixtures/stacks/astro/diagnostics).
+Compare the page with the [test fixture](../../test/fixtures/stacks/astro/diagnostics)
+to see which errors Oxlint reports.

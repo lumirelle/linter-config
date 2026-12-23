@@ -1,94 +1,66 @@
-# Direct Migration Guide
+# Migrating to Oxlint
 
-This guide moves an existing consumer directly from the previous ESLint-and-Oxlint major version to
-the native Oxlint-only package. There is no compatibility layer, shim or codemod: the old subpaths,
-shared options and plugin bundles are removed, so replace the dependencies, imports and
-configuration in one step. Oxlint checks code and Oxfmt owns formatting; the old `stylistic` and
-`formatters` modules are retired.
+The previous major version shared a config between ESLint and Oxlint. This version supports
+Oxlint only. There is no compatibility layer or codemod, so update your dependencies, imports,
+and config together.
 
-Every complete configuration below is exercised against the built package, and the repository's
-nine runnable Stack examples cover the supported project shapes.
+If you used the defaults, start with [Dependency Changes](#dependency-changes) and
+[Root Entry Imports](#root-entry-imports). If you customized the old config, use the
+[option mapping](#option-and-flag-mapping) and [rule ID mapping](#legacy-module-and-rule-id-mapping)
+to translate your settings.
 
 ## Stack Examples
 
-Start from the Stack closest to your project. Each example uses the single Root entry, its own
-nearest manifest and the same public configuration contract as a consumer project.
+Choose the example closest to your project. The [playground][playground] explains how to run
+each one locally.
 
-| Stack                            | Migration behavior shown                                                                       |
-| -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`javascript`][stack-javascript] | Minimal install, ESM and CommonJS module kinds, nested manifest and config, no ESLint wiring   |
-| [`typescript`][stack-typescript] | TypeScript declarations, `tsconfig.json`, `typeAware` and the `tsrs` backend                   |
-| [`node`][stack-node]             | Default Node rules and Jest detection from the manifest                                        |
-| [`monorepo`][stack-monorepo]     | Root and child configs, independent detection, runner split, explicit `-c`, declaration builds |
-| [`react`][stack-react]           | Custom React, accessibility and Jest replacement scopes                                        |
-| [`next`][stack-next]             | Next.js route exception inside custom React and Next.js scopes, ordinary component checks      |
-| [`vue`][stack-vue]               | Vue JavaScript and TypeScript scripts, narrow `vue.files` and scoped `no-undef` restoration    |
-| [`svelte`][stack-svelte]         | Native Svelte `<script>` extraction under the project language baseline                        |
-| [`astro`][stack-astro]           | Native Astro frontmatter and eligible `<script>` extraction under the language baseline        |
-
-[`playground/README.md`][playground] describes the registered Stack examples and how to lint them.
+| Example                        | What to Compare with Your Project                                            |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| [JavaScript][stack-javascript] | ES module and CommonJS settings in nested packages                           |
+| [TypeScript][stack-typescript] | Declaration files, `tsconfig.json`, and type-aware linting with `tsrs`       |
+| [Node.js][stack-node]          | Default Node.js rules and automatic Jest detection                           |
+| [Monorepo][stack-monorepo]     | Root and nested configs, test runners, and declaration builds                |
+| [React][stack-react]           | File patterns for React, JSX accessibility, and Jest                         |
+| [Next.js][stack-next]          | Allowed exports in App Router files and regular components                   |
+| [Vue][stack-vue]               | `vue.files` and `no-undef` in a project that mixes JavaScript and TypeScript |
+| [Svelte][stack-svelte]         | How Oxlint checks component scripts                                          |
+| [Astro][stack-astro]           | How Oxlint checks frontmatter and scripts                                    |
 
 ## Dependency Changes
 
-Remove the old plugin bundles, ESLint and its wiring, then install the single package with its
-required `oxlint >=1.98.0` peer. Install one type-aware backend only when you want semantic checks.
+Remove the old plugin bundles and install `@lumirelle/linter-config` with its required peer,
+`oxlint >=1.98.0`. Remove ESLint only if no other part of your project uses it.
 
 ```sh
-# Remove the retired bundles and ESLint wiring from the project.
 nub remove -D @lumirelle/linter-plugins-eslint @lumirelle/linter-plugins-oxlint eslint
+nub add -D @lumirelle/linter-config oxlint@^1.98.0
 
-# Install the single package and its required Oxlint peer (>=1.98.0).
-nub add -D @lumirelle/linter-config oxlint
-
-# Recommended semantic backend; alternatively install oxlint-tsgolint.
+# For type-aware linting, install one backend.
 nub add -D tsrs
-# Or: nub add -D oxlint-tsgolint
+# Or use oxlint-tsgolint
+nub add -D oxlint-tsgolint
 ```
 
-Use `pnpm remove`/`pnpm add` or `npm uninstall`/`npm install` with the same package names in other
-package managers.
+If you use pnpm, run `pnpm remove` and `pnpm add` with the same package names. For npm,
+use `npm uninstall` and `npm install`.
 
-- Delete `eslint.config.js` and any `eslint` script or cache entry that only ran the old ESLint
-  factory. ESLint is no longer shipped or required; an optional ESLint extension may be considered
-  after this major release.
-- Remove `@lumirelle/linter-plugins-eslint`, `@lumirelle/linter-plugins-oxlint`,
-  `eslint-config-flat-gitignore`, `eslint-flat-config-utils` and `eslint-merge-processors` when
-  nothing else uses them. Remove optional plugin peers such as `@stylistic/eslint-plugin`,
-  `@eslint-react/eslint-plugin`, `eslint-plugin-react-refresh`, `@next/eslint-plugin-next`,
-  `eslint-plugin-vuejs-accessibility` and the Svelte/Astro/Markdown/JSONC/YAML/TOML/format parsers
-  when nothing else uses them.
-- Keep the project dependencies that drive detection and type resolution: `typescript` or
-  `@typescript/native-preview` for TypeScript, `react` or `react-dom`, `next`, `vue`, `jest` and
-  `vitest`. Backends such as `tsrs` or `oxlint-tsgolint` never activate TypeScript or semantic
-  linting by themselves.
-- `@lumirelle/linter-config` keeps only two internal runtime dependencies,
-  `oxlint-flat-config` and `@oxlint-flat-config/composer`; do not import low-level helpers from
-  them.
+Remove scripts, cache entries, plugins, and parsers that only the old ESLint config used.
+Check for `eslint-config-flat-gitignore`, `eslint-flat-config-utils`, `eslint-merge-processors`,
+`@stylistic/eslint-plugin`, `@eslint-react/eslint-plugin`, `eslint-plugin-react-refresh`,
+`@next/eslint-plugin-next`, and `eslint-plugin-vuejs-accessibility`.
+
+Keep your language, framework, and test runner dependencies. The factory reads `dependencies`
+and `devDependencies` from the nearest `package.json` to
+[decide which rules to enable](./configuration.md#activation-and-detection).
 
 ## Root Entry Imports
 
-The package has one Root entry (`.`). It exports the `oxlint` factory as both the default export and
-the named `oxlint` export, together with the public option and type declarations. The `./eslint`
-and `./oxlint` subpaths are removed.
+Replace imports from `./eslint` and `./oxlint` with an import from the package root.
+Both `import oxlint` and `import { oxlint }` give you the same factory. Import types such as
+`OxlintOptions`, `Rules`, and `TargetOptions` from `@lumirelle/linter-config` as well.
 
-```ts
-// Before: separate linter subpaths
-import { eslint } from '@lumirelle/linter-config/eslint'
-import { oxlint } from '@lumirelle/linter-config/oxlint'
-
-// After: one Root entry for the default and named factory plus types
-import oxlint, { oxlint as namedOxlint } from '@lumirelle/linter-config'
-import type { OxlintOptions, Rules, TargetOptions } from '@lumirelle/linter-config'
-
-const sameFactory: typeof oxlint = namedOxlint
-const options: OxlintOptions = {}
-const rules: Rules = { 'no-console': 'warn' }
-const target: TargetOptions = { files: ['apps/web/**/*.tsx'] }
-void [sameFactory, options, rules, target]
-```
-
-The direct migration example from the design decisions is a root config with explicit root options,
-enabled ignores and native rule overrides:
+For example, this root config enables type-aware linting and compiler diagnostics, ignores
+test fixtures, and disables one TypeScript rule:
 
 ```ts
 // oxlint.config.ts
@@ -96,13 +68,13 @@ import oxlint from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,
-  typeCheck: true, // Only when compiler diagnostics are wanted.
+  typeCheck: true, // Omit this if you run the TypeScript compiler separately.
   ignores: ['packages/config/test/fixtures/**'],
   overrides: { typescript: { 'typescript/strict-boolean-expressions': 'off' } },
 })
 ```
 
-A nested package config imports the same Root entry and usually needs no options:
+In a nested package, call the same factory without the root options:
 
 ```ts
 // packages/web/oxlint.config.ts
@@ -111,18 +83,13 @@ import oxlint from '@lumirelle/linter-config'
 export default oxlint()
 ```
 
-`oxlint(options?, ...userConfigs)` returns a thenable Composer of native Oxlint blocks. Extra
-configuration inputs are appended after the built-in blocks and accept nested arrays, falsy values
-and awaitables.
-
 ## Removing Shared Configuration
 
-The old repository shared one `linter.config.ts` or per-example `options.ts` object between the
-ESLint and Oxlint factories. The native package needs neither: each configuration file calls the
-factory directly and detection reads the nearest `package.json` relative to that calling file.
+If you shared `linter.config.ts` or `options.ts` between ESLint and Oxlint, move the settings
+you still need into `oxlint.config.ts`. For example, your old config might have looked like this:
 
 ```ts
-// Before: linter.config.ts shared by both subpaths
+// Before: linter.config.ts
 import type { Options } from '@lumirelle/linter-config'
 
 export const options = {
@@ -137,118 +104,103 @@ export const options = {
 } satisfies Options
 ```
 
-```js
-// Before: eslint.config.js
-import { eslint } from '@lumirelle/linter-config/eslint'
-import { options } from './linter.config.ts'
-
-export default eslint(options)
-```
+Move `typeAware` and `typeCheck` to the top level and use the `typescript/` rule prefix.
+You can drop `type` and `tsconfigPath`:
 
 ```ts
-// Before: oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config/oxlint'
-import { options } from './linter.config.ts'
+// oxlint.config.ts
+import oxlint from '@lumirelle/linter-config'
 
-export default oxlint(options)
+export default oxlint({
+  typeAware: true,
+  typeCheck: true,
+  typescript: {
+    overridesTypeAware: { 'typescript/promise-function-async': 'off' },
+  },
+})
 ```
 
-Delete `linter.config.ts`, `eslint.config.js` and the old example or workspace `options.ts` files.
-Replace the root config with the direct example above, and add a short `oxlint.config.ts` to each
-package that needs its own configuration. Oxlint owns nested discovery and validation; it uses the
-nearest config for each file without implicitly merging parent configuration contents.
-
-If you still keep a local helper that calls the factory, prefer calling the factory in the
-`oxlint.config.ts` itself: a helper module is not a configuration frame and may not preserve the
-original config location or CLI arguments.
+Once nothing imports the shared settings, delete the unused files and the old `eslint.config.js`.
+Add a nested config only where a package needs its own rules. Oxlint uses the nearest config
+for each file without merging in the parent config.
 
 ## Option and Flag Mapping
 
-Most old flags moved to a short target key, a root option or a target option object. Retired flags
-are removed rather than ignored.
+### Languages, Frameworks, and Test Runners
 
-| Legacy option or flag                                                                                                                                                                              | Native replacement                                                                                                                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type: 'lib' \| 'app'`                                                                                                                                                                             | Removed. The reviewed TypeScript baseline includes library-grade checks such as `typescript/explicit-function-return-type`; turn any of them off through `overrides.typescript` when an application profile wants the old behavior.                                                                 |
-| `oxlint: true \| { typeAware, typeCheck }`                                                                                                                                                         | Remove the `oxlint` wrapper and the old Bridge switch. Move old `oxlint.typeAware` and `oxlint.typeCheck` values to the top-level root `typeAware` and `typeCheck` options. `oxlint: false` has no replacement.                                                                                     |
-| `typescript: { tsconfigPath, erasableOnly }`                                                                                                                                                       | `typescript` now accepts `boolean \| { overrides, overridesTypeAware }`. Keep `tsconfig.json`/project references in the project; Oxlint and the backend resolve the project automatically. There is no `erasableOnly` package flag.                                                                 |
-| `typescript: true \| false`                                                                                                                                                                        | Still supported. `false` disables the typed baseline and keeps the JavaScript fallback on typed and component files. Backends and `tsconfig` files do not activate TypeScript.                                                                                                                      |
-| `vue: { a11y, vueVersion, sfcBlocks }`                                                                                                                                                             | `vue` accepts `boolean \| { files, overrides }`. Vue runs natively through Oxlint; configure accessibility with `jsx`/`jsx.a11y` (the accessibility default scope is `**/*.{jsx,tsx}`; include `.vue` paths in `jsx.a11y.files` when needed). `vueVersion` and the SFC processor flags are removed. |
-| `react: boolean`, `nextjs: boolean`                                                                                                                                                                | Accept `boolean \| { files, overrides }`, detected from `react`/`react-dom` and `next` unless overridden. `files` replaces the target scope for all of its rules.                                                                                                                                   |
-| `node: boolean`                                                                                                                                                                                    | Default on and still accepts `boolean \| { overrides }`; `node: false` disables Node rules while browser and Node globals stay active. `node` does not accept `files`.                                                                                                                              |
-| `jsx: boolean`                                                                                                                                                                                     | Accepts `boolean \| { a11y?: boolean \| { files, overrides } }`. Omitted accessibility follows active React or Vue, `jsx: false` disables it and `jsx.a11y` configures it. The `jsx` override key aliases `lumirelle/jsx-a11y`.                                                                     |
-| `svelte`, `astro`, `solid`, `angular`, `unocss`                                                                                                                                                    | No dedicated target options or blocks. Svelte and Astro are natively extracted under the language baselines; the other legacy modules are retired. Append a native config or JS plugin for an extra rule set.                                                                                       |
-| `test: boolean \| { overrides }`                                                                                                                                                                   | Split into `jest` and `vitest` targets, each detected from its manifest dependency and accepting `boolean \| { files, overrides }`. The `max-nested-callbacks` exception is built in for conventional tests and active runner scopes.                                                               |
-| `componentExts`                                                                                                                                                                                    | Removed. Component extensions and language baselines are built in; use a target's replacement `files` or an appended native config for an extra extension.                                                                                                                                          |
-| `gitignore: boolean \| options`                                                                                                                                                                    | Removed. Oxlint owns native `.gitignore` discovery; the package does not parse `.gitignore` a second time. Use Oxlint's `--no-ignore` controls when a run must ignore repository ignore sources.                                                                                                    |
-| `ignores`                                                                                                                                                                                          | Still an array that extends the local defaults; a callback now receives a fresh copy of the defaults and returns the replacement list.                                                                                                                                                              |
-| `isInEditor`                                                                                                                                                                                       | Removed. The package no longer changes autofixable severities in editor environments.                                                                                                                                                                                                               |
-| `overrides`                                                                                                                                                                                        | Top-level `overrides` is keyed by short block names and carries rules only; target option objects carry `<block>.overrides` and `files`, and `typescript.overridesTypeAware` tunes semantic rules. See [Overrides and Composition](#overrides-and-composition).                                     |
-| `perfectionist`, `stylistic`, `formatters`, `sort`, `pnpm`, `e18e`, `regexp`, `antfu`, `command`, `eslint-comments`, `unused-imports`, `antislop`, `jsonc`, `yaml`, `toml`, `markdown`, `disables` | Retired as package flags. The reviewed native inventory covers the supported language/framework rules; Oxfmt owns formatting. Append a native configuration or JS plugin when a project needs another legacy rule set.                                                                              |
-| `javascript`                                                                                                                                                                                       | New `ModuleOptions` with `overrides` only. JavaScript is always active and cannot be disabled.                                                                                                                                                                                                      |
+| Previous option                                      | How to migrate                                                                                                                                                                          |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type: 'lib' \| 'app'`                               | Remove `type`. If your app doesn't require explicit return types, disable `typescript/explicit-function-return-type` in `overrides.typescript`.                                         |
+| `javascript`                                         | Use `javascript.overrides` to customize individual rules. You can't disable JavaScript rules as a group.                                                                                |
+| `typescript: true \| false`                          | Keep the boolean. With `false`, the factory applies JavaScript rules to TypeScript and component files.                                                                                 |
+| `typescript.tsconfigPath`, `typescript.erasableOnly` | Remove both options. Keep your `tsconfig.json` and project references. The backend resolves the project automatically.                                                                  |
+| `node`                                               | Keep the boolean or pass `{ overrides }`. The factory enables Node.js rules by default. Setting `node: false` leaves browser and Node.js globals available.                             |
+| `react`, `nextjs`                                    | Keep the booleans or pass `{ files, overrides }`. The factory detects React from `react` or `react-dom` and Next.js from `next`.                                                        |
+| `jsx`                                                | Use `jsx.a11y` for accessibility rules. The factory enables them when either React or Vue is enabled. Set `jsx: false` to disable them.                                                 |
+| `vue.a11y`, `vue.vueVersion`, `vue.sfcBlocks`        | Remove `vueVersion` and `sfcBlocks`. Move accessibility settings to `jsx.a11y`. Include `.vue` in `jsx.a11y.files` if needed, since the default pattern matches only JSX and TSX files. |
+| `test`                                               | Use `jest` and `vitest` separately. Each accepts a boolean or `{ files, overrides }`. If you use both runners, [split their file patterns](./configuration.md#jest-and-vitest).         |
+| `svelte`, `astro`, `componentExts`                   | Remove these options. Oxlint extracts scripts from Svelte and Astro files and frontmatter from Astro pages. See [Component Paths](#known-limits-and-component-paths).                   |
 
-The old `oxlint` boolean Bridge is gone; there is no separate ESLint configuration to keep in
-sync.
+### Project Settings
+
+| Previous option | How to migrate                                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `oxlint`        | Remove the wrapper. Move `oxlint.typeAware` and `oxlint.typeCheck` to the top level of the root config. There is no equivalent to `oxlint: false`. |
+| `overrides`     | Use short block names and put rule IDs directly under each name. See [Overrides and Composition](#overrides-and-composition).                      |
+| `gitignore`     | Remove this option. Oxlint reads `.gitignore` automatically.                                                                                       |
+| `ignores`       | Keep your array to extend the defaults, or pass a callback to replace them.                                                                        |
+| `isInEditor`    | Remove this option. Rule severities no longer change when you lint in an editor.                                                                   |
+
+Remove `stylistic`, `formatters`, and `sort`. Configure formatting in [Oxfmt](#oxfmt-pairing).
+The package also no longer accepts `solid`, `angular`, `unocss`, `perfectionist`, `pnpm`,
+`e18e`, `regexp`, `antfu`, `command`, `eslint-comments`, `unused-imports`, `antislop`, `jsonc`,
+`yaml`, `toml`, `markdown`, or `disables`. If you still need rules from those modules, add
+them through a native Oxlint config or a JavaScript plugin.
 
 ## Legacy Module and Rule ID Mapping
 
-Old `ModuleId` values and emitted names do not all have a one-to-one native block. The table maps
-the retained concepts and the prefix changes; rules that are not in the reviewed inventory can be
-re-added through an appended native configuration.
+If you used a Composer method such as `.override()`, update the block name as well as the
+rule IDs. The tables below use full block names for Composer calls. For the `overrides` option,
+use short names such as `typescript` instead.
 
-| Legacy module or block name                                                                                                                                                                                    | Native block or replacement                                                                 | Rule ID changes and notes                                                                                                                                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `javascript`                                                                                                                                                                                                   | `lumirelle/javascript`                                                                      | Always active. Old `lumirelle/javascript/setup` and `lumirelle/javascript/rules` are replaced by the single block.                                                                                                      |
-| `imports`, `unicorn`, `jsdoc`                                                                                                                                                                                  | Folded into `lumirelle/javascript` and `lumirelle/typescript`                               | `import/*`, `unicorn/*`, `jsdoc/*` keep their prefixes; `antfu/*` rules are retired. The two language baselines are independent, so JS overrides do not change TS.                                                      |
-| `typescript`                                                                                                                                                                                                   | `lumirelle/typescript` (plus `lumirelle/typescript/vue` when Vue is active)                 | `ts/*` becomes `typescript/*`; old `lumirelle/typescript/rules-type-aware` maps to semantic declarations plus `typescript.overridesTypeAware`. Root `lumirelle/type-aware` comes from explicit `typeAware`/`typeCheck`. |
-| `node`                                                                                                                                                                                                         | `lumirelle/node` and `lumirelle/node/commonjs`                                              | `node/*` keeps its prefix. The reviewed inventory is smaller than the legacy module; append a config or override for a removed rule.                                                                                    |
-| `react`                                                                                                                                                                                                        | `lumirelle/react`                                                                           | `react-refresh/only-export-components` becomes `react/only-export-components`; React performance selections use `react-perf/*`. Review old `react/*` names.                                                             |
-| `nextjs`                                                                                                                                                                                                       | `lumirelle/nextjs` and `lumirelle/react/routes`                                             | `next/*` becomes `nextjs/*`. The route export exception is built into `react/only-export-components` at the React, Next.js and route intersection.                                                                      |
-| `vue`                                                                                                                                                                                                          | `lumirelle/vue`                                                                             | `vue/*` keeps its prefix. Script-setup macros, typed checks and the Vue rules are built in; old template layout rules move to Oxfmt.                                                                                    |
-| `jsx`                                                                                                                                                                                                          | `lumirelle/jsx-a11y` via `jsx` / `jsx.a11y`                                                 | `jsx-a11y/*` keeps its prefix. The old `lumirelle/jsx/setup` was parser setup without rules.                                                                                                                            |
-| `test`                                                                                                                                                                                                         | `lumirelle/jest` and `lumirelle/vitest`                                                     | `test/*` becomes `jest/*` or `vitest/*`; for example `test/no-only-tests` becomes `jest/no-focused-tests` or `vitest/no-focused-tests`. Review both runner lists.                                                       |
-| `ignores`                                                                                                                                                                                                      | `ignores` option / `lumirelle/ignores`                                                      | Arrays extend the default list; callbacks replace it.                                                                                                                                                                   |
-| `svelte`, `astro`                                                                                                                                                                                              | No dedicated block; native extraction uses `lumirelle/javascript` or `lumirelle/typescript` | Physical `.svelte`/`.astro` files receive the project language baseline. No parser or plugin peer is needed.                                                                                                            |
-| `antfu`, `command`, `eslint-comments`, `e18e`, `perfectionist`, `regexp`, `stylistic`, `formatters`, `antislop`, `solid`, `unocss`, `angular`, `jsonc`, `yaml`, `toml`, `markdown`, `sort`, `pnpm`, `disables` | No dedicated native block                                                                   | Retired as modules. Formatting belongs to Oxfmt; append a native configuration or JS plugin for any rule set you still need.                                                                                            |
+| Previous rule ID or prefix             | New rule ID or prefix                                |
+| -------------------------------------- | ---------------------------------------------------- |
+| `ts/*`                                 | `typescript/*`                                       |
+| `react-refresh/only-export-components` | `react/only-export-components`                       |
+| `next/*`                               | `nextjs/*`                                           |
+| `test/*`                               | `jest/*` or `vitest/*`, depending on the runner      |
+| `test/no-only-tests`                   | `jest/no-focused-tests` or `vitest/no-focused-tests` |
 
-Common Composer name changes follow the same mapping:
+The `import/*`, `unicorn/*`, `jsdoc/*`, `node/*`, `vue/*`, and `jsx-a11y/*` prefixes stay the
+same. Check individual rule names before copying overrides. For example, React performance
+rules use `react-perf/*`, and the default Node.js rules cover fewer cases than before.
 
-| Legacy emitted name                                                                  | Native block name                                               |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `lumirelle/javascript/rules`, `lumirelle/javascript/setup`                           | `lumirelle/javascript` (and `lumirelle/javascript/esm`)         |
-| `lumirelle/typescript/rules`, `lumirelle/typescript/setup`                           | `lumirelle/typescript` (and `lumirelle/typescript/esm`)         |
-| `lumirelle/typescript/rules-type-aware`                                              | `lumirelle/typescript` with `typescript.overridesTypeAware`     |
-| `lumirelle/jsx/setup`                                                                | `lumirelle/jsx-a11y`                                            |
-| `lumirelle/react/rules`, `lumirelle/react/setup`, `lumirelle/react/type-aware-rules` | `lumirelle/react` (route exception in `lumirelle/react/routes`) |
-| `lumirelle/nextjs/rules`, `lumirelle/nextjs/setup`                                   | `lumirelle/nextjs`                                              |
-| `lumirelle/vue/rules`, `lumirelle/vue/setup`                                         | `lumirelle/vue`                                                 |
-| `lumirelle/node/rules`, `lumirelle/node/setup`                                       | `lumirelle/node` (and `lumirelle/node/commonjs`)                |
-| `lumirelle/test/rules`                                                               | `lumirelle/jest` or `lumirelle/vitest`                          |
-| `lumirelle/ignores`                                                                  | `lumirelle/ignores`                                             |
+| Previous block                                                                       | New block                                                                      |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `lumirelle/javascript/rules`, `lumirelle/javascript/setup`                           | `lumirelle/javascript`, `lumirelle/javascript/esm`                             |
+| `lumirelle/typescript/rules`, `lumirelle/typescript/setup`                           | `lumirelle/typescript`, `lumirelle/typescript/esm`, `lumirelle/typescript/vue` |
+| `lumirelle/typescript/rules-type-aware`                                              | `lumirelle/typescript` with `typescript.overridesTypeAware`                    |
+| `lumirelle/jsx/setup`                                                                | `lumirelle/jsx-a11y`                                                           |
+| `lumirelle/react/rules`, `lumirelle/react/setup`, `lumirelle/react/type-aware-rules` | `lumirelle/react`, `lumirelle/react/routes`                                    |
+| `lumirelle/nextjs/rules`, `lumirelle/nextjs/setup`                                   | `lumirelle/nextjs`                                                             |
+| `lumirelle/vue/rules`, `lumirelle/vue/setup`                                         | `lumirelle/vue`                                                                |
+| `lumirelle/node/rules`, `lumirelle/node/setup`                                       | `lumirelle/node`, `lumirelle/node/commonjs`                                    |
+| `lumirelle/test/rules`                                                               | `lumirelle/jest`, `lumirelle/vitest`                                           |
 
-The primary native blocks are `lumirelle/type-aware`, `lumirelle/javascript`,
-`lumirelle/typescript`, `lumirelle/jsx-a11y`, `lumirelle/react`, `lumirelle/nextjs`,
-`lumirelle/vue`, `lumirelle/node`, `lumirelle/jest` and `lumirelle/vitest`. Conditional blocks
-are also addressable: `lumirelle/ignores`, `lumirelle/base`, `lumirelle/javascript/esm`,
-`lumirelle/typescript/esm`, `lumirelle/typescript/vue`, `lumirelle/node/commonjs`,
-`lumirelle/react/routes` and `lumirelle/tests`.
+The JavaScript and TypeScript blocks now include the `imports`, `unicorn`, and `jsdoc` rules.
+If you want an override to apply to both languages, set it in both blocks. See
+[Named Blocks](./configuration.md#named-blocks) for the full list.
 
 ## Overrides and Composition
 
-Top-level `overrides` uses short block names and native rule IDs. Block-level `<block>.overrides`
-merges after the top-level entry, and `typescript.overridesTypeAware` applies after both to semantic
-TypeScript rules. Disabled targets stay disabled.
+Remove the `rules` wrapper from each entry in `overrides`. Here's how the previous version
+configured two TypeScript rules:
 
 ```ts
-// Before: legacy module overrides and emitted Config object names
+// Before
 export default oxlint({
   overrides: {
-    'typescript': {
-      rules: {
-        'ts/no-explicit-any': 'error',
-        'ts/strict-boolean-expressions': 'off',
-      },
-    },
+    'typescript': { rules: { 'ts/no-explicit-any': 'warn' } },
     'lumirelle/typescript/rules-type-aware': {
       rules: { 'ts/no-floating-promises': 'off' },
     },
@@ -256,34 +208,28 @@ export default oxlint({
 })
 ```
 
+Use `overrides.typescript` for the first rule and `typescript.overridesTypeAware` for the
+type-aware rule:
+
 ```ts
 // oxlint.config.ts
 import oxlint from '@lumirelle/linter-config'
 
 export default oxlint({
-  overrides: {
-    javascript: { 'no-alert': 'error' },
-    typescript: { 'typescript/no-explicit-any': 'off' },
-    jsx: { 'jsx-a11y/alt-text': 'error' },
-  },
-  javascript: { overrides: { 'no-console': 'warn' } },
+  overrides: { typescript: { 'typescript/no-explicit-any': 'warn' } },
   typescript: {
-    overrides: { 'typescript/no-explicit-any': 'warn' },
-    overridesTypeAware: { 'typescript/no-floating-promises': 'error' },
-  },
-  react: {
-    files: ['apps/web/**/*.tsx'],
-    overrides: { 'react/rules-of-hooks': 'error' },
+    overridesTypeAware: { 'typescript/no-floating-promises': 'off' },
   },
 })
 ```
 
-A target's `files` replaces the default scope for **all** of its contributions, including rules,
-globals, overrides and conditional exceptions. Only accessibility, React, Next.js, Vue, Jest and
-Vitest accept `files`. JavaScript, TypeScript and Node do not.
+If the same rule appears in multiple places, `typescript.overrides` takes precedence over
+`overrides.typescript`, and `typescript.overridesTypeAware` takes precedence over both.
+See [Override Precedence](./configuration.md#override-precedence) for the full order.
 
-Extra configurations are appended after the built-in blocks. Pass native config objects, nested
-arrays, falsy values or awaitables directly to the factory:
+The `files` option replaces the default scope for `jsx.a11y`, `react`, `nextjs`, `vue`, `jest`,
+and `vitest`. To make an exception for specific files without replacing a whole scope, pass
+an extra config after the factory options:
 
 ```ts
 // oxlint.config.ts
@@ -301,8 +247,8 @@ export default oxlint(
 )
 ```
 
-The returned Composer supports `append`, `prepend`, `insertBefore`, `insertAfter`, `override`,
-`replace`, `remove`, `overrideRules` and `removeRules`:
+If you already use the Composer, you can edit a named block and append the exception in
+the same chain:
 
 ```ts
 // oxlint.config.ts
@@ -320,16 +266,10 @@ export default oxlint({
   })
 ```
 
-Override precedence runs from the built-in rules and conditions through top-level `overrides[block]`,
-block `<block>.overrides`, `typescript.overridesTypeAware`, appended `userConfigs`, and finally
-Composer operations. Composer edits after evaluation do not rewrite the shared root registry record
-used for nested semantic selection.
-
 ## Ignores and Native Git Discovery
 
-The package keeps a local default ignore list adapted from
-[`@antfu/eslint-config` v9.5.1 `GLOB_EXCLUDE`][glob-exclude]. An array extends the defaults. A
-callback receives a fresh copy of the defaults and returns the replacement list:
+An `ignores` array extends the [default ignore list](./configuration.md#ignores).
+To remove a default pattern, pass a callback that returns the list you want to use:
 
 ```ts
 // oxlint.config.ts
@@ -340,43 +280,20 @@ export default oxlint({
 })
 ```
 
-The old `gitignore` option and its `eslint-config-flat-gitignore` parsing are removed. Repository
-`.gitignore` files stay in Oxlint's native discovery during file selection, so the package does not
-run a second ignore parser and no longer merges `.gitignore` entries into the emitted ignore list.
-See Oxlint's [ignore files reference][oxlint-ignores] for native `.gitignore`, `.git/info/exclude`
-and `--no-ignore` behavior.
+Oxlint reads `.gitignore` and `.git/info/exclude` separately. If Git also ignores `dist/`,
+removing `**/dist` from the defaults won't make Oxlint check that directory. See
+[Oxlint's ignore file reference][oxlint-ignores] for `--no-ignore` and related options.
 
 ## Type-Aware Linting and Backends
 
-`typeAware` and `typeCheck` are optional, **root-config-only** booleans. Oxlint reports an error if
-either option is set in a nested config, even when set to `false`. The factory emits only explicitly
-supplied values, including `false`; when both are omitted it emits no `lumirelle/type-aware` block.
+`typeAware` and `typeCheck` are **root-config-only** options. Oxlint rejects either option in
+a nested config, even if you set it to `false`.
 
-- `typeAware` selects the conditional semantic replacements and is recorded for nested configs.
-- `typeCheck` adds TypeScript compiler diagnostics and requires type-aware linting to be enabled.
-  It never selects conditional semantic rules.
-- An exact `--type-aware` token before the first `--` selects semantic replacements for one CLI run
-  without changing the emitted default. `--type-check` and `typeCheck` never select them.
-- Saved semantic `typescript/*` declarations stay in the emitted configuration while selection is
-  off, so a one-off `--type-aware` run can activate them.
+1. Install `tsrs` (recommended) or `oxlint-tsgolint` alongside Oxlint.
+2. Set `typeAware: true` in the root config. Installing a backend doesn't enable type-aware linting.
+3. Add `typeCheck: true` if you also want TypeScript compiler diagnostics.
 
-The conditional swaps are reviewed as one inventory: JavaScript keeps `no-throw-literal` and
-`prefer-promise-reject-errors` when selection is off and switches to `typescript/only-throw-error`
-and `typescript/prefer-promise-reject-errors` when on. TypeScript keeps seven fallback rules when
-selection is off and turns them off in favor of `typescript/no-implied-eval`,
-`typescript/only-throw-error`, `typescript/prefer-promise-reject-errors`, `typescript/require-await`,
-`typescript/await-thenable`, `typescript/prefer-string-starts-ends-with` and
-`typescript/prefer-includes` when on.
-
-Install `tsrs` (recommended, 7.1.0 or newer) or `oxlint-tsgolint` (7.1.2000 is compatible with
-this inventory) alongside `oxlint`. Oxlint discovers and selects the backend; the package never
-detects, installs or filters rules by backend. When both backends are available Oxlint prefers
-`tsrs-lint`; set `OXLINT_TSGOLINT_PATH` to override backend selection for isolated runs. Type-aware
-runs without a backend fail with Oxlint's missing type-aware linter message, while non-semantic
-runs do not need one. Neither backend installation nor a `tsconfig.json` enables semantic linting or
-TypeScript detection.
-
-Use `typescript.overridesTypeAware` for semantic rule tuning:
+Use `typescript.overridesTypeAware` to customize type-aware rules:
 
 ```ts
 // oxlint.config.ts
@@ -390,65 +307,45 @@ export default oxlint({
 })
 ```
 
-Project references, `tsconfig` selection and unmatched files are backend concerns. Oxlint discovers
-the relevant `tsconfig.json` for each file; `--tsconfig` only overrides import resolution and
-type-aware linting still resolves the appropriate project automatically. Build dependency packages
-so their declaration files exist before semantic runs: missing declaration output can leave imported
-types unresolved and produce `typescript/TS2307` instead of the expected semantic rule. Files
-outside a `tsconfig` include remain lint inputs and keep syntax rules, with declaration-dependent
-behavior left to the backend and project configuration. The `monorepo` Stack shows the workspace
-prerequisite:
+Some rule IDs change when you enable type-aware linting. For example, Oxlint reports
+`typescript/only-throw-error` instead of `no-throw-literal`. Check the
+[rule selection table](./type-aware.md#rule-selection) before moving your overrides.
 
-```sh
-cd playground/monorepo
-nub run build    # tsc --build for the workspace declarations before semantic linting
-nub run test
-```
+If you previously set `tsconfigPath`, keep your `tsconfig.json` files and project references.
+The backend selects a project for each file. The `--tsconfig` flag affects import resolution,
+not which project the backend uses for type-aware linting.
 
-The monorepo example's `mise.toml` build task also runs during the repository `mise run build` before
-`mise run play` consumes the example. See [Type-Aware Linting](./type-aware.md) for the full
-semantic matrix.
+Build any packages that provide declaration files before linting. Otherwise, the backend may
+report `typescript/TS2307` for imports it can't resolve. The [monorepo example][stack-monorepo]
+shows how to build and test packages that depend on each other.
 
 ## CLI, Child Invocation, and Editors
 
-Oxlint discovers the nearest `oxlint.config.ts`, `oxlint.config.mts` or `.oxlintrc` for each file.
-Nested configuration discovery does not implicitly merge parent configuration contents; each
-configuration's factory detects its own nearest manifest. An explicit `-c` or `--config` disables
-nested discovery for that run.
+Run Oxlint from the workspace root so it loads the root config before the nested configs.
+Use this package in both places so nested configs can read the root `typeAware` setting.
+Starting a new process from a child directory can skip the root config entirely.
 
 ```sh
-# Root invocation: root and child configs evaluate together.
+# Use the nearest config for each file.
 oxlint .
 
-# Fresh child invocation: may load only the child config, so the root record is absent.
-cd packages/web && oxlint .
-
-# Explicit configuration: disables nested configuration lookup.
+# Apply a single config to the whole workspace.
 oxlint -c oxlint.config.ts .
 
-# One-run semantic override; exact token before --.
+# Enable type-aware linting for one run.
 oxlint --type-aware .
 
-# After -- the token is positional, not an Oxlint flag.
-oxlint . -- --type-aware
-
-# Compiler diagnostics require type-aware linting to be enabled.
-oxlint --type-check --type-aware .
+# Include TypeScript compiler diagnostics.
+oxlint --type-aware --type-check .
 ```
 
-For nested configs, use this package in the root config and set `typeAware` on the factory. The
-factory records this setting on `globalThis` in Oxlint's JavaScript runtime. Nested configs use that
-record to select rules, not to enable semantic linting. This requires a compatible registry protocol
-and a shared JavaScript context. The root config must evaluate first, and compatible package copies
-share state through the versioned `Symbol.for` registry keyed by normalized config location.
-Nested configs never emit inherited root options and must not set either root-only option, even to
-`false`.
+Pass `--type-aware` before the first `--`. If you use a wrapper, make sure it forwards the flag.
+See [CLI and Editors](./usage.md) for more examples.
 
 ### Editor and LSP Setup
 
-Oxlint editor integrations run the locally installed `oxlint --lsp` from your project. In VS Code
-and compatible editors, install the official [Oxc VS Code extension][oxlint-editors] and optionally
-recommend it in `.vscode/extensions.json`:
+In VS Code, install the [Oxc extension][oxlint-editors]. To recommend it to your team, add
+the extension ID to `.vscode/extensions.json`:
 
 ```json
 {
@@ -456,55 +353,32 @@ recommend it in `.vscode/extensions.json`:
 }
 ```
 
-Enable fix-on-save through `.vscode/settings.json` when wanted:
+To apply lint fixes when you save a file, add this setting to `.vscode/settings.json`:
 
 ```json
 {
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "always"
-  },
-  "oxc.typeAware": true
+  }
 }
 ```
 
-When `oxc.typeAware` is unset, the extension uses the root config's emitted `options.typeAware` value;
-setting it explicitly overrides that config value. Install `tsrs` or `oxlint-tsgolint` in the project
-for type-aware editor checks. Zed, JetBrains, Neovim and other LSP editors use the same local
-`oxlint --lsp`; see Oxlint's [editor setup][oxlint-editors] and
-[LSP configuration reference][oxlint-lsp-config] for each client.
+Leave `oxc.typeAware` unset to follow the root config. An explicit editor setting overrides
+Oxlint's configured value without updating the setting that nested configs use to select rules.
 
-The language server resolves a configuration from the edited document, including when it launches
-outside the workspace, and reloads re-evaluate config files. Editor coordination still requires the
-root and child configs to use this package, the root config to evaluate first, and a shared
-JavaScript context with a compatible registry protocol. Later Composer edits or editor-side option
-changes do not rewrite the root registry record or emit inherited options.
+For Zed, JetBrains IDEs, Neovim, and other editors that use `oxlint --lsp`, see
+[editor setup][oxlint-editors] and the [LSP configuration reference][oxlint-lsp-config].
 
 ## Known Limits and Component Paths
 
-- **Native roots:** a root config that bypasses this factory writes no registry record. Replacing a
-  factory root with a native config invalidates the old file revision, so nested selection falls
-  back to its default rather than reading the native root's options.
-- **Evaluation order:** the root config must evaluate before nested configs. If a child evaluates
-  first, or the root did not evaluate in the same context, conditional replacements use the child
-  default or the CLI token.
-- **Fresh child invocation:** running Oxlint from a child directory may load only the child config
-  in a fresh process, so the root record is absent until the root config evaluates there.
-- **Isolated contexts and protocol mismatch:** workers, separate runtimes and package copies using
-  different registry protocol versions do not share records; package version numbers do not enforce
-  protocol compatibility.
-- **Metadata validation:** file revision checks catch config replacement, deletion and recreation,
-  but cannot observe arbitrary dependency changes or editor overrides.
-- **Physical component paths:** native overrides match the physical `.vue`, `.svelte` or `.astro`
-  path, not each embedded script language. A JavaScript `<script>` in a typed Vue project uses the
-  typed baseline and loses `no-undef`; a `lang="ts"` script in a JavaScript project uses the
-  JavaScript baseline and loses typed checks. The same applies to Svelte `<script>` and Astro
-  frontmatter/scripts.
-- **Extraction coverage:** Oxlint checks Vue scripts, Svelte scripts and Astro frontmatter plus
-  eligible `<script>` regions. Templates, markup, styles, non-JS data and dedicated framework blocks
-  beyond the reviewed Vue target are not promised; Vue layout rules belong to Oxfmt.
+If nested packages report different rules after migration, check that the root config calls
+the factory first and that all package copies share a compatible registry protocol and a
+JavaScript context. [Known Limits](./type-aware.md#known-limits) covers separate processes,
+wrappers, config reloads, and changes made through the Composer.
 
-For a known JavaScript-only Vue path in a mixed TypeScript project, append a scoped override that
-restores `no-undef`. The `vue` Stack uses the same pattern for its `legacy` components:
+Oxlint matches the physical `.vue`, `.svelte`, or `.astro` file path. In a TypeScript project,
+even components written entirely in JavaScript use TypeScript rules. If you relied on
+`no-undef` for those components, restore it for the paths you know contain only JavaScript:
 
 ```ts
 // oxlint.config.ts
@@ -519,29 +393,25 @@ export default oxlint(
 )
 ```
 
-Narrow `vue.files` when only some components should receive Vue plugin rules, typed Vue setup checks,
-macro globals and Vue overrides; independent language baselines remain active outside that scope, so
-excluded `.vue` files keep the typed baseline and retired JavaScript-only rules in a TypeScript
-project or the JavaScript baseline in a JavaScript project. See
-[Components](./components.md) for the Vue layering and Svelte/Astro details.
+Changing `vue.files` limits Vue rules and macro globals without changing the language rules
+for other components. See [Components](./components.md) for Vue, Svelte, and Astro examples.
 
 ## Oxfmt Pairing
 
-Oxlint checks code and Oxfmt owns formatting, so lint fixes and formatter output converge. The old
-`stylistic`, `formatters` and stylistic sort modules are retired rather than reintroduced as a
-switch. Keep `.oxfmtrc.json` and run the handoff in this order:
+Move formatting preferences from the old `stylistic` and `formatters` options to
+[`.oxfmtrc.json`][oxfmt-config]. Apply lint fixes before formatting:
 
 ```sh
 oxlint --fix
 oxfmt --write
+```
+
+In CI, replace the old ESLint and formatting checks with:
+
+```sh
 oxlint --deny-warnings
 oxfmt --check
 ```
-
-Repeat the writes and compare fixture bytes after each tool so a formatter rewrite cannot hide an
-earlier lint rewrite. The formatter handoff test exercises this order on cleanable JavaScript,
-TypeScript and Vue fixtures; see [CLI and Editors](./usage.md#formatting-handoff) and the
-[Oxfmt configuration][oxfmt-config].
 
 [stack-astro]: https://github.com/lumirelle/linter-config/blob/main/playground/astro/README.md
 [stack-javascript]: https://github.com/lumirelle/linter-config/blob/main/playground/javascript/README.md
@@ -553,7 +423,6 @@ TypeScript and Vue fixtures; see [CLI and Editors](./usage.md#formatting-handoff
 [stack-typescript]: https://github.com/lumirelle/linter-config/blob/main/playground/typescript/README.md
 [stack-vue]: https://github.com/lumirelle/linter-config/blob/main/playground/vue/README.md
 [playground]: https://github.com/lumirelle/linter-config/blob/main/playground/README.md
-[glob-exclude]: https://github.com/antfu/eslint-config/blob/v9.5.1/src/globs.ts
 [oxlint-ignores]: https://oxc.rs/docs/guide/usage/linter/ignore-files.html#default-ignores
 [oxlint-editors]: https://oxc.rs/docs/guide/usage/linter/editors.html
 [oxlint-lsp-config]: https://oxc.rs/docs/guide/usage/linter/lsp-config-reference.html

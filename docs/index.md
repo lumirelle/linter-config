@@ -4,7 +4,7 @@ layout: home
 hero:
   name: '@lumirelle/linter-config'
   text: Oxlint configuration designed for use with Oxfmt
-  tagline: One native Oxlint factory with a reviewed baseline, explicit toggles and optional type-aware checks.
+  tagline: Start with rules that match your dependencies, then customize them for each package or file.
   actions:
     - theme: brand
       text: Get Started
@@ -13,19 +13,16 @@ hero:
       text: Configuration
       link: /guide/configuration
 features:
-  - title: Oxlint Checks, Oxfmt Formats
-    details: Oxlint checks code while Oxfmt owns formatting, so lint fixes and formatter output converge.
-  - title: Native Configurations
-    details: One Root entry factory returns named native Oxlint blocks you can override, append or compose.
-  - title: Type-Aware by Choice
-    details: Semantic checks and compiler diagnostics stay opt-in, with coordination for nested configurations.
+  - title: Automatic Detection
+    details: Each config uses the nearest package.json to enable rules for TypeScript, React, Next.js, Vue, Jest, and Vitest.
+  - title: File-Specific Rules
+    details: Apply different rules to Jest and Vitest suites, or make an exception for legacy code without changing the rest of your project.
+  - title: Optional Type-Aware Linting
+    details: Enable type-aware rules for the whole workspace and choose whether Oxlint also reports TypeScript compiler errors.
 ---
 
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default rules may change.
 
-See the [guide](/guide/) for installation, configuration, type-aware linting, components, CLI and
-editor usage, and the [direct migration guide](/guide/migration) for moving from the previous major
-version. The repository [README](https://github.com/lumirelle/linter-config#readme) and
-[glossary](https://github.com/lumirelle/linter-config/blob/main/GLOSSARY.md) mirror the public
-package contract.
+Upgrading from the previous major version? Follow the [migration guide](/guide/migration)
+to update your imports, options, and rule IDs.

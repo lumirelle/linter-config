@@ -1,32 +1,44 @@
 # Components
 
-Component support relies on Oxlint's native extraction of script blocks and frontmatter. It uses
-physical component file paths rather than a separate configuration per embedded language, and it
-does not add dedicated framework support beyond the reviewed Vue target.
+Oxlint checks scripts in Vue and Svelte components, as well as frontmatter and supported
+`<script>` blocks in Astro pages. The factory selects JavaScript or TypeScript rules for the
+whole file, even when a component contains scripts in both languages.
 
 ## Vue
 
-Direct `vue` dependencies activate the Vue target, and explicit `vue` booleans or option objects
-override detection. `lumirelle/vue` applies the reviewed Vue rule selections, the JavaScript
-script-setup rule `vue/no-import-compiler-macros`, and readonly script-setup macro globals
-(`defineProps`, `defineEmits`, `defineExpose`, `defineOptions`, `defineSlots`, `defineModel`,
-`withDefaults`) to the Vue scope.
+The factory enables Vue rules when the nearest `package.json` lists `vue` in `dependencies` or
+`devDependencies`. Set `vue: true` to enable them explicitly or `vue: false` to disable them.
 
-When TypeScript is active, the same block layers `vue/define-emits-declaration`,
-`vue/define-props-declaration` and `vue/require-typed-ref` over that JavaScript baseline. The typed
-baseline `lumirelle/typescript/vue` applies the TypeScript baseline to every `.vue` file and retires
-JavaScript-only baseline rules such as `no-undef`, independent of `vue.files`. An explicit
-`typescript: true` forces the typed layer without a manifest dependency, and `typescript: false`
-keeps only the JavaScript Vue baseline.
+By default, `lumirelle/vue` applies to all `.vue` files. For components that use `<script setup>`,
+the block enables `vue/no-import-compiler-macros` and treats the following script-setup macros
+as read-only globals: `defineProps`, `defineEmits`, `defineExpose`, `defineOptions`, `defineSlots`,
+`defineModel`, and `withDefaults`.
 
-`vue.files` narrows every Vue-specific contribution: plugin rules, script-setup checks, typed Vue
-setup checks, macro globals, and top-level and block overrides. Independent language baselines remain
-active outside the Vue scope: in a TypeScript project, `.vue` files outside a narrowed scope keep the
-typed baseline and retired JavaScript-only rules but lose Vue plugin rules, typed Vue setup checks
-and macro globals; in a JavaScript project they keep the JavaScript baseline including `no-undef`.
-With `vue: false`, every `.vue` file receives only the independent language baseline. For a known
-JavaScript-only Vue path in a mixed TypeScript project, append a scoped override to restore
-`no-undef`:
+When TypeScript is enabled, the factory also enables `vue/define-emits-declaration`,
+`vue/define-props-declaration`, and `vue/require-typed-ref`.
+
+Use `vue.files` to limit Vue rules, macro globals, and Vue overrides to specific components.
+Files outside that scope still receive the project's JavaScript or TypeScript rules. The same
+applies to all `.vue` files if you set `vue: false`.
+
+## Svelte and Astro
+
+Oxlint extracts `<script>` blocks from Svelte components and frontmatter and supported
+`<script>` blocks from Astro pages. You don't need to configure a separate parser.
+The package has no `svelte` or `astro` option and adds no framework-specific rules for these files.
+Don't rely on these checks to cover markup, template expressions, or styles.
+
+## Physical Path Limits
+
+Oxlint matches file patterns against the physical `.vue`, `.svelte`, or `.astro` file path.
+The `lang` attribute doesn't change which rules the factory selects:
+
+- When TypeScript is enabled, even a JavaScript `<script>` uses TypeScript rules. For example,
+  Oxlint skips `no-undef` because TypeScript normally checks for undeclared names.
+- When TypeScript is disabled, even a `<script lang="ts">` uses JavaScript rules.
+
+If you know which components contain only JavaScript, you can restore `no-undef` for those files
+without changing how Oxlint checks the rest of the project:
 
 ```ts
 // oxlint.config.ts
@@ -41,25 +53,7 @@ export default oxlint(
 )
 ```
 
-## Svelte and Astro
-
-Svelte and Astro have no dedicated targets or block options. Oxlint natively extracts Svelte scripts
-and Astro frontmatter plus eligible `<script>` blocks, and those physical files receive the
-independent TypeScript baseline while TypeScript is active or the JavaScript baseline while it is
-disabled.
-
-Svelte markup and Astro templates, expressions, markup and styles are not promised coverage. Vue
-rules do not apply to Svelte or Astro files.
-
-## Physical Path Limits
-
-Component rules match the physical file path rather than each embedded script's language:
-
-- A JavaScript `<script>` in a typed project uses the typed baseline and loses `no-undef`.
-- A `lang="ts"` script in a JavaScript project uses the JavaScript baseline and loses typed checks.
-- The same limit applies to Vue `<script>` and `<script lang="ts">` regions in one component.
-
-Use scoped overrides to restore rules for known JavaScript-only paths, or narrow the Vue block
-scope when only some components should receive Vue-specific checks. See
-[Scopes and File Replacement](./configuration.md#scopes-and-file-replacement) for replacement scope
-semantics and [Type-Aware Linting](./type-aware.md#known-limits) for related limits.
+The [Vue example](https://github.com/lumirelle/linter-config/blob/main/playground/vue/README.md)
+uses this pattern for a directory of legacy components. See
+[Scopes and File Replacement](./configuration.md#scopes-and-file-replacement) for the default
+file patterns.

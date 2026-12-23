@@ -1,18 +1,20 @@
-# `node` Stack Example
+# Node.js
 
-A Node.js script consumer of the public native Oxlint configuration with a Jest test suite.
+The factory enables Node.js rules by default. [`src/cli.js`](./src/cli.js) calls the helper
+in [`src/format.js`](./src/format.js), which imports `join` from `node:path`.
 
-- Node rules apply by default across the scripts. `src/cli.js` is an executable-style script and
-  `src/format.js` uses a Node builtin with the `node:` protocol.
-- The manifest declares `jest` directly, so the Jest runner block is detected without a Vitest
-  dependency. `src/format.test.js` carries the Jest suite.
+The factory also enables Jest rules for [`src/format.test.js`](./src/format.test.js) because
+`package.json` lists `jest` as a direct dependency. The [config](./oxlint.config.ts) needs
+no explicit options.
 
-Run the clean example and its Jest suite from the repository root after building the package:
+## Running the Example
+
+From the repository root, lint the project and run the Jest suite:
 
 ```sh
 mise run play node
 cd playground/node && nub exec jest
 ```
 
-The separate diagnostic fixture under `test/fixtures/stacks/node-jest` exercises a
-Node rule violation and a Jest disabled-test diagnostic against the same public configuration.
+The [test fixture](../../test/fixtures/stacks/node-jest) shows how Oxlint reports a Node.js
+rule violation and a skipped Jest test.

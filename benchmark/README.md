@@ -1,14 +1,13 @@
 # Reproducible Oxlint Benchmark
 
-This private workspace measures whole-process Oxlint CLI behavior on an identical deterministic
-fixture for three configurations: no configuration file, an empty TypeScript configuration, and the
-built public Root entry of `@lumirelle/linter-config`. The benchmark records timing evidence; it
-does not enforce a machine-specific threshold.
+How much time does `@lumirelle/linter-config` add to an Oxlint run? This benchmark runs
+Oxlint against the same 1,000 files with three different configs. It measures the entire
+CLI process, including startup, and reports the differences without imposing a fixed
+performance threshold.
 
-## Commands
+## Running the Benchmark
 
-The mise task depends on the repository `build` task because the project arm imports the built
-public Root entry at `packages/config/dist/index.mjs` through the package's `exports` map.
+Run these commands from the repository root. The mise task builds the package first.
 
 ```sh
 mise run benchmark
@@ -16,13 +15,14 @@ mise run benchmark -- --smoke
 mise run benchmark -- --output path/to/evidence.json
 ```
 
-The full task writes a JSON evidence document to `benchmark/evidence.json` and prints a concise
-summary. The smoke mode uses a reduced ten-file corpus (one file of each kind) with one fresh round
-and one warm round per arm for quick validation; it does not replace the default evidence file
-unless `--output` is passed. Run the full task before releases and on relevant Oxlint, backend or
-configuration upgrades.
+The full run prints a summary and writes the results to `benchmark/evidence.json`. Run it
+before a release or after you upgrade Oxlint, the backend, or the config.
 
-The check can also be run directly after building:
+Use `--smoke` to check the setup quickly. It runs each config once on a fresh directory and
+once on a reused directory, with one file of each kind. It leaves `benchmark/evidence.json`
+untouched unless you specify that path with `--output`.
+
+If you've already built the package, you can run the benchmark directly:
 
 ```sh
 nub benchmark/index.ts
@@ -30,109 +30,91 @@ nub benchmark/index.ts --smoke
 nub benchmark/index.ts --output benchmark/evidence.json
 ```
 
-## Workspace and Pinned Versions
+## What the Benchmark Compares
 
-`benchmark/` is a private, unpublished top-level workspace member. It is not matched by the
-`packages/*` preview target and is skipped by recursive publishing because it is private. Its
-manifest pins `oxlint` to `1.98.0` and `tsrs` to `7.1.0`, and links the workspace
-`@lumirelle/linter-config` package. The Node.js version comes from the repository mise toolchain
-and is recorded in each evidence document; the type-aware backend version is recorded even though
-the default single-root comparison does not activate semantic linting.
+| Config    | Contents of `oxlint.config.ts`                                                    |
+| --------- | --------------------------------------------------------------------------------- |
+| `default` | The file doesn't exist.                                                           |
+| `empty`   | The file contains `export default {}`.                                            |
+| `project` | The file imports `oxlint` from `@lumirelle/linter-config` and exports `oxlint()`. |
 
-## Comparison Arms
+Compare `project` with `default` to measure the overall difference. Compare `project` with
+`empty` to account for the time Oxlint spends loading a TypeScript config even when it
+contains no rules.
 
-| Arm       | Fixture configuration                                                 |
-| --------- | --------------------------------------------------------------------- |
-| `default` | No Oxlint configuration file                                          |
-| `empty`   | `oxlint.config.ts` containing `export default {}`                     |
-| `project` | `oxlint.config.ts` importing `oxlint` from `@lumirelle/linter-config` |
+Each temporary project links to the built package through `node_modules`. Its `package.json`
+lists `typescript`, `react`, `vue`, and `vitest` as direct dependencies so the factory enables
+those rules without installing the frameworks.
 
-Each fixture is a consumer project with a `node_modules/@lumirelle/linter-config` link to the built
-package, so the project arm consumes the public Root entry through its package export rather than a
-source path. The fixture manifest lists mock `typescript`, `react`, `vue` and `vitest`
-dependencies, activating those targets without installing or building any framework.
+The benchmark pins Oxlint to `1.98.0` and `tsrs` to `7.1.0`. It records both versions and
+the Node.js version that mise selects. The default comparison uses a single root config
+with type-aware linting disabled. Record semantic linting and nested workspace runs separately
+so their timings don't affect the default comparison.
 
-## Fixture Corpus
+## Test Files
 
-The full corpus is deterministic and contains 1,000 files: 100 each of JavaScript (`.js`),
-TypeScript (`.ts`), TypeScript modules (`.mts`), CommonJS (`.cjs`), JSX (`.jsx`), TSX (`.tsx`), Vue
-single-file components (`.vue`), Svelte components (`.svelte`), Astro pages (`.astro`) and Vitest
-TypeScript tests (`.test.ts`). The full source tree totals 699,043 UTF-8 bytes. Every source ends
-with a newline; all fixtures are identical copies of this corpus.
+Each full run uses 100 files of each kind: JavaScript (`.js`), TypeScript (`.ts`), TypeScript
+modules (`.mts`), CommonJS (`.cjs`), JSX (`.jsx`), TSX (`.tsx`), Vue (`.vue`), Svelte
+(`.svelte`), Astro (`.astro`), and Vitest tests (`.test.ts`).
 
-## Measurement Protocol
+The generator produces the same files on every run. Each file ends with a newline, and the
+benchmark verifies that the full set totals 699,043 UTF-8 bytes.
 
-Each observation launches a new Node.js process with:
+## How Timing Works
+
+For each measurement, the benchmark starts a new Node.js process in the temporary project:
 
 ```sh
 node <oxlint-bin> -f json src
 ```
 
-The command runs from the fixture root with no `-c` flag, no custom thread count and no lint cache.
-Timing uses `performance.now()` around synchronous `spawnSync`, so it includes Node.js and Oxlint
-startup, configuration loading, parsing, linting and JSON report output. Fixture creation,
-configuration file writes or removals, process validation and cleanup happen outside the timed
-interval.
+The timer starts just before `spawnSync` and stops when it returns. It includes Node.js and
+Oxlint startup, config loading, parsing, linting, and JSON output. It excludes file creation,
+config changes, result validation, and cleanup. The command uses Oxlint's default thread count
+and config discovery, with no lint cache.
 
-Every observation is validated before it is accepted. The run must have no process error, exit
-status 0, a JSON report with the exact expected file count and zero diagnostics. Configuration
-errors, malformed or missing reports, wrong file counts and any diagnostic fail visibly with the
-phase, round and arm named.
+### Fresh and Warm Runs
 
-## Fresh and Warm Conditions
+- **Fresh:** Each config runs six times. Every run gets an identical copy of the files at a
+  new path. The benchmark doesn't flush the operating system's disk cache.
+- **Warm:** Each config runs once to warm up, then 24 more times in the same directory.
+  The benchmark excludes the warm-up runs from the results. Each run still starts a new process.
 
-- **Fresh**: six observations per arm, each on a newly generated identical fixture tree at a new
-  path. Fresh means a new process and fresh path, not an OS disk-cache flush.
-- **Warm**: one excluded prime run per arm on one fixture tree, then 24 observations per arm reusing
-  that same tree. Every observation still launches a new process.
+Each round runs all three configs. To keep the order from favoring one config, the benchmark
+uses each of the six possible orders once in the fresh rounds and four times in the warm rounds.
 
-All six arm orders (`default-empty-project`, `empty-project-default`,
-`project-default-empty`, `project-empty-default`, `empty-default-project`,
-`default-project-empty`) rotate equally: each order appears once across the six fresh rounds and
-four times across the 24 warm rounds, using `orders[round % 6]`.
+### Isolation and Validation
 
-## Isolation and Cleanup
+Before timing begins, the benchmark checks the parent directories for Oxlint configs that
+could affect the results. It stops if it finds one. It removes temporary directories even
+when a run fails.
 
-Before running, the runner walks the scratch directory's ancestors for Oxlint configuration files
-(`oxlint.config.ts`, its module/CommonJS variants and `.oxlintrc.json`/`.jsonc`) and fails visibly
-if one could contribute inherited settings. Fixtures are generated under the OS temporary
-directory, each fresh fixture gets its own path, config files are changed outside timing, and all
-scratch trees are removed in `finally` blocks even when a run fails.
+The benchmark accepts a measurement only if the process starts successfully, exits with
+status `0`, and produces a valid JSON report with the expected file count and no diagnostics.
+If a check fails, the error identifies the phase, round, and config.
 
-## Evidence Document
+## Reading the Results
 
-The full benchmark writes a JSON document with:
+Start with `summary` in `benchmark/evidence.json`. For each config and phase, it reports
+the median, nearest-rank 95th percentile (`p95`), minimum, maximum, range, and sample count.
 
-- `schemaVersion`, `mode` (`full` or `smoke`), `scenario` (`default`), and `generatedAt`.
-- `environment`: platform, OS release, CPU model, logical CPU count, Node.js version, Oxlint
-  package and CLI versions, pinned backend name and version, and the package version and entry path.
-- `corpus`: files per kind, file count, UTF-8 byte count, corpus kinds and the mock manifest. The
-  full run also checks that the generated byte count still equals 699,043.
-- `commands`: the benchmark task, timed Oxlint invocation template, arguments, executable paths and
-  each arm's configuration text.
-- `repetitions`: arms, fresh and warm rounds, excluded prime runs, tree-per-observation and
-  tree-reuse flags, and the six rotation orders.
-- `rawSamples`: every accepted observation with phase, round, arm, milliseconds, exit status, file
-  count and diagnostic count.
-- `summary`: per-phase arm statistics (`median`, nearest-rank `p95`, `min`, `max`, `range`,
-  `count`) and paired deltas (`projectMinusDefault`, `projectMinusEmpty`) computed sample-wise per
-  round before summarizing.
-- `conditions`: explicit process and filesystem labels describing what the timing includes and how
-  fresh, warm, isolation and timing boundaries are defined.
+`projectMinusDefault` and `projectMinusEmpty` show the difference in milliseconds between
+the two runs in each round. A positive value means the project config took longer.
+The benchmark calculates these differences before summarizing them, so the median difference
+can differ from the difference between the two medians.
 
-Refresh and keep the evidence document with upgrade or release verification. Compare the recorded
-environment, corpus and raw samples as well as the summary; no fixed timing budget is enforced.
+Before comparing results from different runs, check the supporting data:
 
-## Separate Semantic and Nested Scenarios
+- `environment` records the operating system, CPU, tool versions, and package entry path.
+- `corpus` records file counts, file types, byte size, and the temporary project's manifest.
+- `commands` records executable paths, arguments, and config contents.
+- `repetitions` and `conditions` describe the run order, directory reuse, and timing boundaries.
+- `rawSamples` records each run's phase, round, config, elapsed time, exit status, file count,
+  and diagnostic count.
+- `schemaVersion`, `mode`, `scenario`, and `generatedAt` identify the report format and run.
 
-The default task measures only the three single-root default arms. Type-aware/semantic linting
-(with a backend and compiler option) and nested-workspace coordination are intentionally separate
-scenarios: run and record them as opt-in evidence with their own conditions and document path, and
-never fold their timings into the default three-arm comparison or `benchmark/evidence.json` summary.
+## Running the Tests
 
-## Automated Tests
-
-The benchmark package has Vitest coverage for corpus determinism and byte size, summary statistics
-and paired deltas, rotation coverage, result validation, inherited configuration detection, fixture
-construction and cleanup, evidence writing, workspace wiring and a real smoke run. Run them through
-the repository test task (`mise run test`) or directly with `nub exec vitest run benchmark`.
+Run `nub exec vitest run benchmark` to check file generation, timing statistics, run order,
+validation, cleanup, and a real smoke run. The repository's `mise run test` task also runs
+these tests.

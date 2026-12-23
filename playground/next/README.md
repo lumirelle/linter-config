@@ -1,15 +1,22 @@
-# `next` Example
+# Next.js
 
-A Next.js App Router consumer of the public native Oxlint configuration. TypeScript and Vitest
-activate from the manifest, while the example explicitly enables React and Next.js with custom
-scopes.
+Why can [`app/page.tsx`](./app/page.tsx) export `metadata`, `generateMetadata`, and
+`revalidate` alongside a component, while [`app/components/Card.tsx`](./app/components/Card.tsx)
+can export only the component?
 
-The React scope covers `app/**/*.tsx` and the Next.js scope covers `app/**/*.{ts,tsx}`. Their
-intersection with the App Router route files allows the reviewed route exports, including
-`metadata`, `generateMetadata` and `revalidate`, on `app/page.tsx`. Ordinary components such as
-`app/components/Card.tsx` stay on the stricter `react/only-export-components` rule and export only
-their component.
+The [config](./oxlint.config.ts) applies React rules to `app/**/*.tsx` and Next.js rules to
+`app/**/*.{ts,tsx}`. Both files match both patterns, but only `app/page.tsx` matches the
+App Router pattern `**/app/**/{page,layout,route}.{jsx,tsx}`. The factory allows the extra
+exports only when a file matches all three patterns.
 
-Intentional failures live in separate diagnostic fixtures in the test suite: an ordinary component
-that exports `metadata` reports `react/only-export-components`, while the same exports on an allowed
-route and outside the custom scopes stay clean.
+If you move `metadata` into `Card.tsx`, Oxlint reports `react/only-export-components`.
+The factory also enables TypeScript and Vitest rules because `package.json` lists
+`typescript` and `vitest` as direct dependencies.
+
+## Running the Example
+
+From the repository root, run:
+
+```sh
+mise run play next
+```

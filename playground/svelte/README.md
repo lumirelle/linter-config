@@ -1,27 +1,26 @@
-# Svelte Stack Example
+# Svelte
 
-A Svelte component consumer of the public native Oxlint configuration. Oxlint natively extracts the component's `<script>` region and lints it with the project language baseline; there is no dedicated Svelte block or manifest target.
+Oxlint extracts the `<script>` block from [`src/Counter.svelte`](./src/Counter.svelte).
+Since this project doesn't list TypeScript as a dependency, the factory applies JavaScript
+rules, including `no-undef` and `no-debugger`, to the script.
 
-## What It Demonstrates
+## Choosing the Language Rules
 
-[`src/Counter.svelte`](./src/Counter.svelte) is a clean component whose regular `<script>` region is extracted and checked. This example manifest omits a TypeScript dependency, so the extracted script receives the JavaScript baseline, including `no-undef` and `no-debugger`.
+The [config](./oxlint.config.ts) uses the defaults. If you add `typescript` or
+`@typescript/native-preview` as a direct dependency, the factory switches to TypeScript rules
+and disables `no-undef`. Set `typescript: false` to keep JavaScript rules.
 
-## Configuration
+Oxlint matches the `.svelte` path, so adding `lang="ts"` to a script doesn't change the rules
+for that component. The package adds no checks for Svelte markup, template expressions, or
+styles. See [Components](../../docs/guide/components.md) for details.
 
-`oxlint.config.ts` imports the built Root entry and calls the factory without target options. The project baseline follows the nearest manifest: adding a direct `typescript` or `@typescript/native-preview` dependency switches the extracted script to the TypeScript baseline and retires `no-undef`, while an explicit `typescript: false` keeps the JavaScript baseline.
+## Running the Example
 
-## Unsupported Regions and Limits
-
-Oxlint checks only extracted `<script>` regions. Svelte markup, template expressions, styles, non-JS data and Svelte-specific rules are not promised. Component rules match the physical `.svelte` path rather than each embedded script's language: a JavaScript `<script>` in a typed project uses the TypeScript baseline, while a `lang="ts"` script in a JavaScript project uses the JavaScript baseline.
-
-See the [Components guide](../../docs/guide/components.md) for the component scope contract and physical-path limits.
-
-## Running
-
-From the repository root after the package build:
+From the repository root, run:
 
 ```sh
 mise run play svelte
 ```
 
-The clean example lints with zero diagnostics. Intentional failures live in the shared [diagnostic fixture](../../test/fixtures/stacks/svelte/diagnostics).
+Compare the component with the [test fixture](../../test/fixtures/stacks/svelte/diagnostics)
+to see which errors Oxlint reports.

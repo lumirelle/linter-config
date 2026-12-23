@@ -1,0 +1,9 @@
+[env]
+_.path = ['{{config_root}}/node_modules/.bin']
+
+[tasks.play]
+description = "Lint every registered Stack example, or one Stack by name."
+usage = '''
+arg "[name]" help="A Stack directory name under playground/"
+'''
+run = 'nub run-stacks.ts {{ usage.name if usage.name else "" }}'

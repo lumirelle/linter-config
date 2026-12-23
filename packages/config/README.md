@@ -68,7 +68,7 @@ configuration file, this determines which modules will be automatically enabled:
 - **Node** is on by default.
 - **JSX** activates from `react` or `vue`.
   - **JSX accessibility** is on by default.
-- Each module can be disabled by passing `false` (except for **javascript**) or enabled by passing
+- Each module can be disabled by passing `false` (except for **JavaScript**) or enabled by passing
   `true` or an object of options.
 
 See the [configuration guide][docs-configuration] for activation, toggles, scopes, ignores, override

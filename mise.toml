@@ -22,7 +22,7 @@ run = 'nub install'
 auto = true
 
 [monorepo]
-config_roots = ["benchmark", "docs/", "packages/*", "playground/monorepo"]
+config_roots = ["benchmark", "docs", "packages/*", "playground", "playground/*"]
 lockfile = true
 
 [env]
@@ -54,7 +54,7 @@ depends = "build"
 usage = '''
 arg "[name]" help="A Stack directory name under playground/"
 '''
-run = 'nub playground/run-stacks.ts {{ usage.name if usage.name else "" }}'
+run = 'mise run //playground:play {{ usage.name if usage.name else "" }}'
 
 [tasks.benchmark]
 description = "Run the reproducible Oxlint benchmark on the deterministic fixture."

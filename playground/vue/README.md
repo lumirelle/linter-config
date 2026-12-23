@@ -28,7 +28,7 @@ Vue contributions follow the physical `.vue` path, not an individual script's la
 
 The shared configuration adds no standalone template analysis, markup, style, non-JS data or dedicated Vue block beyond Oxlint's native Vue support. Script-setup macro globals and Vue plugin rules apply only where the Vue scope matches; a `.vue` file outside that scope keeps its language baseline but loses Vue macros and Vue-specific diagnostics. Template expressions and styles are not promised to receive the same checks as script regions.
 
-See [Native Oxlint Coordination](../../packages/config/src/README.md#vue-and-native-component-scripts) for the component scope contract and physical-path limits.
+See the [Components guide](../../docs/guide/components.md) for the component scope contract and physical-path limits.
 
 ## Running
 

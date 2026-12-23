@@ -1,0 +1,3 @@
+[tasks.build]
+description = "Build the monorepo workspace declarations for semantic linting."
+run = "tsc --build"

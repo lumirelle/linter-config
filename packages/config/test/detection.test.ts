@@ -148,8 +148,7 @@ describe('project-relative target detection', () => {
           'packages/app/package.json': JSON.stringify(
             manifest({
               dependencies: { vue: '*' },
-              devDependencies: { jest: '*' },
-              peerDependencies: { vitest: '*' },
+              devDependencies: { jest: '*', vitest: '*' },
             }),
           ),
         },
@@ -186,18 +185,19 @@ describe('project-relative target detection', () => {
     expect(config.options).toBeUndefined()
   })
 
-  it('counts only direct dependencies, devDependencies and peerDependencies', async () => {
+  it('counts only direct dependencies and devDependencies', async () => {
     const optionalOnly = await resolveConfig(
       {},
       {
         manifest: manifest({
           optionalDependencies: { typescript: '*', react: '*' },
+          peerDependencies: { vue: '*', vitest: '*' },
         }),
       },
     )
     expect(activeBlocks(optionalOnly)).toEqual(['javascript', 'node'])
 
-    for (const field of ['dependencies', 'devDependencies', 'peerDependencies'] as const) {
+    for (const field of ['dependencies', 'devDependencies'] as const) {
       const config = await resolveConfig(
         {},
         { manifest: manifest({ [field]: { typescript: '*' } }) },
@@ -212,7 +212,7 @@ describe('project-relative target detection', () => {
     ['react', 'dependencies', ['javascript', 'jsx', 'react', 'node']],
     ['react-dom', 'devDependencies', ['javascript', 'jsx', 'react', 'node']],
     ['next', 'dependencies', ['javascript', 'nextjs', 'node']],
-    ['vue', 'peerDependencies', ['javascript', 'jsx', 'vue', 'node']],
+    ['vue', 'dependencies', ['javascript', 'jsx', 'vue', 'node']],
     ['jest', 'devDependencies', ['javascript', 'node', 'jest']],
     ['vitest', 'dependencies', ['javascript', 'node', 'vitest']],
   ] as const)('detects %s from %s', async (signal, field, expected) => {

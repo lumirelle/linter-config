@@ -6,10 +6,9 @@ export interface PackageManifest {
   type?: string
   dependencies?: Record<string, unknown>
   devDependencies?: Record<string, unknown>
-  peerDependencies?: Record<string, unknown>
 }
 
-const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies'] as const
+const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies'] as const
 
 /** Walks upward from `startDirectory` to the nearest package manifest. */
 function findNearestManifest(startDirectory: string): PackageManifest | undefined {
@@ -32,7 +31,7 @@ export function resolveProject(configLocation: string | undefined): PackageManif
   return configLocation ? (findNearestManifest(dirname(configLocation)) ?? {}) : {}
 }
 
-/** Whether `name` is a direct dependency, devDependency or peerDependency of the manifest. */
+/** Whether `name` is a direct dependency or devDependency of the manifest. */
 export function hasDirectDependency(manifest: PackageManifest, name: string): boolean {
   return DEPENDENCY_FIELDS.some(field => {
     const dependencies = manifest[field]

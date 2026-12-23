@@ -22,7 +22,7 @@ run = 'nub install'
 auto = true
 
 [monorepo]
-config_roots = ["docs/", "packages/*"]
+config_roots = ["docs/", "packages/*", "playground/monorepo"]
 lockfile = true
 
 [env]
@@ -34,12 +34,8 @@ run = { task = "//packages/...:dev" }
 
 [tasks.build]
 description = "Run the production build."
-depends = [":build-monorepo-example"]
+depends = ["//playground/monorepo:build"]
 run = { task = "//packages/...:build" }
-
-[tasks.build-monorepo-example]
-description = "Build the monorepo example workspace declarations before semantic linting."
-run = "tsc --build playground/monorepo"
 
 [tasks.start]
 description = "Run the source code."
@@ -52,18 +48,9 @@ arg "<mode>" help="The mode to run the docs in. Can be one of: dev, build, start
 '''
 run = { task = "//docs:{{usage.mode}}" }
 
-[tasks.play]
-description = "Print the Oxlint configuration of one Stack example, or every Stack with `--all`."
-# The examples import the package's built Root entry, so the configurations need a fresh build.
-depends = "build"
-usage = '''
-flag "-a --all" help="Print every Stack example"
-arg "[name]" help="A Stack directory name under playground/"
-'''
-run = 'nub playground/run-stacks.ts --print {{ "--all" if usage.all else "" }} {{ usage.name if usage.name else "" }}'
-
 [tasks."play:stacks"]
 description = "Lint every registered Stack example, or one Stack by name."
+# The examples import the package's built Root entry, so they need a fresh build.
 depends = "build"
 usage = '''
 arg "[name]" help="A Stack directory name under playground/"
@@ -81,16 +68,6 @@ arg "[rest]" var=#true help="Additional arguments passed to benchmark/index.ts."
 run = '''
 nub benchmark/index.ts {{ "--smoke" if usage.smoke else "" }} {{ usage.rest | join(sep=' ') if usage.rest else '' }}
 '''
-
-[tasks.formatter-gate]
-description = "Run the Oxlint/Oxfmt formatter gate on cleanable JS, TS and Vue fixtures."
-depends = "build"
-run = 'nub scripts/formatter-gate.ts'
-
-[tasks.rehearsal]
-description = "Run the native repository, example, Stack and formatter rehearsal."
-depends = "build"
-run = 'nub scripts/rehearsal.ts'
 
 [tasks.check]
 description = 'Run all checks.'
@@ -128,7 +105,7 @@ vitest {{ '' if usage.watch else 'run' }} {{ usage.rest | join(sep=' ') if usage
 [tasks.prerelease]
 description = 'Prepare for release.'
 # All tasks in parallel.
-run = { tasks = [":check", ":test", ":formatter-gate"] }
+run = { tasks = [":check", ":test"] }
 
 [tasks.release]
 description = 'Bump the version and push new version of all packages with a Git tag.'

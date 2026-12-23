@@ -32,8 +32,9 @@ nub run test
 built `dist/index.js` entry, so the declaration and runtime build must run first.
 
 Without `dist/index.d.ts` in `packages/core`, type-aware linting can report `typescript/TS2307`
-instead of resolving the imported types. The repository `mise run build` also builds these
-declarations before `mise run play:stacks` consumes the example.
+instead of resolving the imported types. This example's `mise.toml` build task builds the
+declarations, and the repository `mise run build` runs it before `mise run play:stacks` consumes the
+example.
 
 ## Root versus Child Invocation
 

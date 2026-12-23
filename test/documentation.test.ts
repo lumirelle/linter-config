@@ -111,16 +111,17 @@ describe('the public documentation contract', () => {
     expect(readme).toMatch(/Oxlint configuration, designed for use with Oxfmt/u)
     expect(cautionIndex).toBeGreaterThan(-1)
     expect(installIndex).toBeGreaterThan(cautionIndex)
-    expect(readme).toMatch(/optional ESLint extension may be considered after this major release/u)
-    expect(readme).toMatch(/neither shipped nor required for this version/u)
+    expect(readme).toMatch(/please just feel free to open an issue or pull request/u)
 
-    expect(prose(readme)).toContain('For nested configs, use this package in the root config')
-    expect(prose(readme)).toContain('The factory records this setting on `globalThis`')
-    expect(prose(readme)).toContain('compatible registry protocol and a shared JavaScript context')
+    expect(prose(readme)).toContain('using this package in the nested Oxlint config')
+    expect(prose(readme)).toContain('must use this package in the root config too')
+    expect(prose(readme)).toContain(
+      "records the type-aware setting on `globalThis` in Oxlint's JavaScript runtime",
+    )
     expect(readme).toContain(
       'https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect',
     )
-    for (const page of ['configuration', 'type-aware', 'components', 'usage', 'migration']) {
+    for (const page of ['configuration', 'components', 'usage', 'migration']) {
       expect(readme).toContain(`docs/guide/${page}.md`)
     }
 
@@ -320,8 +321,8 @@ describe('the public documentation contract', () => {
     expect(manifest.keywords).toEqual(expect.arrayContaining(['oxlint', 'oxlint-config', 'oxfmt']))
 
     const agents = read('AGENTS.md')
-    expect(agents).toContain('mise run build')
-    expect(agents).toContain('docs/guide/')
+    expect(agents).toContain('### Issue Tracker')
+    expect(agents).not.toContain('## Repository')
     expect(agents).not.toContain('docs/adr/000')
 
     const domain = read('docs/agents/domain.md')

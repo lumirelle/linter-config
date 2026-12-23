@@ -120,7 +120,7 @@ describe('the repository native configuration', () => {
     'oxlint.config.ts',
     'docs/.vitepress/config.ts',
     'taze.config.js',
-    'packages/config/test/native-factory.test.ts',
+    'packages/config/test/factory.test.ts',
   ])('matches the approved draft for representative repository file %s', async file => {
     const { default: composer } = (await import(
       pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href

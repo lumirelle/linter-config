@@ -50,8 +50,9 @@ describe('the benchmark workspace wiring', () => {
     expect(readme).toMatch(/threshold/iu)
   })
 
-  it('wires root type-checking, Knip and Vitest around the benchmark workspace', () => {
-    expect(read(`${rootDirectory}tsconfig.node.json`)).toContain('"benchmark/**/*.ts"')
+  it('wires benchmark type-checking, Knip and Vitest around the workspace', () => {
+    expect(read(`${benchmarkDirectory}tsconfig.json`)).toContain('"include": ["**/*.ts"]')
+    expect(read(`${rootDirectory}tsconfig.json`)).toContain('./benchmark/tsconfig.json')
     expect(read(`${rootDirectory}knip.jsonc`)).toContain('"benchmark":')
     expect(read(`${rootDirectory}vitest.config.ts`)).toContain('benchmark/fixtures/**')
   })

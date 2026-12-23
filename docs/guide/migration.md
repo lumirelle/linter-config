@@ -405,8 +405,9 @@ nub run build    # tsc --build for the workspace declarations before semantic li
 nub run test
 ```
 
-The repository `mise run build` also builds those declarations before `mise run play:stacks` consumes
-the example. See [Type-Aware Linting](./type-aware.md) for the full semantic matrix.
+The monorepo example's `mise.toml` build task also runs during the repository `mise run build` before
+`mise run play:stacks` consumes the example. See [Type-Aware Linting](./type-aware.md) for the full
+semantic matrix.
 
 ## CLI, Child Invocation, and Editors
 
@@ -538,7 +539,7 @@ oxfmt --check
 ```
 
 Repeat the writes and compare fixture bytes after each tool so a formatter rewrite cannot hide an
-earlier lint rewrite. The repository's formatter gate exercises this order on cleanable JavaScript,
+earlier lint rewrite. The formatter handoff test exercises this order on cleanable JavaScript,
 TypeScript and Vue fixtures; see [CLI and Editors](./usage.md#formatting-handoff) and the
 [Oxfmt configuration][oxfmt-config].
 

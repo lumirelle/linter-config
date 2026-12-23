@@ -7,32 +7,42 @@
 [![Codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt. Oxlint checks the code,
-and Oxfmt owns formatting, so lint fixes and formatter output converge instead of fighting each
-other.
-
-An optional ESLint extension may be considered after this major release for concrete coverage gaps.
-It is neither shipped nor required for this version.
+Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.
 
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default rules may change.
 
+If you encounter any problem, please just feel free to open an issue or pull request!
+
 ## Install
 
 ```sh
-nub add -D @lumirelle/linter-config oxlint
+nub add -D @lumirelle/linter-config oxlint@^1.98.0
 # Or PNPM
-pnpm add -D @lumirelle/linter-config oxlint
+pnpm add -D @lumirelle/linter-config oxlint@^1.98.0
 # Or NPM
-npm install -D @lumirelle/linter-config oxlint
+npm install -D @lumirelle/linter-config oxlint@^1.98.0
 ```
 
-`oxlint >=1.98.0` is a required peer dependency. The package has only two runtime dependencies, and
-they stay internal: `oxlint-flat-config` and `@oxlint-flat-config/composer`.
-
 Type-aware semantic linting is opt-in. Install `tsrs` (recommended) or `oxlint-tsgolint` alongside
-Oxlint when you want semantic checks. The configuration does not detect a backend or activate
-semantic linting from an installation.
+Oxlint and enable it in the root config:
+
+```json
+{
+  "devDependencies": {
+    "oxlint": "...",
+    "tsrs": "..."
+  }
+}
+```
+
+```ts
+import oxlint from '@lumirelle/linter-config'
+
+export default oxlint({
+  typeAware: true,
+})
+```
 
 ## Usage
 
@@ -42,45 +52,24 @@ import oxlint from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,
-  typeCheck: true, // Only when compiler diagnostics are wanted.
+  typeCheck: true, // Only when you want to perform type checking while linting, instead of running tsrs/tsc separately.
 })
 ```
 
-The Root entry exports the factory as both the default export and the named `oxlint` export, along
-with its public option and type declarations.
-
-`oxlint(options?, ...userConfigs)` returns a thenable Composer of named native Oxlint blocks. Extra
-configuration inputs are appended after the built-in blocks and accept nested arrays, falsy values
-and awaitables.
-
 ## Configuration
 
-The factory reads the nearest `package.json` relative to the calling configuration file and counts
-direct `dependencies`, `devDependencies` and `peerDependencies`. It never uses the working directory
-or workspace hoisting as project identity.
+The factory will detect the dependencies from the nearest `package.json` relative to the calling
+configuration file, this determines which modules will be automatically enabled:
 
 - **JavaScript** is always active and cannot be disabled.
-- **TypeScript** activates from `typescript` or `@typescript/native-preview`, or an explicit boolean
-  or option object. TypeScript keeps its own baseline and overrides instead of inheriting the
-  JavaScript baseline.
+- **TypeScript** activates from `typescript` or `@typescript/native-preview`.
 - **React** activates from `react` or `react-dom`; **Next.js** from `next`; **Vue** from `vue`.
 - **Jest** activates from `jest`; **Vitest** from `vitest`.
-- **Node** rules are on by default and can be disabled with `node: false`. Browser and Node globals
-  stay active regardless.
-- **Accessibility** applies to JSX/TSX files by default when React or Vue is active. Configure
-  `jsx.a11y` or disable it with `jsx: false`.
-- Explicit booleans override detection, and an option object enables its target.
-- **Type-aware backends** and `tsconfig` files never activate TypeScript or semantic linting.
-
-The `javascript`, `typescript`, `jsx`, `react`, `nextjs`, `vue`, `node`, `jest`, `vitest` and
-`typeAware`, `typeCheck`, `ignores` and `overrides` options are supported. `ignores` extends the
-built-in list, or a callback receives a fresh copy and replaces it; repository `.gitignore` files
-stay in Oxlint's native discovery. `files` replaces the complete scope of a target, including its
-rules, globals, overrides and exceptions, for accessibility, React, Next.js, Vue, Jest and Vitest.
-
-Override precedence runs from built-in selections and conditions through `overrides[block]`, then
-block `<block>.overrides`, then `typescript.overridesTypeAware`, then appended native configurations
-and finally Composer edits. Disabled targets stay disabled.
+- **Node** is on by default.
+- **JSX** activates from `react` or `vue`.
+  - **JSX accessibility** is on by default.
+- Each module can be disabled by passing `false` (except for **javascript**) or enabled by passing
+  `true` or an object of options.
 
 See the [configuration guide][docs-configuration] for activation, toggles, scopes, ignores, override
 precedence and composition, [components][docs-components] for Vue, Svelte and Astro limits,
@@ -89,21 +78,12 @@ precedence and composition, [components][docs-components] for Vue, Svelte and As
 
 ### Type-Aware Linting
 
-`typeAware` and `typeCheck` are root-only options; Oxlint reports an error if either is set in a
-nested config, even when set to `false`. Only `typeAware` selects conditional semantic rules. An
-exact `--type-aware` token before `--` selects them for one CLI run without changing emitted
-defaults, and `--type-check` never selects semantic rules.
+`typeAware` and `typeCheck` are root-only options; [Oxlint reports an error][oxlint-nested] if either
+is set in a nested config, even when set to `false`.
 
-For nested configs, use this package in the root config and set `typeAware` on the factory. The
-factory records this setting on `globalThis` in Oxlint's JavaScript runtime. Nested configs use that
-record to select rules, not to enable semantic linting. This requires a compatible registry protocol
-and a shared JavaScript context.
-
-The root config must evaluate first, and compatible package copies share the versioned registry
-protocol. Native roots, isolated contexts, protocol mismatches, wrappers and later Composer or
-editor changes have limits documented in the [type-aware guide][docs-type-aware] and the
-[package native notes][native-notes]. See the
-[Oxlint nested configuration reference][oxlint-nested] for root-only option validation.
+If you are using this package in the nested Oxlint config, you must use this package in the root
+config too. The config factory records the type-aware setting on `globalThis` in Oxlint's JavaScript
+runtime; nested configs use that record to select type-aware-only rules.
 
 ## Composition and Overrides
 
@@ -128,13 +108,6 @@ export default oxlint({
   })
 ```
 
-The primary named blocks are `lumirelle/type-aware`, `lumirelle/javascript`,
-`lumirelle/typescript`, `lumirelle/jsx-a11y`, `lumirelle/react`, `lumirelle/nextjs`,
-`lumirelle/vue`, `lumirelle/node`, `lumirelle/jest` and `lumirelle/vitest`. Conditional blocks such
-as `lumirelle/ignores`, `lumirelle/base`, `lumirelle/javascript/esm`, `lumirelle/typescript/esm`,
-`lumirelle/typescript/vue`, `lumirelle/node/commonjs`, `lumirelle/react/routes` and
-`lumirelle/tests` are also addressable by the Composer.
-
 ## Examples
 
 [`playground/`][playground] holds nine runnable Stack examples: Astro, JavaScript, Monorepo,
@@ -142,13 +115,11 @@ Next.js, Node.js, React, Svelte, TypeScript and Vue. Each Stack imports the buil
 its own manifest and configuration, and lints clean through the shared Stack harness.
 
 ```sh
-mise run play typescript   # Print one Stack's Oxlint configuration
-mise run play --all        # Print every Stack's Oxlint configuration
 mise run play:stacks       # Lint every registered Stack example
+mise run play:stacks react # Lint one registered Stack
 ```
 
-See the [playground index][playground] for the layout and the projects each Stack simulates, and the
-[direct migration guide][docs-migration] for a tested path from the previous major version.
+See the [playground index][playground] for the layout and the projects each Stack simulates.
 
 ## Credits
 
@@ -188,9 +159,7 @@ See the [playground index][playground] for the layout and the projects each Stac
 <!-- Repository links: absolute, so this README resolves from both the repository root and packages/config/ -->
 
 [playground]: https://github.com/lumirelle/linter-config/blob/main/playground/README.md
-[native-notes]: https://github.com/lumirelle/linter-config/blob/main/packages/config/src/README.md
 [docs-configuration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md
-[docs-type-aware]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/type-aware.md
 [docs-components]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/components.md
 [docs-usage]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/usage.md
 [docs-migration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/migration.md

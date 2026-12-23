@@ -4,14 +4,22 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
-import type { Snapshot } from './tooling'
-import { differingFiles, OXFMT_BIN, OXLINT_BIN, PACKAGE_ENTRY_PATH } from './tooling'
+import { describe, expect, it } from 'vitest'
+import { OXFMT_BIN, OXLINT_BIN, PACKAGE_ENTRY_PATH } from '../scripts/tooling'
+
+type Snapshot = Record<string, Buffer>
+
+interface ToolResult {
+  status: number | null
+  stdout: string
+  stderr: string
+}
 
 /**
  * Cleanable fixtures that exercise the JS, TS and Vue lint/format handoff, including the Vue
  * template and hex literal that previously oscillated between stylistic lint and Oxfmt.
  */
-export const FORMATTER_FIXTURE_FILES: Readonly<Record<string, string>> = {
+const FORMATTER_FIXTURE_FILES: Readonly<Record<string, string>> = {
   'src/example.js': `const color = 0xABCDEF
 let count = 1
 const label = "example"
@@ -48,22 +56,13 @@ const OXFMT_CONFIG = {
   sortPackageJson: false,
 }
 
-export interface ToolResult {
-  status: number | null
-  stdout: string
-  stderr: string
-}
-
-export interface FormatterGateResult {
-  initial: Record<string, Buffer>
-  lintFixFirst: Record<string, Buffer>
-  firstFormatted: Record<string, Buffer>
-  finalLint: ToolResult
-  finalFormat: ToolResult
-  lintFixSecond: Record<string, Buffer>
-  formatWriteSecond: Record<string, Buffer>
-  repeatedLint: ToolResult
-  repeatedFormat: ToolResult
+function differingFiles(first: Snapshot, candidate: Snapshot): string[] {
+  const paths = [...new Set([...Object.keys(first), ...Object.keys(candidate)])].toSorted()
+  return paths.filter(path => {
+    const expected = first[path]
+    const actual = candidate[path]
+    return expected === undefined || actual === undefined || !expected.equals(actual)
+  })
 }
 
 /**
@@ -73,7 +72,7 @@ export interface FormatterGateResult {
  * Call this after each repeated tool so a rewrite by Oxlint cannot be hidden when the following
  * Oxfmt write restores the original bytes.
  */
-export function verifyRepeatedWrite(
+function verifyRepeatedWrite(
   firstFormatted: Snapshot,
   candidate: Snapshot,
   label = 'repeated write',
@@ -99,7 +98,7 @@ function expectClean(name: string, result: ToolResult): void {
   }
 }
 
-function snapshot(projectDirectory: string): Record<string, Buffer> {
+function snapshot(projectDirectory: string): Snapshot {
   return Object.fromEntries(
     Object.keys(FORMATTER_FIXTURE_FILES)
       .toSorted()
@@ -107,20 +106,19 @@ function snapshot(projectDirectory: string): Record<string, Buffer> {
   )
 }
 
-/** Runs the Oxlint/Oxfmt handoff gate against a clean scratch consumer project. */
-export function runFormatterGate(): FormatterGateResult {
+function runFormatterHandoff() {
   if (!existsSync(PACKAGE_ENTRY_PATH)) {
     throw new Error(
       `The built package Root entry is missing at ${PACKAGE_ENTRY_PATH}; run the build first.`,
     )
   }
-  const projectDirectory = mkdtempSync(join(tmpdir(), 'lumirelle-formatter-gate-'))
+  const projectDirectory = mkdtempSync(join(tmpdir(), 'lumirelle-formatter-handoff-'))
   try {
     writeFileSync(
       join(projectDirectory, 'package.json'),
       JSON.stringify(
         {
-          name: 'formatter-gate-fixture',
+          name: 'formatter-handoff-fixture',
           private: true,
           type: 'module',
           dependencies: { vue: '*' },
@@ -186,11 +184,43 @@ export default oxlint()
   }
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const result = runFormatterGate()
-  const changedByLint = differingFiles(result.initial, result.lintFixFirst)
-  const changedByFormat = differingFiles(result.lintFixFirst, result.firstFormatted)
-  process.stdout.write(
-    `formatter gate passed: oxlint fixed ${changedByLint.length} fixture(s), oxfmt formatted ${changedByFormat.length} fixture(s), repeated writes stayed byte-identical\n`,
-  )
-}
+describe('the Oxlint and Oxfmt formatter handoff', () => {
+  it('includes JS, TS and Vue fixtures with a hex literal and a Vue template', () => {
+    const files = Object.keys(FORMATTER_FIXTURE_FILES)
+    expect(files.some(file => file.endsWith('.js'))).toBe(true)
+    expect(files.some(file => file.endsWith('.ts'))).toBe(true)
+    expect(files.some(file => file.endsWith('.vue'))).toBe(true)
+    expect(files.some(file => /\b0x[\da-f]+\b/iu.test(FORMATTER_FIXTURE_FILES[file] ?? ''))).toBe(
+      true,
+    )
+    const vue = files.find(file => file.endsWith('.vue'))
+    expect(FORMATTER_FIXTURE_FILES[vue!]).toContain('<template>')
+  })
+
+  it('converges cleanly and stays byte-identical after each repeated write', () => {
+    const result = runFormatterHandoff()
+
+    expect(result.firstFormatted).not.toEqual(result.initial)
+    expect(result.lintFixSecond).toEqual(result.firstFormatted)
+    expect(result.formatWriteSecond).toEqual(result.firstFormatted)
+    expect(result.finalLint.status).toBe(0)
+    expect(result.finalFormat.status).toBe(0)
+    expect(result.repeatedLint.status).toBe(0)
+    expect(result.repeatedFormat.status).toBe(0)
+  })
+
+  it('fails immediately when a repeated lint write rewrites bytes even if format would restore them', () => {
+    const baseline = { 'src/Card.vue': Buffer.from('formatted') }
+    const rewritten = { 'src/Card.vue': Buffer.from('rewritten') }
+
+    expect(() => {
+      verifyRepeatedWrite(baseline, rewritten, 'second oxlint --fix')
+    }).toThrow(/second oxlint --fix.*Card\.vue/u)
+    expect(() => {
+      verifyRepeatedWrite(baseline, baseline, 'second oxfmt --write')
+    }).not.toThrow()
+    expect(() => {
+      verifyRepeatedWrite(baseline, rewritten, 'second oxfmt --write')
+    }).toThrow(/second oxfmt --write.*Card\.vue/u)
+  })
+})

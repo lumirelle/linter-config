@@ -78,7 +78,7 @@ linting. Project references and unmatched-file handling remain backend concerns;
 ## Formatting Handoff
 
 Oxlint checks code, and Oxfmt owns formatting, so the two tools converge instead of fighting each
-other. The repository's formatter gate runs the handoff on cleanable fixtures in this order:
+other. The formatter handoff test runs this sequence on cleanable fixtures in this order:
 
 ```sh
 oxlint --fix

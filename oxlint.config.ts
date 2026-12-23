@@ -7,9 +7,9 @@ export default oxlint({
   ignores: [
     'packages/config/test/fixtures/**',
     'test/fixtures/**',
-    // Nested Stack example (JavaScript CommonJS) uses its own configuration and detection.
+    // Each playground project is an independent demo with its own root configuration and manifest;
+    // these sources validate complete configuration behavior instead of the repository root config.
     'playground/*/*/src/**',
-    // Stack examples use their own configurations and detection.
     'playground/*/src/**',
     'playground/*/app/**',
     'playground/*/tests/**',

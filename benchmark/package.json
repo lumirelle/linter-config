@@ -1,5 +1,5 @@
 {
-  "name": "@lumirelle/benchmark",
+  "name": "@lumirelle/linter-config-benchmark",
   "private": true,
   "type": "module",
   "description": "Reproducible Oxlint CLI benchmark for @lumirelle/linter-config.",

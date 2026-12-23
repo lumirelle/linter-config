@@ -11,11 +11,11 @@ see [Type-Aware Linting](./type-aware.md); for Vue, Svelte and Astro behavior, s
 (`.`) and requires `oxlint >=1.98.0` as a non-optional peer dependency.
 
 ```sh
-nub add -D @lumirelle/linter-config oxlint
+nub add -D @lumirelle/linter-config oxlint@^1.98.0
 # Or PNPM
-pnpm add -D @lumirelle/linter-config oxlint
+pnpm add -D @lumirelle/linter-config oxlint@^1.98.0
 # Or NPM
-npm install -D @lumirelle/linter-config oxlint
+npm install -D @lumirelle/linter-config oxlint@^1.98.0
 ```
 
 Its only runtime dependencies stay internal: `oxlint-flat-config` and
@@ -53,7 +53,7 @@ preferred when one is available; see [Scripts and Wrappers](./usage.md#scripts-a
 ## Activation and Detection
 
 The factory walks upward from the calling configuration's directory to the nearest `package.json`
-and counts only direct `dependencies`, `devDependencies` and `peerDependencies`. It does not use
+and counts only direct `dependencies` and `devDependencies`. It does not use
 workspace hoisting, does not crawl workspaces and does not use `process.cwd()` as project identity.
 A missing manifest falls back silently to an empty manifest, leaving JavaScript and Node active.
 

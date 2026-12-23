@@ -1,0 +1,11 @@
+{
+  "name": "@lumirelle/linter-config-benchmark",
+  "private": true,
+  "type": "module",
+  "description": "Reproducible Oxlint CLI benchmark for @lumirelle/linter-config.",
+  "devDependencies": {
+    "@lumirelle/linter-config": "workspace:*",
+    "oxlint": "1.98.0",
+    "tsrs": "7.1.0"
+  }
+}

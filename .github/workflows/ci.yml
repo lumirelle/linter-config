@@ -13,4 +13,4 @@ jobs:
     uses: lumirelle/workflows/.github/workflows/ci.yml@v12
     with:
       cache-preset: nub
-      check-cache-preset: 'nub,eslint'
+      check-cache-preset: 'nub'

@@ -18,63 +18,6 @@ steps {
       effect = "write"
     }
   }
-  ["eslint"] = (Builtins.eslint) {
-    batch = false
-    glob =
-      List(
-        // Code
-        "**/*.js",
-        "**/*.mjs",
-        "**/*.cjs",
-        "**/*.jsx",
-        "**/*.ts",
-        "**/*.mts",
-        "**/*.cts",
-        "**/*.tsx",
-        // Configurations
-        "**/*.json",
-        "**/*.json5",
-        "**/*.jsonc",
-        "**/*.yaml",
-        "**/*.yml",
-        "**/*.toml",
-        // Documentations
-        "**/*.markdown",
-        "**/*.md",
-        "**/*.mdc",
-        "**/*.mdx",
-      )
-    check = new CommandSpec {
-      command = new Command {
-        argv =
-          List(
-            "eslint",
-            "--no-warn-ignored",
-            "--cache",
-            "--cache-strategy",
-            "content",
-            "{{files}}",
-          )
-      }
-      effect = "read"
-    }
-    fix = new CommandSpec {
-      command = new Command {
-        argv =
-          List(
-            "eslint",
-            "--no-warn-ignored",
-            "--fix",
-            "--cache",
-            "--cache-strategy",
-            "content",
-            "{{files}}",
-          )
-      }
-      effect = "write"
-    }
-    depends = List("oxlint")
-  }
   ["oxfmt"] = Builtins.oxfmt
   ["tsc"] = (Builtins.tsc) {
     check = new CommandSpec {

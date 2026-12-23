@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /** The documentation walk's root: every Markdown file an example ships, plus the index. */
-const PLAYGROUND = join(dirname(fileURLToPath(import.meta.url)), '..', 'playground')
+const PLAYGROUND = join(import.meta.dirname, '..', 'playground')
 
 /** One Markdown link target, written as `[text](target)`. */
 const LINK = /\]\((?<target>[^)\s]+)\)/g
@@ -17,7 +17,7 @@ async function markdownFiles(directory: string): Promise<string[]> {
     .filter(entry => entry.isFile() && entry.name.endsWith('.md'))
     .map(entry => join(entry.parentPath, entry.name))
     .filter(path => !path.split(sep).includes('node_modules'))
-    .sort()
+    .toSorted()
 }
 
 /**
@@ -82,9 +82,9 @@ describe('the playground documentation', () => {
     }
 
     expect(broken, 'relative links that do not resolve').toEqual([])
-    // Non-vacuous: the walk found the index and every example's README, and the matrix's links are
+    // Non-vacuous: the walk found the index, all nine Stack READMEs, and the matrix's links are
     // among the ones it resolved.
-    expect(files.length).toBeGreaterThanOrEqual(22)
-    expect(checked).toBeGreaterThanOrEqual(21)
+    expect(files).toHaveLength(10)
+    expect(checked).toBeGreaterThanOrEqual(20)
   })
 })

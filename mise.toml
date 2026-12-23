@@ -22,7 +22,7 @@ run = 'nub install'
 auto = true
 
 [monorepo]
-config_roots = ["docs/", "packages/*"]
+config_roots = ["benchmark", "docs", "packages/*", "playground", "playground/*"]
 lockfile = true
 
 [env]
@@ -34,7 +34,7 @@ run = { task = "//packages/...:dev" }
 
 [tasks.build]
 description = "Run the production build."
-run = { task = "//packages/...:build" }
+run = { tasks = ["//playground/monorepo:build", "//packages/...:build"] }
 
 [tasks.start]
 description = "Run the source code."
@@ -48,14 +48,23 @@ arg "<mode>" help="The mode to run the docs in. Can be one of: dev, build, start
 run = { task = "//docs:{{usage.mode}}" }
 
 [tasks.play]
-description = "Print the Emissions of one example, of one stack's three flavors, or of every example with `--all`."
-# The examples import the package's built entry points, so the Emissions need a fresh build.
+description = "Lint every registered Stack example, or one Stack by name."
+# The examples import the package's built Root entry, so they need a fresh build.
 depends = "build"
 usage = '''
-flag "-a --all" help="Print every example"
-arg "[name]" help="A stack to print all its flavors, or a flavor-qualified example e.g. ts or eslint/ts"
+arg "[name]" help="A Stack directory name under playground/"
 '''
-run = 'nub playground/index.ts {{ "--all" if usage.all else "" }} {{ usage.name if usage.name else "" }}'
+run = 'mise run //playground:play {{ usage.name if usage.name else "" }}'
+
+[tasks.benchmark]
+description = "Run the reproducible Oxlint benchmark on the deterministic fixture."
+# The project arm imports the package's built Root entry, so the benchmark needs a fresh build.
+depends = "build"
+usage = '''
+flag "-s --smoke" help="Run the quick reduced-corpus smoke validation instead of the full benchmark."
+arg "[rest]" var=#true help="Additional arguments passed to benchmark/index.ts."
+'''
+run = 'mise run //benchmark:benchmark {{ "--smoke" if usage.smoke else "" }} {{ usage.rest | join(sep=" ") if usage.rest else "" }}'
 
 [tasks.check]
 description = 'Run all checks.'
@@ -111,15 +120,3 @@ run = "nub publish --recursive --provenance"
 
 [tasks.publish-commit]
 run = "pkg-pr-new publish packages/*"
-
-[tasks."upstream:check"]
-description = 'Verify the Upstream submodule tag and the installed npm package match the pin.'
-run = 'nub scripts/upstream-check.ts'
-
-[tasks."upstream:diff"]
-description = 'Render Source and Upstream under the same options and write a reviewable report.'
-depends = "build"
-usage = '''
-arg "[rest]" var=#true help="Arguments for the diff CLI, e.g. --out path/to/report.md"
-'''
-run = 'CI=1 nub scripts/upstream-diff.ts {{ usage.rest | join(sep=" ") if usage.rest else "" }}'

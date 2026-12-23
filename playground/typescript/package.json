@@ -1,0 +1,13 @@
+{
+  "name": "@lumirelle/example-typescript",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@lumirelle/linter-config": "workspace:*",
+    "@lumirelle/tsconfig": "catalog:types",
+    "oxlint": "catalog:check",
+    "tsrs": "catalog:check",
+    "typescript": "catalog:types",
+    "vitest": "catalog:test"
+  }
+}

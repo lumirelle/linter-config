@@ -1,0 +1,9 @@
+{
+  "name": "@lumirelle/example-svelte",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@lumirelle/linter-config": "workspace:*",
+    "oxlint": "catalog:check"
+  }
+}

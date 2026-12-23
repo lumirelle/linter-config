@@ -7,148 +7,122 @@
 [![Codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-Lumirelle's opinionated linter config: one set of preferences, emitted for ESLint and for Oxlint.
+Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.
+
+> [!CAUTION]
+> This major version is still in alpha testing. Its API and default rules may change.
+>
+> If you run into a problem, please open an issue or submit a pull request.
 
 ## Install
 
 ```sh
-nub add -D @lumirelle/linter-config
-# Or PNPM
-pnpm add -D @lumirelle/linter-config
-# Or NPM
-npm install -D @lumirelle/linter-config
+nub add -D @lumirelle/linter-config oxlint@^1.98.0
+# Or use pnpm
+pnpm add -D @lumirelle/linter-config oxlint@^1.98.0
+# Or use npm
+npm install -D @lumirelle/linter-config oxlint@^1.98.0
 ```
 
-The default plugin set for each linter is an optional peer. Install the one your linter needs:
+## Usage
 
-- `@lumirelle/linter-plugins-eslint` for `@lumirelle/linter-config/eslint`
-- `@lumirelle/linter-plugins-oxlint` for `@lumirelle/linter-config/oxlint`
-
-Some options need a plugin the Bundles do not ship. For example, with `eslint({ react: true })`, you should install
-`@eslint-react/eslint-plugin` in your own project.
-
-> [!NOTE]
-> Oxlint runs most of the required plugins natively. Some plugins need their own parser, so they cannot run through
-> `jsPlugins` and have no native implementation: Svelte, Astro, Angular, `format` and the
-> `jsonc`/`yaml`/`toml`/`markdown` Modules stay ESLint-only ([docs][oxlint-js-plugins],
-> [Milestone 3][oxlint-js-plugins-milestone]).
->
-> The [Coverage report][coverage] lists the rules Oxlint still does not support.
-
-## ESLint
-
-```js
-// eslint.config.js
-import { eslint } from '@lumirelle/linter-config/eslint'
-
-export default eslint({
-  // Type-aware rules need the project's TypeScript config.
-  typescript: { tsconfigPath: 'tsconfig.json' },
-})
-```
-
-## Oxlint
+Create `oxlint.config.ts` in your project root:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config/oxlint'
+import oxlint from '@lumirelle/linter-config'
+
+export default oxlint()
+```
+
+Run `oxlint .` from the project root. To use type-aware linting, install `tsrs` (recommended)
+or `oxlint-tsgolint` and enable `typeAware` in the root config:
+
+```ts
+// oxlint.config.ts
+import oxlint from '@lumirelle/linter-config'
 
 export default oxlint({
-  // Type-aware rules need the project's TypeScript config.
-  typescript: { tsconfigPath: 'tsconfig.json' },
+  typeAware: true,
+  typeCheck: true, // Omit this if you run the TypeScript compiler separately.
 })
 ```
 
-## Composition and overrides
+## Configuration
 
-The composers on both sides support `append`, `override`, `insertAfter` and `remove`. The ESLint side
-is [`eslint-flat-config-utils`](https://github.com/antfu/eslint-flat-config-utils); the Oxlint side is
-[`@oxlint-flat-config/composer`](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer).
+The factory looks for the nearest `package.json` starting in the directory that contains
+`oxlint.config.ts`. It enables rules based on the packages listed in `dependencies` and
+`devDependencies`:
 
-A Config object is addressed by its stable `name`, of the form `lumirelle/{upstream_tail}`.
+| Rules      | Direct dependencies                          |
+| ---------- | -------------------------------------------- |
+| TypeScript | `typescript` or `@typescript/native-preview` |
+| React      | `react` or `react-dom`                       |
+| Next.js    | `next`                                       |
+| Vue        | `vue`                                        |
+| Jest       | `jest`                                       |
+| Vitest     | `vitest`                                     |
 
-> [!Note]
-> Only the ESLint side has the Bridge. `oxlint: true`, or its object form, turns off the ESLint rules that Oxlint
-> already reports.
->
-> That option alone enables the Bridge, and it reaches the rules the `eslint()` factory creates plus every Config object
-> you append, insert or override.
->
-> The Bridge exists for mixed use.
+The factory always enables JavaScript rules. It enables Node.js rules by default and JSX
+accessibility rules when either React or Vue is enabled.
 
-```js
-// eslint.config.js
-import { eslint } from '@lumirelle/linter-config/eslint'
+To override detection, set the corresponding option to `true` or pass an options object to enable
+the rules. Set it to `false` to disable them. You can customize JavaScript rules but cannot disable
+the entire set.
 
-const options = { oxlint: { typeAware: true } }
+See the [configuration guide][docs-configuration] for file patterns, ignores, and overrides.
+The [components guide][docs-components] explains which parts of Vue, Svelte, and Astro files
+Oxlint checks. For workspace and editor setup, see [CLI and Editors][docs-usage].
+If you're upgrading from the previous major version, start with the [migration guide][docs-migration].
 
-export default eslint(options)
-  // One named Config object, without restating the Module.
-  .override('lumirelle/javascript/rules', { rules: { 'no-console': 'off' } })
-  // Your own objects resolve before the Bridge, which the factory adds at resolution time.
+### Type-Aware Linting
+
+`typeAware` and `typeCheck` are root-only options; [Oxlint reports an error][oxlint-nested] if either
+is set in a nested config, even when set to `false`.
+
+If you use this package in a nested config, use it in the root config too. The factory
+records the type-aware setting on `globalThis` in Oxlint's JavaScript runtime. Oxlint must load
+the root config first so nested configs can select the same rules.
+
+## Composition and Overrides
+
+Use `overrides` to change individual rules. The factory also returns a
+[Composer](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer)
+so you can edit a named block or append rules for specific files:
+
+```ts
+// oxlint.config.ts
+import oxlint from '@lumirelle/linter-config'
+
+export default oxlint({
+  ignores: ['generated/**'],
+  overrides: { typescript: { 'typescript/strict-boolean-expressions': 'off' } },
+})
+  .override('lumirelle/typescript', { rules: { 'typescript/no-explicit-any': 'warn' } })
   .append({
-    name: 'project/no-legacy',
+    name: 'project/scoped',
     files: ['legacy/**'],
-    rules: { 'ts/no-explicit-any': 'error' },
+    rules: { 'no-console': 'off' },
   })
 ```
 
-Or by its Module, for the factory's own `overrides` option:
-
-```js
-eslint({
-  overrides: {
-    // A Module: the rules merge into every Config object of that Module.
-    'javascript': { rules: { 'no-console': 'off' } },
-    // One Config object.
-    'lumirelle/typescript/rules': { rules: { 'ts/no-explicit-any': 'error' } },
-  },
-})
-```
-
-For more usage details, please refer to below two composer package:
-
-- [`eslint-flat-config-utils`](https://github.com/antfu/eslint-flat-config-utils)
-- [`@oxlint-flat-config/composer`](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer)
-
 ## Examples
 
-[`playground/`][playground] holds 21 examples: seven stacks, each shipped in an
-ESLint-only, an Oxlint-only and a paired flavor and named `<flavor>/<stack>`:
-
-- A Next.js application
-- A Nuxt application
-- A React single-page application
-- A Vue single-page application
-- A TypeScript library
-- A TypeScript monorepo
-- A browser extension
-
-You can run `mise run play {name}` to see the emissions: a stack name prints all three flavors of
-that stack, and a flavor-qualified name prints one.
+The [playground][playground] includes nine examples, from a JavaScript project to a monorepo
+that uses both Jest and Vitest. Run these commands from the repository root:
 
 ```sh
-mise run play ts         # All three flavors of one stack
-mise run play eslint/ts  # One flavor of it
-mise run play --all      # Print every example
+mise run play       # Lint all examples
+mise run play react # Lint the React example
 ```
-
-See the [playground index][playground] for the Flavor × Stack matrix and the project each stack
-simulates.
-
-## Coverage report and upstream comparison
-
-This configuration is highly inspired by the upstream package [`@antfu/eslint-config`](https://github.com/antfu/eslint-config). It introduces a mechanism to compare with upstream.
-
-- The Coverage report lists, per Module, the rules the Oxlint Emission cannot implement and why. It is committed at [`packages/config/coverage.json`][coverage] and a snapshot test guards it.
-- The Upstream comparison is rendered by `mise run upstream:diff`, which writes `reports/upstream-diff.md`. `mise run upstream:check` fails only when the pinned submodule tag and the installed `@antfu/eslint-config` version disagree.
-- This repository runs both subpaths on itself, in [`eslint.config.js`][dogfood-eslint] and [`oxlint.config.ts`][dogfood-oxlint].
 
 ## Credits
 
-- [`eslint-flat-config-utils`](https://github.com/antfu/eslint-flat-config-utils): ESLint composer API.
-- [`@oxlint-flat-config/composer`](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer): Oxlint composer API.
-- [`@antfu/eslint-config`](https://github.com/antfu/eslint-config): the upstream this config compares against.
+- [`@oxlint-flat-config/composer`](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer):
+  Oxlint composer API.
+- [`oxlint-flat-config`](https://github.com/liangmiQwQ/oxlint-flat-config): flat config helpers.
+- [`@antfu/eslint-config`](https://github.com/antfu/eslint-config): the default ignore list and the
+  original inspiration for this configuration's preferences.
 
 ## Sponsors
 
@@ -180,8 +154,8 @@ This configuration is highly inspired by the upstream package [`@antfu/eslint-co
 <!-- Repository links: absolute, so this README resolves from both the repository root and packages/config/ -->
 
 [playground]: https://github.com/lumirelle/linter-config/blob/main/playground/README.md
-[coverage]: https://github.com/lumirelle/linter-config/blob/main/packages/config/coverage.json
-[dogfood-eslint]: https://github.com/lumirelle/linter-config/blob/main/eslint.config.js
-[dogfood-oxlint]: https://github.com/lumirelle/linter-config/blob/main/oxlint.config.ts
-[oxlint-js-plugins]: https://oxc.rs/docs/guide/usage/linter/js-plugins
-[oxlint-js-plugins-milestone]: https://github.com/oxc-project/oxc/issues/19918
+[docs-configuration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md
+[docs-components]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/components.md
+[docs-usage]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/usage.md
+[docs-migration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/migration.md
+[oxlint-nested]: https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect

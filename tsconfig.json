@@ -1,9 +1,7 @@
 {
   "references": [
+    { "path": "./benchmark/tsconfig.json" },
     { "path": "./packages/config/tsconfig.lib.json" },
-    { "path": "./packages/config/tsconfig.node.json" },
-    { "path": "./packages/plugins-eslint/tsconfig.lib.json" },
-    { "path": "./packages/plugins-oxlint/tsconfig.lib.json" },
     { "path": "./tsconfig.node.json" }
   ],
   "files": []

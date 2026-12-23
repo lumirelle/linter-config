@@ -1,0 +1,8 @@
+{
+  "name": "node-jest-fixture",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "jest": "*"
+  }
+}

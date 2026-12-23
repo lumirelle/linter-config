@@ -1,0 +1,19 @@
+---
+const title = 'Astro Stack example'
+const entries = ['frontmatter', 'eligible script']
+---
+<main>
+  <h1>{title}</h1>
+  <ul>
+    {entries.map(entry => <li>{entry}</li>)}
+  </ul>
+  <button type="button" data-action="increment">Increment</button>
+</main>
+<script>
+  const button = document.querySelector('[data-action="increment"]')
+  if (button !== null) {
+    button.addEventListener('click', () => {
+      console.warn('Astro script region checked')
+    })
+  }
+</script>

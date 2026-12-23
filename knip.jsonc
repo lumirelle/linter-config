@@ -4,37 +4,10 @@
     "@arethetypeswrong/cli",
     "oxfmt",
     "publint",
-    // Optional peers
-    "@angular-eslint/eslint-plugin",
-    "@angular-eslint/eslint-plugin-template",
-    "@angular-eslint/template-parser",
-    "@eslint-react/eslint-plugin",
-    "@next/eslint-plugin-next",
-    "@unocss/eslint-plugin",
-    "astro-eslint-parser",
-    "eslint-plugin-astro",
-    "eslint-plugin-erasable-syntax-only",
-    "eslint-plugin-format",
-    "eslint-plugin-react-refresh",
-    "eslint-plugin-solid",
-    "eslint-plugin-svelte",
-    "eslint-plugin-vuejs-accessibility",
-    "svelte-eslint-parser",
-    "@eslint-community/eslint-plugin-eslint-comments",
-    "@e18e/eslint-plugin",
-    "eslint-plugin-antfu",
-    "eslint-plugin-command",
-    "eslint-plugin-perfectionist",
-    "eslint-plugin-regexp",
-    "eslint-plugin-unused-imports",
-    "eslint-plugin-jsx-a11y",
-    "svelte",
-    "eslint-plugin-slop",
-    "eslint-plugin-sonarjs",
+    // Oxlint type-aware backend for native semantic tests
+    "tsrs",
     // Node.js dependencies manager
     "taze",
-    // Node.js releasing tools
-    "changelogithub",
     // Docs
     "@iconify-json/svg-spinners",
     "@unocss/reset",
@@ -43,24 +16,40 @@
     "oxc-minify",
     "pinia",
     "uno.css",
-    // Playground
+    // Playground framework and Jest imports simulated without installing the packages
+    "@jest/globals",
     "next",
     "react",
     "react-dom",
-    "vue",
   ],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.ts", "playground/index.ts", "playground/examples.ts"],
-      "ignore": ["upstream/**"],
+      "entry": [
+        "scripts/*.ts",
+        "playground/stacks.ts",
+        "playground/stack-harness.ts",
+        "playground/run-stacks.ts",
+      ],
+      "ignore": ["test/fixtures/**"],
       "ignoreFiles": [
         "test/__snapshots__/**",
+        "test/fixtures/**",
         "packages/config/test/fixtures/**",
         "taze.config.js",
       ],
     },
+    "benchmark": {
+      "entry": ["index.ts", "*.test.ts"],
+      "ignoreDependencies": ["@lumirelle/linter-config", "oxlint"],
+    },
     "playground/*/*": {
-      "entry": ["*.config.{js,ts}", "options.ts", "src/**/*", "app/**/*", "packages/*/src/**/*"],
+      "entry": ["*.config.{js,ts,mts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],
+    },
+    "playground/*": {
+      "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "tests/**/*", "packages/*/src/**/*"],
+    },
+    "playground/monorepo/packages/*": {
+      "entry": ["*.config.{js,ts}", "src/**/*"],
     },
   },
 }

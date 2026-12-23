@@ -1,0 +1,1038 @@
+{
+  "schemaVersion": 1,
+  "mode": "full",
+  "scenario": "default",
+  "generatedAt": "2026-12-22T12:36:55.273Z",
+  "environment": {
+    "platform": "win32",
+    "osRelease": "10.0.26300",
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "logicalCpus": 12,
+    "node": "v26.14.0",
+    "oxlint": "1.98.0",
+    "oxlintCli": "Version: 1.98.0",
+    "backend": {
+      "name": "tsrs",
+      "version": "7.1.0"
+    },
+    "linterConfig": {
+      "version": "0.1.0",
+      "entry": "packages/config/dist/index.mjs"
+    }
+  },
+  "corpus": {
+    "filesPerType": 100,
+    "fileCount": 1000,
+    "bytes": 699043,
+    "kinds": [
+      "JavaScript (.js)",
+      "TypeScript (.ts)",
+      "TypeScript module (.mts)",
+      "CommonJS (.cjs)",
+      "JSX (.jsx)",
+      "TSX (.tsx)",
+      "Vue single-file component (.vue)",
+      "Svelte component (.svelte)",
+      "Astro page (.astro)",
+      "Vitest TypeScript test (.test.ts)"
+    ],
+    "manifest": {
+      "type": "module",
+      "devDependencies": {
+        "typescript": "*",
+        "react": "*",
+        "vue": "*",
+        "vitest": "*"
+      }
+    }
+  },
+  "commands": {
+    "benchmark": "mise run benchmark",
+    "lint": {
+      "template": "node <oxlint-bin> -f json src",
+      "executable": "C:\\Users\\xiaoxi\\AppData\\Local\\mise\\i\\node-ipio7ggc\\node.exe",
+      "oxlintBinary": "C:\\Users\\xiaoxi\\AppData\\Local\\nub\\pm\\store\\v1\\oxlint@1.98.0_oxlint-tsgolint@7.1.2000_-1ab517935c7f284b\\node_modules\\oxlint\\bin\\oxlint",
+      "args": [
+        "-f",
+        "json",
+        "src"
+      ],
+      "cwd": "isolated fixture root"
+    },
+    "configs": {
+      "default": null,
+      "empty": "export default {}",
+      "project": "import oxlint from '@lumirelle/linter-config'\nexport default oxlint()"
+    }
+  },
+  "repetitions": {
+    "arms": [
+      "default",
+      "empty",
+      "project"
+    ],
+    "fresh": {
+      "rounds": 6,
+      "observationsPerArm": 6,
+      "newTreePerObservation": true
+    },
+    "warm": {
+      "rounds": 24,
+      "observationsPerArm": 24,
+      "excludedPrimeRunsPerArm": 1,
+      "treeReused": true
+    },
+    "rotation": {
+      "orders": [
+        [
+          "default",
+          "empty",
+          "project"
+        ],
+        [
+          "empty",
+          "project",
+          "default"
+        ],
+        [
+          "project",
+          "default",
+          "empty"
+        ],
+        [
+          "project",
+          "empty",
+          "default"
+        ],
+        [
+          "empty",
+          "default",
+          "project"
+        ],
+        [
+          "default",
+          "project",
+          "empty"
+        ]
+      ],
+      "fresh": "orders[round % 6]",
+      "warm": "orders[round % 6]"
+    }
+  },
+  "summary": {
+    "fresh": {
+      "arms": {
+        "default": {
+          "count": 6,
+          "median": 78.11629999999991,
+          "p95": 93.32519999999931,
+          "min": 72.7364,
+          "max": 93.32519999999931,
+          "range": 20.58879999999931
+        },
+        "empty": {
+          "count": 6,
+          "median": 85.65350000000001,
+          "p95": 88.01150000000007,
+          "min": 81.34569999999985,
+          "max": 88.01150000000007,
+          "range": 6.6658000000002176
+        },
+        "project": {
+          "count": 6,
+          "median": 141.4108500000001,
+          "p95": 145.15869999999995,
+          "min": 132.69029999999998,
+          "max": 145.15869999999995,
+          "range": 12.468399999999974
+        }
+      },
+      "pairedDeltas": {
+        "projectMinusDefault": {
+          "count": 6,
+          "median": 63.03555000000006,
+          "p95": 64.75319999999988,
+          "min": 47.2740000000008,
+          "max": 64.75319999999988,
+          "range": 17.479199999999082
+        },
+        "projectMinusEmpty": {
+          "count": 6,
+          "median": 56.22340000000008,
+          "p95": 61.32960000000003,
+          "min": 44.98440000000005,
+          "max": 61.32960000000003,
+          "range": 16.345199999999977
+        }
+      }
+    },
+    "warm": {
+      "arms": {
+        "default": {
+          "count": 24,
+          "median": 78.29529999999977,
+          "p95": 87.52930000000015,
+          "min": 72.10059999999976,
+          "max": 91.64500000000044,
+          "range": 19.544400000000678
+        },
+        "empty": {
+          "count": 24,
+          "median": 80.49869999999919,
+          "p95": 84.11520000000019,
+          "min": 76.55429999999978,
+          "max": 85.66609999999946,
+          "range": 9.111799999999675
+        },
+        "project": {
+          "count": 24,
+          "median": 139.9984000000004,
+          "p95": 148.07989999999882,
+          "min": 127.9930000000004,
+          "max": 151.7310000000016,
+          "range": 23.738000000001193
+        }
+      },
+      "pairedDeltas": {
+        "projectMinusDefault": {
+          "count": 24,
+          "median": 59.96634999999969,
+          "p95": 71.12910000000011,
+          "min": 42.33250000000044,
+          "max": 74.9944000000014,
+          "range": 32.66190000000097
+        },
+        "projectMinusEmpty": {
+          "count": 24,
+          "median": 57.787699999999404,
+          "p95": 69.51059999999961,
+          "min": 47.8007000000016,
+          "max": 70.44540000000234,
+          "range": 22.64470000000074
+        }
+      }
+    }
+  },
+  "rawSamples": [
+    {
+      "phase": "fresh",
+      "round": 0,
+      "arm": "default",
+      "ms": 72.7364,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 0,
+      "arm": "empty",
+      "ms": 87.70589999999993,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 0,
+      "arm": "project",
+      "ms": 132.69029999999998,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 1,
+      "arm": "empty",
+      "ms": 87.3556000000001,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 1,
+      "arm": "project",
+      "ms": 141.5827999999999,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 1,
+      "arm": "default",
+      "ms": 76.82960000000003,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 2,
+      "arm": "project",
+      "ms": 141.23890000000029,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 2,
+      "arm": "default",
+      "ms": 77.30650000000014,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 2,
+      "arm": "empty",
+      "ms": 83.01929999999993,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 3,
+      "arm": "project",
+      "ms": 140.5992000000001,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 3,
+      "arm": "empty",
+      "ms": 88.01150000000007,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 3,
+      "arm": "default",
+      "ms": 93.32519999999931,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 4,
+      "arm": "empty",
+      "ms": 81.34569999999985,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 4,
+      "arm": "default",
+      "ms": 78.92609999999968,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 4,
+      "arm": "project",
+      "ms": 142.67529999999988,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 5,
+      "arm": "default",
+      "ms": 82.83680000000004,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 5,
+      "arm": "project",
+      "ms": 145.15869999999995,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "fresh",
+      "round": 5,
+      "arm": "empty",
+      "ms": 83.95139999999992,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 0,
+      "arm": "default",
+      "ms": 77.47049999999945,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 0,
+      "arm": "empty",
+      "ms": 81.64419999999973,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 0,
+      "arm": "project",
+      "ms": 135.3719000000001,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 1,
+      "arm": "empty",
+      "ms": 77.43349999999919,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 1,
+      "arm": "project",
+      "ms": 142.96489999999994,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 1,
+      "arm": "default",
+      "ms": 77.07789999999932,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 2,
+      "arm": "project",
+      "ms": 144.65799999999945,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 2,
+      "arm": "default",
+      "ms": 78.77109999999993,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 2,
+      "arm": "empty",
+      "ms": 85.66609999999946,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 3,
+      "arm": "project",
+      "ms": 129.34439999999995,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 3,
+      "arm": "empty",
+      "ms": 79.48430000000008,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 3,
+      "arm": "default",
+      "ms": 80.02410000000054,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 4,
+      "arm": "empty",
+      "ms": 83.45460000000094,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 4,
+      "arm": "default",
+      "ms": 73.88880000000063,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 4,
+      "arm": "project",
+      "ms": 140.03809999999976,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 5,
+      "arm": "default",
+      "ms": 84.16409999999996,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 5,
+      "arm": "project",
+      "ms": 145.10589999999866,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 5,
+      "arm": "empty",
+      "ms": 76.55429999999978,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 6,
+      "arm": "default",
+      "ms": 75.20449999999983,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 6,
+      "arm": "empty",
+      "ms": 83.26510000000053,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 6,
+      "arm": "project",
+      "ms": 134.19540000000052,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 7,
+      "arm": "empty",
+      "ms": 83.42349999999897,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 7,
+      "arm": "project",
+      "ms": 146.89710000000014,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 7,
+      "arm": "default",
+      "ms": 75.76800000000003,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 8,
+      "arm": "project",
+      "ms": 148.07989999999882,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 8,
+      "arm": "default",
+      "ms": 79.87040000000161,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 8,
+      "arm": "empty",
+      "ms": 83.15110000000095,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 9,
+      "arm": "project",
+      "ms": 138.08929999999964,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 9,
+      "arm": "empty",
+      "ms": 83.70790000000125,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 9,
+      "arm": "default",
+      "ms": 82.84829999999965,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 10,
+      "arm": "empty",
+      "ms": 76.84740000000056,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 10,
+      "arm": "default",
+      "ms": 77.48279999999977,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 10,
+      "arm": "project",
+      "ms": 146.35800000000017,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 11,
+      "arm": "default",
+      "ms": 72.10059999999976,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 11,
+      "arm": "project",
+      "ms": 129.77260000000024,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 11,
+      "arm": "empty",
+      "ms": 81.97189999999864,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 12,
+      "arm": "default",
+      "ms": 77.8194999999996,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 12,
+      "arm": "empty",
+      "ms": 76.5655999999999,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 12,
+      "arm": "project",
+      "ms": 128.0643,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 13,
+      "arm": "empty",
+      "ms": 79.22350000000006,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 13,
+      "arm": "project",
+      "ms": 132.8688000000002,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 13,
+      "arm": "default",
+      "ms": 81.46160000000054,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 14,
+      "arm": "project",
+      "ms": 145.88999999999942,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 14,
+      "arm": "default",
+      "ms": 91.64500000000044,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 14,
+      "arm": "empty",
+      "ms": 83.12610000000132,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 15,
+      "arm": "project",
+      "ms": 143.22400000000016,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 15,
+      "arm": "empty",
+      "ms": 77.04190000000017,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 15,
+      "arm": "default",
+      "ms": 76.23840000000018,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 16,
+      "arm": "empty",
+      "ms": 81.28559999999925,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 16,
+      "arm": "default",
+      "ms": 76.73660000000018,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 16,
+      "arm": "project",
+      "ms": 151.7310000000016,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 17,
+      "arm": "default",
+      "ms": 80.58519999999953,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 17,
+      "arm": "project",
+      "ms": 133.9387000000006,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 17,
+      "arm": "empty",
+      "ms": 84.11520000000019,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 18,
+      "arm": "default",
+      "ms": 87.52930000000015,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 18,
+      "arm": "empty",
+      "ms": 78.92140000000109,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 18,
+      "arm": "project",
+      "ms": 129.86180000000058,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 19,
+      "arm": "empty",
+      "ms": 77.18550000000141,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 19,
+      "arm": "project",
+      "ms": 131.29880000000048,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 19,
+      "arm": "default",
+      "ms": 80.90459999999985,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 20,
+      "arm": "project",
+      "ms": 127.9930000000004,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 20,
+      "arm": "default",
+      "ms": 72.93159999999989,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 20,
+      "arm": "empty",
+      "ms": 79.40869999999995,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 21,
+      "arm": "project",
+      "ms": 145.58330000000024,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 21,
+      "arm": "empty",
+      "ms": 77.41290000000117,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 21,
+      "arm": "default",
+      "ms": 81.08740000000034,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 22,
+      "arm": "empty",
+      "ms": 79.8193999999985,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 22,
+      "arm": "default",
+      "ms": 73.04510000000118,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 22,
+      "arm": "project",
+      "ms": 139.95870000000104,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 23,
+      "arm": "default",
+      "ms": 80.85430000000088,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 23,
+      "arm": "project",
+      "ms": 147.6278999999995,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    },
+    {
+      "phase": "warm",
+      "round": 23,
+      "arm": "empty",
+      "ms": 81.17799999999988,
+      "exitStatus": 0,
+      "files": 1000,
+      "diagnostics": 0
+    }
+  ],
+  "conditions": {
+    "process": "Each observation launches a new Node.js process running the Oxlint CLI. Timing wraps synchronous spawnSync with performance.now(), so it includes Node/Oxlint startup, configuration loading, parsing, linting and JSON report output; runner setup and validation are outside the timed interval.",
+    "filesystem": {
+      "fresh": "Each fresh observation uses a newly generated identical fixture tree at a new path under the OS temporary directory. Fresh means a cold process and fresh path, not an OS disk-cache flush.",
+      "warm": "One fixture tree is generated once, then one excluded prime run per arm executes before warm observations reuse that same tree. Every warm observation still launches a new process."
+    },
+    "isolation": "The scratch directory ancestry is checked for Oxlint configuration files before running. Every fixture lives under the OS temporary directory and all scratch trees are removed after the run.",
+    "timing": "Writing or removing the root config file happens outside the timed interval. No -c flag, custom thread count or lint cache is used.",
+    "scenarioSeparation": "This evidence covers only the default single-root comparison of no config, empty TypeScript config and the built public factory. Semantic (type-aware/compiler) and nested-workspace scenarios must be run and recorded separately, never merged into this default comparison."
+  }
+}

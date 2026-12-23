@@ -1,65 +1,72 @@
-# linter-config
+# Glossary
 
-Lumirelle's shared linter configuration: one hand-maintained function graph that derives ESLint and Oxlint artifacts.
+Lumirelle's shared native Oxlint configuration: one package that turns flat options into a reviewed
+Oxlint configuration and composes it with consumer configuration.
 
 ## Language
 
-**Source**:
-The hand-maintained function graph in this repo, aligned with upstream modules; it takes options, produces Config objects, and is the only input to the adapters. See [ADR 0001](docs/adr/0001-source-and-composers.md) and the [Source schema](docs/design/source-schema.md).
-_Avoid_: config, ruleset, preset
+**Root entry**:
+The package's `.` specifier, which exports the default and named `oxlint` factory and the public
+option and type declarations. The package ships no linter subpaths.
+_Avoid_: index, main, subpath
 
-**Config object**:
-One ESLint-flat-config-shaped item produced by Source, carrying Module metadata and referencing plugins by Plugin id; the shared input of both Adapters.
-_Avoid_: block, item, entry
+**Factory**:
+The `oxlint(options?, ...userConfigs)` function from the Root entry. It resolves the calling
+configuration's project, builds named blocks and returns a thenable Composer.
+_Avoid_: preset, generator, adapter
 
-**Module**:
-A grouping unit in Source that maps one-to-one to an upstream `configs/*` file; it is both the key for upstream comparison and the key for consumer options.
-_Avoid_: section, category
+**Options**:
+The flat `OxlintOptions` object passed to the factory. Top-level block keys toggle or configure
+targets, while `ignores` and `overrides` customize the shared defaults.
+_Avoid_: Source options, shared config
 
-**Domain**:
-The file domain of a Config object; it decides which Adapters can consume it.
-_Avoid_: target, platform
+**Named block**:
+One named native Oxlint configuration object emitted by the factory, such as `lumirelle/javascript`,
+`lumirelle/typescript` or `lumirelle/vitest`. Composer operations address blocks by this stable
+name.
+_Avoid_: Module, Config object, section
 
-**Adapter**:
-A pure function that turns a sequence of Config objects into one tool's Emission; both sides are exposed as Composers.
-_Avoid_: generator, builder, bridge
+**Target**:
+A supported language, framework or runner selected by an option key and detected from the nearest
+`package.json`: JavaScript, TypeScript, JSX accessibility, React, Next.js, Vue, Node, Jest and
+Vitest. JavaScript is always active; other targets can be toggled explicitly.
+_Avoid_: Domain, linter mode
 
-**Emission**:
-An Adapter's output — ESLint flat config, or an Oxlint config object.
-_Avoid_: output config, compiled config
+**Composer**:
+The thenable object returned by the factory. It resolves to the native Oxlint configuration and
+supports named insertion, replacement, removal, override and rule editing.
+_Avoid_: Emission, builder
 
-**Plugin Bundle**:
-A package that only forwards third-party lint dependencies (plugins, parsers, processor glue) and contains no rule semantics. See [ADR 0002](docs/adr/0002-plugin-bundles.md).
-_Avoid_: plugin package, dependency bundle
+**Detection**:
+Resolving a target from direct dependencies in the nearest package manifest relative to the calling
+configuration. Explicit options override detection; semantic activation never does.
+_Avoid_: auto-activation, workspace crawl
 
-**Plugin id**:
-The canonical identifier used for rule prefixes and plugin references in Source, decoupled from npm package names; the [registry](packages/config/src/plugins.ts) is its authoritative list.
-_Avoid_: scope, namespace
+**Inventory**:
+The single reviewed rule selection in [`packages/config/src/rules.ts`](packages/config/src/rules.ts),
+including conditional selections and their severities and options.
+_Avoid_: generated table, rule map, coverage report
 
-**Plugin specifier**:
-How an Oxlint `jsPlugins` entry names the package behind a Plugin id: a bare package name the consumer installs, or the absolute path a Plugin Bundle resolved from its own copy. See [ADR 0006](docs/adr/0006-the-oxlint-bundle-resolves-its-jsplugins.md).
-_Avoid_: plugin path, plugin name
+**Ignore list**:
+The local default global ignores adapted from `@antfu/eslint-config` v9.5.1 `GLOB_EXCLUDE`. The
+`ignores` option extends the list or replaces it with a callback result; Oxlint owns repository
+`.gitignore` discovery.
+_Avoid_: gitignore module, exclude globs
 
-**Bridge**:
-A set of Config objects on the ESLint side that turns off rules already handled by Oxlint: one config object per Config object the Oxlint Emission takes, with the same file scopes, closing the ESLint Emission at resolution time. The `oxlint` option is the one way to enable it. Its algorithm is in the [Source schema](docs/design/source-schema.md) and the decision in [ADR 0004](docs/adr/0004-oxlint-bridge-closes-the-emission.md).
-_Avoid_: interop, disable list
+**Semantic linting**:
+Type-aware Oxlint checking controlled by the root-only `typeAware` option, an exact `--type-aware`
+CLI token before `--`, and a compatible backend such as `tsrs` or `oxlint-tsgolint`. `typeCheck`
+adds compiler diagnostics without selecting semantic rules.
+_Avoid_: backend detection, type-aware mode
 
-**Coverage report**:
-The per-Module list of rules a tool's Emission cannot implement; it changes when upstream changes. The Oxlint one is committed at [`packages/config/coverage.json`](packages/config/coverage.json).
-_Avoid_: unsupported list, gap report
-
-**Upstream**:
-`@antfu/eslint-config`, used as the comparison baseline; the pinned tag and versions live in [`upstream/pin.json`](upstream/pin.json), and `mise run upstream:diff` renders the comparison.
-_Avoid_: base config, parent config
-
-**Flavor**:
-The linter dimension of an example: which tools it configures, and therefore which Emissions it ships. A Flavor and a Stack together identify an example; see [ADR 0005](docs/adr/0005-flavor-first-playground.md).
-_Avoid_: variant, mode, preset
+**Root registry**:
+The versioned `globalThis` registry keyed by normalized configuration location that shares the
+explicit root `typeAware` setting with compatible nested factory calls in the same JavaScript
+context.
+_Avoid_: root import, root cache
 
 **Stack**:
-The technology snapshot dimension of an example: the kind of project the Emission is shown against.
-_Avoid_: framework, template, scaffold
-
-**Root entry**:
-The package's `.` specifier, where the option types live. It has no runtime exports, so importing it cannot load an Adapter; the factories stay on the `./eslint` and `./oxlint` subpaths. See [ADR 0008](docs/adr/0008-option-types-at-the-root-entry.md).
-_Avoid_: index, main, barrel
+A kind of example project registered as a directory `playground/<stack>/` with a manifest and an
+Oxlint configuration. The supported Stack names are `astro`, `javascript`, `monorepo`, `next`,
+`node`, `react`, `svelte`, `typescript` and `vue`.
+_Avoid_: template, scaffold

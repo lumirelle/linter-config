@@ -1,0 +1,9 @@
+{
+  "name": "monorepo-split-fixture-core",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "typescript": "*",
+    "vitest": "*"
+  }
+}

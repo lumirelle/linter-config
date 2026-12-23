@@ -11,15 +11,12 @@
     "*.js",
     "*.ts",
 
-    // The example registry and runner, plus each example's config modules, options module and
-    // UnoCSS/Vite config: root ESLint lints them with the type-aware parser, so they must be
-    // here.
+    // The Stack catalog, harness and runner, the native Stack config modules and each nested
+    // Stack config: root checks lint and type-check them with the type-aware parser.
     "playground/*.ts",
-    "playground/*/*/options.ts",
-    "playground/*/*/eslint.config.js",
-    "playground/*/*/oxlint.config.ts",
-    "playground/*/*/uno.config.ts",
-    "playground/*/*/vite.config.ts"
+    "playground/*/oxlint.config.ts",
+    "playground/*/*/oxlint.config.mts",
+    "playground/*/packages/*/oxlint.config.ts"
   ],
-  "exclude": []
+  "exclude": ["test/fixtures/**"]
 }

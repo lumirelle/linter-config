@@ -1,224 +1,689 @@
-import type { Linter } from 'eslint'
-import process from 'node:process'
+import type { Rules } from '../src'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { eslint } from '../src/eslint'
-import { GLOB_ASTRO_TS, GLOB_MARKDOWN, GLOB_TS, GLOB_TSX } from '../src/globs'
+import oxlint from '../src'
+import { conditions, rules as inventory } from '../src/rules'
+import {
+  asRules,
+  configSource,
+  effectiveRules,
+  resolveConsumerConfig,
+} from './helpers/effective-config'
+import {
+  createNativeProject,
+  lintNativeProject,
+  ruleIdsFor,
+  runNativeOxlint,
+  PACKAGE_ENTRY_URL,
+} from './helpers/native-oxlint'
 
-type Options = Parameters<typeof eslint>[0]
+const TEST_EXCEPTION: Rules = { 'max-nested-callbacks': 'off' }
+const NODE_RULES = asRules(inventory.node)
+const NODE_COMMONJS_RULES = conditions.node.commonjsOnly
+const TYPESCRIPT_RULES = asRules(inventory.typescript)
+const TYPESCRIPT_TYPE_AWARE = conditions.typescript.typeAware
+const TYPESCRIPT_ESM_ONLY = conditions.typescript.esmOnly
 
-async function emission(options: Options = {}): Promise<Linter.Config[]> {
-  return eslint({ gitignore: false, isInEditor: false, ...options })
+const TYPESCRIPT_MODULE_RULES: Rules = { ...TYPESCRIPT_RULES, ...TYPESCRIPT_TYPE_AWARE.off }
+
+const TYPESCRIPT_ESM_RULES: Rules = {
+  ...TYPESCRIPT_MODULE_RULES,
+  ...TYPESCRIPT_ESM_ONLY,
 }
 
-function named(configs: Linter.Config[], name: string): Linter.Config {
-  const config = configs.find(config => config.name === name)
-  if (!config) {
-    throw new Error(`eslint() emitted no "${name}" object`)
-  }
-  return config
-}
-
-/** The house TypeScript parser options, as a plain object a test can read. */
-function parserOptions(config: Linter.Config): Record<string, unknown> {
-  return (config.languageOptions?.parserOptions ?? {}) as Record<string, unknown>
-}
-
-const TSCONFIG = { typescript: { tsconfigPath: 'tsconfig.json' } }
-
-describe('eslint() typescript module', () => {
-  it('emits the upstream setup, parser and rules objects under stable names', async () => {
-    const names = (await emission()).map(config => config.name)
-
-    // The whole order, because it is the override order both Emissions keep: the base Modules,
-    // then this one, then the Modules Upstream adds after it.
-    expect(names).toEqual([
-      'lumirelle/ignores',
-      'lumirelle/javascript/setup',
-      'lumirelle/javascript/rules',
-      'lumirelle/eslint-comments/rules',
-      'lumirelle/command/rules',
-      'lumirelle/perfectionist/setup',
-      'lumirelle/typescript/setup',
-      'lumirelle/typescript/parser',
-      'lumirelle/typescript/rules',
-      'lumirelle/node/setup',
-      'lumirelle/node/rules',
-      'lumirelle/jsdoc/setup',
-      'lumirelle/jsdoc/rules',
-      'lumirelle/imports/rules',
-      'lumirelle/e18e/rules',
-      'lumirelle/unicorn/setup',
-      'lumirelle/unicorn/rules',
-      'lumirelle/regexp/rules',
-      'lumirelle/jsonc/setup',
-      'lumirelle/jsonc/rules',
-      'lumirelle/sort/package-json',
-      'lumirelle/sort/tsconfig-json',
-      'lumirelle/yaml/setup',
-      'lumirelle/yaml/rules',
-      'lumirelle/toml/setup',
-      'lumirelle/toml/rules',
-      'lumirelle/markdown/setup',
-      'lumirelle/markdown/processor',
-      'lumirelle/markdown/parser',
-      'lumirelle/markdown/rules',
-      'lumirelle/markdown/disables/code',
-      'lumirelle/test/setup',
-      'lumirelle/test/rules',
-      'lumirelle/disables/scripts',
-      'lumirelle/disables/cli',
-      'lumirelle/disables/bin',
-      'lumirelle/disables/dts',
-      'lumirelle/disables/cjs',
-      'lumirelle/disables/config-files',
+describe('typescript rule inventory', () => {
+  it('carries all 410 approved selections across every nonempty TypeScript plugin', () => {
+    expect(Object.keys(TYPESCRIPT_RULES)).toHaveLength(410)
+    const plugins = new Set(
+      Object.keys(TYPESCRIPT_RULES).map(rule =>
+        rule.includes('/') ? rule.slice(0, rule.indexOf('/')) : 'eslint',
+      ),
+    )
+    expect([...plugins].toSorted()).toEqual([
+      'eslint',
+      'import',
+      'jsdoc',
+      'oxc',
+      'promise',
+      'typescript',
+      'unicorn',
     ])
-  })
 
-  it('declares the ts plugin on the setup object, without globs', async () => {
-    const setup = named(await emission(), 'lumirelle/typescript/setup')
+    expect(TYPESCRIPT_RULES['typescript/no-redeclare']).toEqual([
+      'error',
+      { builtinGlobals: false },
+    ])
+    expect(TYPESCRIPT_RULES['typescript/no-misused-promises']).toEqual([
+      'error',
+      { checksVoidReturn: false },
+    ])
+    expect(TYPESCRIPT_RULES['typescript/strict-boolean-expressions']).toEqual([
+      'error',
+      { allowNullableBoolean: true, allowNullableObject: true },
+    ])
+    expect(TYPESCRIPT_TYPE_AWARE.off).toMatchObject({
+      'no-implied-eval': 'error',
+      'no-throw-literal': 'error',
+      'prefer-promise-reject-errors': 'error',
+      'require-await': 'error',
+      'unicorn/no-unnecessary-await': 'error',
+      'unicorn/prefer-string-starts-ends-with': 'error',
+      'unicorn/prefer-includes': 'error',
+    })
+    expect(TYPESCRIPT_TYPE_AWARE.on).toMatchObject({
+      'no-implied-eval': 'off',
+      'no-throw-literal': 'off',
+      'prefer-promise-reject-errors': 'off',
+      'require-await': 'off',
+      'unicorn/no-unnecessary-await': 'off',
+      'unicorn/prefer-string-starts-ends-with': 'off',
+      'unicorn/prefer-includes': 'off',
+    })
+    expect(TYPESCRIPT_ESM_ONLY).toEqual({
+      'unicorn/prefer-module': 'error',
+      'typescript/no-require-imports': 'error',
+    })
 
-    expect(Object.keys(setup.plugins ?? {}).sort()).toEqual(['antfu', 'ts'])
-    expect(setup.plugins?.ts?.rules?.['no-explicit-any']).toBeDefined()
-    expect(setup.files).toBeUndefined()
-    expect(setup.ignores).toBeUndefined()
-  })
-
-  it('scopes the parser and the rules to TypeScript files, as upstream does', async () => {
-    const configs = await emission()
-
-    for (const name of ['lumirelle/typescript/parser', 'lumirelle/typescript/rules']) {
-      expect(named(configs, name).files).toEqual([GLOB_TS, GLOB_TSX])
+    for (const semanticRule of [
+      'typescript/no-floating-promises',
+      'typescript/only-throw-error',
+      'typescript/prefer-promise-reject-errors',
+      'typescript/require-await',
+      'typescript/strict-boolean-expressions',
+    ]) {
+      expect(TYPESCRIPT_RULES[semanticRule]).toBeDefined()
     }
   })
 
-  it('wires the parser from the Plugin id instead of importing it in Source', async () => {
-    const parser = named(await emission(), 'lumirelle/typescript/parser').languageOptions?.parser
+  it('applies the exact reviewed TypeScript inventory on typed files when type-aware is off', async () => {
+    const config = await oxlint({ typescript: true })
 
-    // The Bundle resolves `ts` to `@typescript-eslint/parser`; the parser reports its own name.
-    expect(parser).toMatchObject({ meta: { name: 'typescript-eslint/parser' } })
-    expect(typeof (parser as { parseForESLint?: unknown }).parseForESLint).toBe('function')
-  })
+    for (const file of [
+      'src/index.ts',
+      'src/component.tsx',
+      'src/module.mts',
+      'src/types.d.ts',
+      'src/component.svelte',
+      'src/page.astro',
+      'components/Card.vue',
+      'scripts/config.ts',
+    ]) {
+      expect(effectiveRules(config, file)).toEqual(
+        file.endsWith('.vue') || file.endsWith('.svelte') || file.endsWith('.astro')
+          ? { ...TYPESCRIPT_MODULE_RULES, ...NODE_RULES }
+          : { ...TYPESCRIPT_ESM_RULES, ...NODE_RULES },
+      )
+    }
 
-  it('gives the parser the module source type and no type information by default', async () => {
-    const options = parserOptions(named(await emission(), 'lumirelle/typescript/parser'))
-
-    expect(options).toEqual({ extraFileExtensions: [], sourceType: 'module' })
-  })
-
-  it('carries the two presets as data, so the emitted rules are stable without a plugin object', async () => {
-    const rules = named(await emission(), 'lumirelle/typescript/rules').rules ?? {}
-
-    // From `strict`: an error. From `eslint-recommended`: core rules the TS parser covers.
-    expect(rules['ts/no-namespace']).toBe('error')
-    expect(rules['no-undef']).toBe('off')
-    // The house overrides of the presets.
-    expect(rules['ts/no-explicit-any']).toBe('off')
-    expect(rules['ts/consistent-type-definitions']).toEqual(['error', 'interface'])
-    expect(rules['ts/method-signature-style']).toEqual(['error', 'property'])
-    expect(Object.keys(rules)).toHaveLength(63)
-  })
-
-  it('leaves the type-aware rules out until a tsconfig is supplied', async () => {
-    const configs = await emission()
-    const names = configs.map(config => config.name)
-
-    expect(names).not.toContain('lumirelle/typescript/rules-type-aware')
-    expect(names).not.toContain('lumirelle/typescript/type-aware-parser')
-    expect(configs.some(config => 'ts/no-floating-promises' in (config.rules ?? {}))).toBe(false)
-  })
-
-  it('adds the type-aware parser and rules objects when tsconfigPath is supplied', async () => {
-    const configs = await emission(TSCONFIG)
-    const names = configs.map(config => config.name)
-
-    // The type-aware pair slots in after the parser and after the rules, as Upstream builds it.
-    expect(names.slice(0, 11)).toEqual([
-      'lumirelle/ignores',
-      'lumirelle/javascript/setup',
-      'lumirelle/javascript/rules',
-      'lumirelle/eslint-comments/rules',
-      'lumirelle/command/rules',
-      'lumirelle/perfectionist/setup',
-      'lumirelle/typescript/setup',
-      'lumirelle/typescript/parser',
-      'lumirelle/typescript/type-aware-parser',
-      'lumirelle/typescript/rules',
-      'lumirelle/typescript/rules-type-aware',
-    ])
-    expect(
-      named(configs, 'lumirelle/typescript/rules-type-aware').rules?.['ts/no-floating-promises'],
-    ).toBe('error')
-    expect(
-      Object.keys(named(configs, 'lumirelle/typescript/rules-type-aware').rules ?? {}),
-    ).toHaveLength(21)
-  })
-
-  it('points the type-aware parser at the tsconfig from the working directory', async () => {
-    const config = named(await emission(TSCONFIG), 'lumirelle/typescript/type-aware-parser')
-
-    expect(parserOptions(config)).toEqual({
-      extraFileExtensions: [],
-      sourceType: 'module',
-      projectService: { allowDefaultProject: ['./*.js'], defaultProject: 'tsconfig.json' },
-      tsconfigRootDir: process.cwd(),
+    expect(effectiveRules(config, 'src/module.cts')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
     })
-    expect(config.ignores).toEqual([`${GLOB_MARKDOWN}/**`, GLOB_ASTRO_TS])
+    expect(effectiveRules(config, 'src/sample.test.ts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+      ...TEST_EXCEPTION,
+      ...inventory.vitest,
+    })
+    expect(effectiveRules(config, 'src/__tests__/sample.ts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+      ...TEST_EXCEPTION,
+      ...inventory.vitest,
+    })
   })
 
-  it('requires an argument list for every function when the project is a library', async () => {
-    const rules = named(await emission({ type: 'lib' }), 'lumirelle/typescript/rules').rules ?? {}
+  it('keeps semantic declarations and retires nonsemantic fallbacks when type-aware is on', async () => {
+    const config = await oxlint({ typescript: true, typeAware: true })
 
-    expect(rules['ts/explicit-function-return-type']).toEqual([
+    const rules = effectiveRules(config, 'src/index.ts')
+    expect(rules).toEqual({
+      ...TYPESCRIPT_RULES,
+      ...TYPESCRIPT_TYPE_AWARE.on,
+      ...TYPESCRIPT_ESM_ONLY,
+      ...NODE_RULES,
+    })
+    expect(rules['typescript/only-throw-error']).toBe('error')
+    expect(rules['typescript/no-floating-promises']).toBe('error')
+    expect(rules['typescript/strict-boolean-expressions']).toEqual([
       'error',
-      {
-        allowExpressions: true,
-        allowHigherOrderFunctions: true,
-        allowIIFEs: true,
+      { allowNullableBoolean: true, allowNullableObject: true },
+    ])
+    expect(rules['no-throw-literal']).toBe('off')
+    expect(rules['unicorn/prefer-includes']).toBe('off')
+  })
+
+  it('selects ESM-only TypeScript rules from the manifest type and typed extensions', () => {
+    const commonjs = resolveConsumerConfig(
+      { typescript: true },
+      { name: 'commonjs-fixture', type: 'commonjs', devDependencies: { typescript: '*' } },
+    )
+    expect(effectiveRules(commonjs, 'src/ambiguous.ts')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
+    expect(effectiveRules(commonjs, 'src/component.tsx')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
+    expect(effectiveRules(commonjs, 'src/commonjs.cts')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
+    expect(effectiveRules(commonjs, 'src/esm.mts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
+
+    const esm = resolveConsumerConfig(
+      { typescript: true },
+      { name: 'esm-fixture', type: 'module', devDependencies: { typescript: '*' } },
+    )
+    expect(effectiveRules(esm, 'src/ambiguous.ts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
+    expect(effectiveRules(esm, 'src/component.tsx')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
+    expect(effectiveRules(esm, 'src/esm.mts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
+    expect(effectiveRules(esm, 'src/commonjs.cts')).toEqual({
+      ...TYPESCRIPT_MODULE_RULES,
+      ...NODE_RULES,
+      ...NODE_COMMONJS_RULES,
+    })
+  })
+
+  it('detects both TypeScript signals and honors explicit enable and disable toggles', () => {
+    for (const signal of ['typescript', '@typescript/native-preview']) {
+      const config = resolveConsumerConfig(
+        {},
+        { name: 'signal-fixture', type: 'module', devDependencies: { [signal]: '*' } },
+      )
+      expect(effectiveRules(config, 'src/index.ts')).toEqual({
+        ...TYPESCRIPT_ESM_RULES,
+        ...NODE_RULES,
+      })
+    }
+
+    const forced = resolveConsumerConfig({ typescript: true }, { name: 'forced', type: 'module' })
+    expect(effectiveRules(forced, 'src/index.ts')).toEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+    })
+
+    const disabled = resolveConsumerConfig(
+      { typescript: false },
+      { name: 'disabled', type: 'module', devDependencies: { typescript: '*' } },
+    )
+    const rules = effectiveRules(disabled, 'src/index.ts')
+    expect(rules['typescript/no-explicit-any']).toBeUndefined()
+    expect(rules['no-throw-literal']).toBe('error')
+    const commonjs = resolveConsumerConfig({ typescript: false }, { name: 'cjs', type: 'commonjs' })
+    for (const file of ['src/index.ts', 'src/component.tsx']) {
+      expect(effectiveRules(disabled, file)['unicorn/prefer-module']).toBe('error')
+      expect(effectiveRules(commonjs, file)['unicorn/prefer-module']).toBeUndefined()
+    }
+    expect(effectiveRules(commonjs, 'src/index.mts')['unicorn/prefer-module']).toBe('error')
+  })
+
+  it('keeps semantic declarations and applies the overridesTypeAware precedence hook', async () => {
+    const config = await oxlint({ typescript: true })
+    expect(effectiveRules(config, 'src/index.ts')).toMatchObject({
+      'typescript/no-floating-promises': 'error',
+      'typescript/only-throw-error': 'error',
+      'typescript/prefer-promise-reject-errors': 'error',
+      'typescript/require-await': 'error',
+      'typescript/strict-boolean-expressions': [
+        'error',
+        { allowNullableBoolean: true, allowNullableObject: true },
+      ],
+      'typescript/no-misused-promises': ['error', { checksVoidReturn: false }],
+    })
+
+    const layered = await oxlint({
+      overrides: { typescript: { 'typescript/no-floating-promises': 'error' } },
+      typescript: {
+        overrides: { 'typescript/no-floating-promises': 'off' },
+        overridesTypeAware: { 'typescript/no-floating-promises': 'warn' },
       },
-    ])
+    })
+    expect(effectiveRules(layered, 'src/index.ts')['typescript/no-floating-promises']).toBe('warn')
+
+    const appended = await oxlint(
+      {
+        typescript: {
+          overridesTypeAware: { 'typescript/no-floating-promises': 'warn' },
+        },
+      },
+      {
+        files: ['src/**/*.ts'],
+        rules: { 'typescript/no-floating-promises': 'off' },
+      },
+    )
+    expect(effectiveRules(appended, 'src/index.ts')['typescript/no-floating-promises']).toBe('off')
   })
 
-  it('widens the scope and the parser extensions through componentExts', async () => {
-    const configs = await emission({ componentExts: ['vue'] })
+  it('keeps JavaScript overrides isolated from TypeScript and falls back to JavaScript when disabled', async () => {
+    const isolated = await oxlint({
+      javascript: { overrides: { 'no-debugger': 'off' } },
+      typescript: {
+        overrides: { 'no-debugger': 'warn', 'typescript/no-explicit-any': 'warn' },
+      },
+    })
+    expect(effectiveRules(isolated, 'src/index.ts')['no-debugger']).toBe('warn')
+    expect(effectiveRules(isolated, 'src/index.js')['no-debugger']).toBe('off')
+    expect(effectiveRules(isolated, 'src/index.js')['typescript/no-explicit-any']).toBeUndefined()
 
-    expect(named(configs, 'lumirelle/typescript/rules').files).toEqual([
-      GLOB_TS,
-      GLOB_TSX,
-      '**/*.vue',
-    ])
-    expect(
-      parserOptions(named(configs, 'lumirelle/typescript/parser')).extraFileExtensions,
-    ).toEqual(['.vue'])
+    const isolatedReverse = await oxlint({
+      javascript: { overrides: { 'no-alert': 'error' } },
+      typescript: { overrides: { 'no-alert': 'off' } },
+    })
+    expect(effectiveRules(isolatedReverse, 'src/index.js')['no-alert']).toBe('error')
+    expect(effectiveRules(isolatedReverse, 'src/index.ts')['no-alert']).toBe('off')
+
+    const fallback = await oxlint({
+      typescript: false,
+      javascript: { overrides: { 'no-debugger': 'error' } },
+    })
+    expect(effectiveRules(fallback, 'src/index.ts')['no-debugger']).toBe('error')
+    expect(effectiveRules(fallback, 'src/index.ts')['typescript/no-explicit-any']).toBeUndefined()
+    expect(effectiveRules(fallback, 'src/component.tsx')['no-debugger']).toBe('error')
+    expect(effectiveRules(fallback, 'components/Card.vue')['no-debugger']).toBe('error')
   })
 
-  it('is off when the caller turns typescript off', async () => {
-    const names = (await emission({ typescript: false })).map(config => config.name ?? '')
+  it('reports TypeScript baseline diagnostics instead of JavaScript fallback when detected', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-ts-detected-',
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
-    expect(names.some(name => name.startsWith('lumirelle/typescript/'))).toBe(false)
+export default oxlint({
+  typescript: {
+    overrides: { 'typescript/no-explicit-any': 'error' },
+  },
+})
+`,
+      {
+        'src/typed.ts': 'export const value: any = 1\n',
+      },
+    )
+    try {
+      const result = lintNativeProject(fixture.directory)
+      expect(result.status).toBe(1)
+      expect(result.diagnostics.map(item => [item.file, item.ruleId])).toContainEqual([
+        'src/typed.ts',
+        'typescript/no-explicit-any',
+      ])
+    } finally {
+      fixture.remove()
+    }
   })
 })
 
-describe('eslint() typescript erasableOnly', () => {
-  it('adds no erasable object by default', async () => {
-    const names = (await emission(TSCONFIG)).map(config => config.name)
+describe('typescript diagnostics in real Oxlint 1.98 fixtures', () => {
+  it('reports positive and negative fixtures for every nonempty TypeScript plugin', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-ts-plugins-',
+      configSource(),
+      {
+        'src/clean.ts': 'export const cleanValue = 1\n',
+        'src/eslint.ts': 'debugger\n',
+        'src/import.ts':
+          "import dep from './dep'\nconst before = dep\nimport other from './dep'\nexport const value = before + other\n",
+        'src/dep.ts': 'export default 1\n',
+        'src/jsdoc.ts': '/**\n * @bogus tag\n */\nexport const value = 1\n',
+        'src/oxc.ts': 'export const enum Mode { On = 1 }\n',
+        'src/promise.ts':
+          'export const pending = new Promise((reject, resolve) => {\n  resolve(1)\n})\n',
+        'src/typescript.ts': 'export const value: any = 1\n',
+        'src/component.tsx':
+          'export const value: any = 1\nexport default function Component() { return <div /> }\n',
+        'src/unicorn.ts': "export const found = 'abcdef'.indexOf('cd') !== -1\n",
+      },
+      {
+        name: 'plugin-fixture',
+        private: true,
+        type: 'module',
+        devDependencies: { typescript: '*' },
+      },
+    )
+    try {
+      const result = lintNativeProject(fixture.directory)
+      expect(result.status).toBe(1)
+      expect(result.files).toBe(10)
 
-    expect(names).not.toContain('lumirelle/typescript/erasable-syntax-only')
+      expect(ruleIdsFor(result, 'src/clean.ts')).toEqual([])
+      expect(ruleIdsFor(result, 'src/eslint.ts')).toContain('no-debugger')
+      expect(ruleIdsFor(result, 'src/import.ts')).toContain('import/first')
+      expect(ruleIdsFor(result, 'src/jsdoc.ts')).toContain('jsdoc/check-tag-names')
+      expect(ruleIdsFor(result, 'src/oxc.ts')).toContain('oxc/no-const-enum')
+      expect(ruleIdsFor(result, 'src/promise.ts')).toContain('promise/param-names')
+      expect(ruleIdsFor(result, 'src/typescript.ts')).toContain('typescript/no-explicit-any')
+      expect(ruleIdsFor(result, 'src/component.tsx')).toContain('typescript/no-explicit-any')
+      expect(ruleIdsFor(result, 'src/unicorn.ts')).toContain('unicorn/prefer-includes')
+    } finally {
+      fixture.remove()
+    }
   })
 
-  it('adds the peer erasable-syntax-only plugin and its five rules when asked', async () => {
-    const config = named(
-      await emission({ typescript: { erasableOnly: true } }),
-      'lumirelle/typescript/erasable-syntax-only',
+  it('reports conditional ES module rules for typed extensions and the manifest type', () => {
+    const requireSource = "const fs = require('node:fs')\nmodule.exports = { fs }\ndebugger\n"
+    const esm = createNativeProject(
+      'lumirelle-native-ts-esm-',
+      configSource(),
+      {
+        'src/module.ts': requireSource,
+        'src/module.cts': requireSource,
+        'src/module.mts': requireSource,
+        'src/component.tsx': requireSource,
+      },
+      { name: 'esm-fixture', private: true, type: 'module', devDependencies: { typescript: '*' } },
     )
+    try {
+      const result = lintNativeProject(esm.directory)
+      for (const file of [
+        'src/module.ts',
+        'src/module.cts',
+        'src/module.mts',
+        'src/component.tsx',
+      ]) {
+        expect(ruleIdsFor(result, file)).toContain('no-debugger')
+      }
+      for (const file of ['src/module.ts', 'src/module.mts', 'src/component.tsx']) {
+        expect(ruleIdsFor(result, file)).toContain('typescript/no-require-imports')
+        expect(ruleIdsFor(result, file)).toContain('unicorn/prefer-module')
+      }
+      expect(ruleIdsFor(result, 'src/module.cts')).not.toContain('typescript/no-require-imports')
+      expect(ruleIdsFor(result, 'src/module.cts')).not.toContain('unicorn/prefer-module')
+    } finally {
+      esm.remove()
+    }
 
-    expect(Object.keys(config.plugins ?? {})).toEqual(['erasable-syntax-only'])
-    expect(config.plugins?.['erasable-syntax-only']).toBeDefined()
-    expect(config.rules).toEqual({
-      'erasable-syntax-only/enums': 'error',
-      'erasable-syntax-only/export-aliases': 'error',
-      'erasable-syntax-only/import-aliases': 'error',
-      'erasable-syntax-only/namespaces': 'error',
-      'erasable-syntax-only/parameter-properties': 'error',
-    })
+    const commonjs = createNativeProject(
+      'lumirelle-native-ts-commonjs-',
+      configSource(),
+      {
+        'src/ambiguous.ts': requireSource,
+        'src/ambiguous.tsx': requireSource,
+        'src/esm.mts': requireSource,
+        'src/commonjs.cts': requireSource,
+      },
+      {
+        name: 'commonjs-fixture',
+        private: true,
+        type: 'commonjs',
+        devDependencies: { typescript: '*' },
+      },
+    )
+    try {
+      const result = lintNativeProject(commonjs.directory)
+      for (const file of ['src/ambiguous.ts', 'src/ambiguous.tsx', 'src/commonjs.cts']) {
+        expect(ruleIdsFor(result, file)).not.toContain('typescript/no-require-imports')
+        expect(ruleIdsFor(result, file)).not.toContain('unicorn/prefer-module')
+      }
+      expect(ruleIdsFor(result, 'src/esm.mts')).toContain('typescript/no-require-imports')
+      expect(ruleIdsFor(result, 'src/esm.mts')).toContain('unicorn/prefer-module')
+      for (const file of [
+        'src/ambiguous.ts',
+        'src/ambiguous.tsx',
+        'src/esm.mts',
+        'src/commonjs.cts',
+      ]) {
+        expect(ruleIdsFor(result, file)).toContain('no-debugger')
+      }
+    } finally {
+      commonjs.remove()
+    }
+  })
+
+  it('falls back to JavaScript rules on typed files when TypeScript is explicitly disabled', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-ts-fallback-',
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+
+export default oxlint({
+  typescript: false,
+  javascript: { overrides: { 'no-debugger': 'error' } },
+  overrides: { typescript: { 'typescript/no-explicit-any': 'error' } },
+})
+`,
+      {
+        'src/fallback.ts': 'debugger\nexport const value: any = 1\n',
+        'src/fallback.tsx':
+          'debugger\nexport const value: any = 1\nexport default function Card() { return <div /> }\n',
+        'src/fallback.mts': 'debugger\nmodule.exports = { value: 1 as any }\n',
+        'src/fallback.cts': 'debugger\nmodule.exports = { value: 1 as any }\n',
+      },
+      {
+        name: 'fallback-fixture',
+        private: true,
+        type: 'module',
+        devDependencies: { typescript: '*' },
+      },
+    )
+    try {
+      const result = lintNativeProject(fixture.directory)
+      for (const file of [
+        'src/fallback.ts',
+        'src/fallback.tsx',
+        'src/fallback.mts',
+        'src/fallback.cts',
+      ]) {
+        expect(ruleIdsFor(result, file)).toContain('no-debugger')
+        expect(ruleIdsFor(result, file)).not.toContain('typescript/no-explicit-any')
+      }
+      expect(ruleIdsFor(result, 'src/fallback.mts')).toContain('unicorn/prefer-module')
+      expect(ruleIdsFor(result, 'src/fallback.cts')).not.toContain('unicorn/prefer-module')
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('keeps JavaScript and TypeScript overrides isolated in real diagnostics', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-ts-isolation-',
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+
+export default oxlint({
+  javascript: {
+    overrides: { 'no-debugger': 'off', 'no-alert': 'error' },
+  },
+  typescript: {
+    overrides: { 'no-alert': 'off' },
+  },
+})
+`,
+      {
+        'src/js.js': "debugger\nalert('js')\n",
+        'src/ts.ts': "debugger\nalert('ts')\n",
+      },
+      {
+        name: 'isolation-fixture',
+        private: true,
+        type: 'module',
+        devDependencies: { typescript: '*' },
+      },
+    )
+    try {
+      const result = lintNativeProject(fixture.directory)
+      expect(result.diagnostics.map(item => `${item.file}:${item.ruleId}`)).toEqual([
+        'src/js.js:no-alert',
+        'src/ts.ts:no-debugger',
+      ])
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('exercises the TypeScript no-redeclare builtinGlobals option', () => {
+    const source = (overrides: Record<string, unknown>): string =>
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+
+export default oxlint({
+  typescript: {
+    overrides: { 'no-var': 'off', 'prefer-const': 'off', ...${JSON.stringify(overrides)} },
+  },
+})
+`
+    const files = { 'src/global.ts': 'var Object = 1\n' }
+    const manifest = {
+      name: 'redeclare-fixture',
+      private: true,
+      type: 'module',
+      devDependencies: { typescript: '*' },
+    }
+    const relaxed = createNativeProject(
+      'lumirelle-native-ts-redeclare-off-',
+      source({}),
+      files,
+      manifest,
+    )
+    try {
+      const result = lintNativeProject(relaxed.directory)
+      expect(result.status).toBe(0)
+      expect(result.diagnostics).toEqual([])
+    } finally {
+      relaxed.remove()
+    }
+
+    const strict = createNativeProject(
+      'lumirelle-native-ts-redeclare-on-',
+      source({ 'typescript/no-redeclare': ['error', { builtinGlobals: true }] }),
+      files,
+      manifest,
+    )
+    try {
+      const result = runNativeOxlint(strict.directory, [
+        '--format',
+        'json',
+        '--config',
+        join(strict.directory, 'oxlint.config.mjs'),
+        'src',
+      ])
+      expect(result.status).toBe(1)
+      const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{'))) as {
+        diagnostics: { message: string }[]
+      }
+      expect(report.diagnostics).toHaveLength(1)
+      expect(report.diagnostics[0]?.message).toContain(
+        "'Object' is already defined as a built-in global variable",
+      )
+    } finally {
+      strict.remove()
+    }
+  })
+
+  it('reports conditional TypeScript type-aware fallbacks in real diagnostics', () => {
+    const source = (typeAware: boolean): string =>
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+
+export default oxlint({ typescript: true, typeAware: ${typeAware} })
+`
+    const files = {
+      'src/fallback.ts':
+        "export async function work(): Promise<number> {\n  return 1\n}\nexport const found = 'abcdef'.indexOf('cd') !== -1\n",
+    }
+    const manifest = {
+      name: 'type-aware-fallback-fixture',
+      private: true,
+      type: 'module',
+      devDependencies: { typescript: '*' },
+    }
+    const off = createNativeProject(
+      'lumirelle-native-ts-aware-off-',
+      source(false),
+      files,
+      manifest,
+    )
+    try {
+      const result = lintNativeProject(off.directory)
+      expect(ruleIdsFor(result, 'src/fallback.ts')).toContain('require-await')
+      expect(ruleIdsFor(result, 'src/fallback.ts')).toContain('unicorn/prefer-includes')
+    } finally {
+      off.remove()
+    }
+
+    const on = createNativeProject('lumirelle-native-ts-aware-on-', source(true), files, manifest)
+    try {
+      const result = lintNativeProject(on.directory)
+      expect(ruleIdsFor(result, 'src/fallback.ts')).not.toContain('require-await')
+      expect(ruleIdsFor(result, 'src/fallback.ts')).not.toContain('unicorn/prefer-includes')
+    } finally {
+      on.remove()
+    }
+  })
+
+  it('covers declarations, tests and config scripts without changing test exceptions', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-ts-surfaces-',
+      configSource(),
+      {
+        'src/types.d.ts': 'declare const value: any\n',
+        'src/clean-types.d.ts': 'declare const cleanValue: string\n',
+        'src/sample.test.ts':
+          'export const value: any = 1\nexport const nested = a(() => b(() => c(() => d(() => 1))))\n',
+        'src/production.ts': 'export const nested = a(() => b(() => c(() => d(() => 1))))\n',
+        'scripts/config.ts': 'debugger\n',
+        'config/vite.config.ts': 'debugger\n',
+      },
+      {
+        name: 'surface-fixture',
+        private: true,
+        type: 'module',
+        devDependencies: { typescript: '*' },
+      },
+    )
+    try {
+      const result = lintNativeProject(fixture.directory, ['src', 'scripts', 'config'])
+      expect(ruleIdsFor(result, 'src/types.d.ts')).toContain('typescript/no-explicit-any')
+      expect(ruleIdsFor(result, 'src/clean-types.d.ts')).not.toContain('typescript/no-explicit-any')
+      expect(ruleIdsFor(result, 'src/sample.test.ts')).toContain('typescript/no-explicit-any')
+      expect(ruleIdsFor(result, 'src/sample.test.ts')).not.toContain('max-nested-callbacks')
+      expect(ruleIdsFor(result, 'src/production.ts')).toContain('max-nested-callbacks')
+      expect(ruleIdsFor(result, 'scripts/config.ts')).toContain('no-debugger')
+      expect(ruleIdsFor(result, 'config/vite.config.ts')).toContain('no-debugger')
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('layers TypeScript checks on typed Vue components and retires JavaScript-only rules', () => {
+    const fixture = createNativeProject(
+      'lumirelle-native-ts-vue-',
+      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+
+export default oxlint({
+  javascript: { overrides: { 'no-undef': 'error' } },
+})
+`,
+      {
+        'components/Card.vue':
+          '<script setup lang="ts">\nconst value: any = 1\ndebugger\n</script>\n<template><div /></template>\n',
+      },
+      {
+        name: 'vue-typescript-fixture',
+        private: true,
+        type: 'module',
+        dependencies: { vue: '*' },
+        devDependencies: { typescript: '*' },
+      },
+    )
+    try {
+      const result = lintNativeProject(fixture.directory, ['components'])
+      const rules = ruleIdsFor(result, 'components/Card.vue')
+      expect(rules).toContain('typescript/no-explicit-any')
+      expect(rules).toContain('no-debugger')
+      expect(rules).not.toContain('no-undef')
+    } finally {
+      fixture.remove()
+    }
   })
 })

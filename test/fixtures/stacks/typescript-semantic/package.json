@@ -1,0 +1,8 @@
+{
+  "name": "typescript-semantic-fixture",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "typescript": "*"
+  }
+}

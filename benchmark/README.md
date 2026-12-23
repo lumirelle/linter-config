@@ -22,14 +22,6 @@ Use `--smoke` to check the setup quickly. It runs each config once on a fresh di
 once on a reused directory, with one file of each kind. It leaves `benchmark/evidence.json`
 untouched unless you specify that path with `--output`.
 
-If you've already built the package, you can run the benchmark directly:
-
-```sh
-nub benchmark/index.ts
-nub benchmark/index.ts --smoke
-nub benchmark/index.ts --output benchmark/evidence.json
-```
-
 ## What the Benchmark Compares
 
 | Config    | Contents of `oxlint.config.ts`                                                    |

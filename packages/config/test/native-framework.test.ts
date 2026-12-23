@@ -1,6 +1,6 @@
 import type { RuleConfig, Rules } from '../src'
 import { describe, expect, it } from 'vitest'
-import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from '../src/native/framework-rules'
+import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from '../src/framework-rules'
 import { effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 

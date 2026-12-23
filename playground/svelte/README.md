@@ -14,7 +14,7 @@ A Svelte component consumer of the public native Oxlint configuration. Oxlint na
 
 Oxlint checks only extracted `<script>` regions. Svelte markup, template expressions, styles, non-JS data and Svelte-specific rules are not promised. Component rules match the physical `.svelte` path rather than each embedded script's language: a JavaScript `<script>` in a typed project uses the TypeScript baseline, while a `lang="ts"` script in a JavaScript project uses the JavaScript baseline.
 
-See [Native Oxlint Coordination](../../packages/config/src/native/README.md#vue-and-native-component-scripts) for the component scope contract and physical-path limits.
+See [Native Oxlint Coordination](../../packages/config/src/README.md#vue-and-native-component-scripts) for the component scope contract and physical-path limits.
 
 ## Running
 

@@ -1,12 +1,12 @@
 import type { Rules } from '../src'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { conditions, rules as inventory } from '../src/native/rules'
+import { conditions, rules as inventory } from '../src/rules'
 import {
   TYPESCRIPT_ESM_ONLY,
   TYPESCRIPT_RULES,
   TYPESCRIPT_TYPE_AWARE,
-} from '../src/native/rules/typescript'
+} from '../src/rules/typescript'
 import { effectiveRules, resolveConsumerConfig } from './helpers/effective-config'
 import {
   createNativeProject,

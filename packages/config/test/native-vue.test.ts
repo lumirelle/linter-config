@@ -1,7 +1,7 @@
 import type { Rules } from '../src'
 import { describe, expect, it } from 'vitest'
-import { conditions, rules as inventory } from '../src/native/rules'
-import { asRules } from '../src/native/rules/as-rules'
+import { conditions, rules as inventory } from '../src/rules'
+import { asRules } from '../src/rules/as-rules'
 import {
   configSource,
   effectiveGlobals,

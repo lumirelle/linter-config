@@ -1,6 +1,6 @@
 # Native Oxlint Coordination
 
-The native factory coordinates type-aware rule selection between root and nested Oxlint configs. Both options are emitted only when explicitly supplied, including `false`. Oxlint owns discovery, validation and backend resolution. The single approved rule inventory lives in `src/native/rules.ts`; each target's reviewed slice is re-exported from it.
+The native factory coordinates type-aware rule selection between root and nested Oxlint configs. Both options are emitted only when explicitly supplied, including `false`. Oxlint owns discovery, validation and backend resolution. The single approved rule inventory lives in `src/rules.ts`; each target's reviewed slice is re-exported from it.
 
 ## Framework Rule Inventory
 
@@ -18,7 +18,7 @@ Rule precedence runs from built-in defaults and conditions through top-level `ov
 
 Direct `jest` and `vitest` dependencies in the nearest manifest activate the corresponding runner blocks. Explicit booleans override detection, and an option object enables the runner with its custom scope and overrides. Conventional tests keep both active runners on their default scopes, so both reviewed inventories overlap there until the suites are split. A runner's `files` option replaces only that runner's scope for its complete rule set and overrides.
 
-`lumirelle/jest` and `lumirelle/vitest` carry the exact `rules.jest` and `rules.vitest` selections from `src/native/rules.ts`, preserving every severity and option, including the warning-level `vitest/warn-todo`. Top-level `overrides.jest` or `overrides.vitest` apply before block-level overrides, and both stay inside the runner's resolved scope. Disabled runners emit neither rules nor scoped overrides.
+`lumirelle/jest` and `lumirelle/vitest` carry the exact `rules.jest` and `rules.vitest` selections from `src/rules.ts`, preserving every severity and option, including the warning-level `vitest/warn-todo`. Top-level `overrides.jest` or `overrides.vitest` apply before block-level overrides, and both stay inside the runner's resolved scope. Disabled runners emit neither rules nor scoped overrides.
 
 `conditions.tests.rules` turns `max-nested-callbacks` off after the language baselines on conventional tests regardless of runner activation and on the union of every active runner scope, including explicit replacement globs. The runner rule blocks themselves keep their own replacement scopes, so Jest rules never leak into a Vitest-only scope and vice versa. Conventional tests retain the exception even when both runners are disabled or split, while ordinary files and unconventional files outside every active runner scope keep the baseline `max-nested-callbacks` selection.
 
@@ -41,7 +41,7 @@ The TypeScript conditional selections apply `conditions.typescript.esmOnly` afte
 ## Conditional Replacements
 
 Semantic selection swaps syntax-only checks for type-aware equivalents without changing the single
-approved rule inventory in `src/native/rules.ts`. The JavaScript condition keeps
+approved rule inventory in `src/rules.ts`. The JavaScript condition keeps
 `no-throw-literal` and `prefer-promise-reject-errors` enabled when type-aware selection is off. When
 it is on, those two rules turn off and `typescript/only-throw-error` and
 `typescript/prefer-promise-reject-errors` take their place. The same choice applies to JavaScript

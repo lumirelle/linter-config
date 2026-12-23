@@ -3,7 +3,7 @@ import type { Rules } from '../src'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { conditions, rules as inventory } from '../src/native/rules'
+import { conditions, rules as inventory } from '../src/rules'
 import { effectiveRules } from './helpers/effective-config'
 import { runNativeOxlint } from './helpers/native-oxlint'
 
@@ -116,7 +116,7 @@ describe('the repository native configuration', () => {
   })
 
   it.each([
-    'packages/config/src/native/blocks.ts',
+    'packages/config/src/blocks.ts',
     'oxlint.config.ts',
     'docs/.vitepress/config.ts',
     'taze.config.js',

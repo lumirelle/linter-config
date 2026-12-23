@@ -43,7 +43,7 @@ configuration. Explicit options override detection; semantic activation never do
 _Avoid_: auto-activation, workspace crawl
 
 **Inventory**:
-The single reviewed rule selection in [`packages/config/src/native/rules.ts`](packages/config/src/native/rules.ts),
+The single reviewed rule selection in [`packages/config/src/rules.ts`](packages/config/src/rules.ts),
 including conditional selections and their severities and options.
 _Avoid_: generated table, rule map, coverage report
 

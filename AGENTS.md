@@ -32,8 +32,8 @@ are no linter subpaths. Oxlint checks code and Oxfmt owns formatting.
   `mise run docs build` for the documentation site, and `mise run formatter-gate` for the
   Oxlint/Oxfmt handoff.
 - **Architecture:** native configuration, detection, scopes and semantic coordination live in
-  `packages/config/src/native/`. The approved rule inventory is
-  `packages/config/src/native/rules.ts`; keep one inventory rather than generated rule tables.
+  `packages/config/src/`. The approved rule inventory is
+  `packages/config/src/rules.ts`; keep one inventory rather than generated rule tables.
 - **Examples:** runnable Stack examples live under `playground/<stack>/`; `playground/README.md`
   describes the layout and tasks.
 - **Alpha contract:** the next major version is still in alpha testing. Keep the CAUTION alert in

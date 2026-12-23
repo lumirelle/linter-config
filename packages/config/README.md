@@ -188,7 +188,7 @@ See the [playground index][playground] for the layout and the projects each Stac
 <!-- Repository links: absolute, so this README resolves from both the repository root and packages/config/ -->
 
 [playground]: https://github.com/lumirelle/linter-config/blob/main/playground/README.md
-[native-notes]: https://github.com/lumirelle/linter-config/blob/main/packages/config/src/native/README.md
+[native-notes]: https://github.com/lumirelle/linter-config/blob/main/packages/config/src/README.md
 [docs-configuration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md
 [docs-type-aware]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/type-aware.md
 [docs-components]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/components.md

@@ -1,7 +1,7 @@
 import type { RuleConfig, Rules } from '../src'
 import type { Diagnostic } from './helpers/oxlint-binary'
 import { describe, expect, it } from 'vitest'
-import { conditions, rules as inventory } from '../src/native/rules'
+import { conditions, rules as inventory } from '../src/rules'
 import { effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 

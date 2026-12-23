@@ -3,7 +3,7 @@ import type { NativeBackend } from './helpers/native-oxlint'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { conditions, rules as inventory } from '../src/native/rules'
+import { conditions, rules as inventory } from '../src/rules'
 import { effectiveRules } from './helpers/effective-config'
 import {
   createNativeProject,

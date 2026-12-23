@@ -1,6 +1,6 @@
 import type { Rules } from '../src'
 import { describe, expect, it } from 'vitest'
-import { base, conditions, rules as inventory } from '../src/native/rules'
+import { base, conditions, rules as inventory } from '../src/rules'
 import { effectiveRules, resolveConsumerConfig } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 

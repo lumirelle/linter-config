@@ -14,7 +14,7 @@ An Astro page consumer of the public native Oxlint configuration. Oxlint nativel
 
 Only frontmatter and eligible `<script>` regions recognized natively by Oxlint are checked. Astro templates, template expressions, markup, styles, non-JS data and Astro-specific rules are not promised. Extracted regions match the physical `.astro` path rather than each embedded region's language: JavaScript frontmatter or scripts in a typed project use the TypeScript baseline, while TypeScript regions in a JavaScript project use the JavaScript baseline.
 
-See [Native Oxlint Coordination](../../packages/config/src/native/README.md#vue-and-native-component-scripts) for the component scope contract and physical-path limits.
+See [Native Oxlint Coordination](../../packages/config/src/README.md#vue-and-native-component-scripts) for the component scope contract and physical-path limits.
 
 ## Running
 

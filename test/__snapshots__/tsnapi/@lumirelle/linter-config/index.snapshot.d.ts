@@ -32,8 +32,8 @@ export interface TypeScriptOptions extends ModuleOptions {
 // #endregion
 
 // #region Types
-export type BlockName = 'javascript' | 'typescript' | 'jsx' | 'react' | 'nextjs' | 'vue' | 'node' | 'jest' | 'vitest';
-export type RuleConfig = NonNullable<OxlintConfig['rules']>[string];
+export type BlockName = "javascript" | "typescript" | "jsx" | "react" | "nextjs" | "vue" | "node" | "jest" | "vitest";
+export type RuleConfig = NonNullable<OxlintConfig["rules"]>[string];
 export type Rules = Record<string, RuleConfig>;
 // #endregion
 

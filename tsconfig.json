@@ -2,6 +2,7 @@
   "references": [
     { "path": "./benchmark/tsconfig.json" },
     { "path": "./packages/config/tsconfig.lib.json" },
+    { "path": "./packages/config/tsconfig.test.json" },
     { "path": "./tsconfig.node.json" }
   ],
   "files": []

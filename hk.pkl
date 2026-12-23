@@ -19,10 +19,10 @@ steps {
     }
   }
   ["oxfmt"] = Builtins.oxfmt
-  ["tsc"] = (Builtins.tsc) {
+  ["tsrs"] = (Builtins.tsc) {
     check = new CommandSpec {
       command = new Command {
-        argv = List("tsc", "--build", "--noEmit", "{{workspace_indicator}}")
+        argv = List("tsrs", "--build", "--noEmit", "{{workspace_indicator}}")
       }
       effect = "write"
     }

@@ -26,7 +26,10 @@
       "types": {
         "@lumirelle/tsconfig": "^0.2.0",
         "@types/node": "^22.20.8",
-        "typescript": "npm:typescript-native-bridge@^6.0.3-bridge.18.tsgo.7.0.2"
+        "typescript": "^7.1.2"
+      },
+      "types-legacy": {
+        "typescript": "^6.0.3"
       },
       "build": {
         "tsdown": "^0.23.1"
@@ -85,7 +88,6 @@
     "knip": "catalog:check",
     "oxfmt": "catalog:check",
     "oxlint": "catalog:check",
-    "oxlint-tsgolint": "catalog:check",
     "pkg-pr-new": "catalog:release",
     "publint": "catalog:check",
     "taze": "catalog:dev",
@@ -95,7 +97,6 @@
     "vitest": "catalog:test"
   },
   "overrides": {
-    "typescript": "catalog:types",
     "vite": "catalog:docs",
     "vue": "catalog:docs"
   }

@@ -11,7 +11,7 @@
     "floating-vue": "catalog:docs",
     "oxc-minify": "catalog:docs",
     "pinia": "catalog:docs",
-    "typescript": "catalog:types",
+    "typescript": "catalog:types-legacy",
     "unocss": "catalog:docs",
     "unplugin-vue-components": "catalog:docs",
     "vite": "catalog:docs",

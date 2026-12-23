@@ -107,6 +107,11 @@ Before comparing results from different runs, check the supporting data:
 
 ## Running the Tests
 
-Run `nub exec vitest run benchmark` to check file generation, timing statistics, run order,
-validation, cleanup, and a real smoke run. The repository's `mise run test` task also runs
-these tests.
+Run the test suite from the repository root:
+
+```sh
+mise run test
+```
+
+The benchmark tests cover file generation, timing statistics, run order, validation, and
+cleanup. They also run the benchmark in smoke mode.

@@ -1,0 +1,8 @@
+{
+  "extends": "@lumirelle/tsconfig/vue",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
+  },
+  "include": ["src/**/*", "*.d.ts"],
+  "exclude": ["src/**/*.test.*"]
+}

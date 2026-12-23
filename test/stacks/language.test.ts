@@ -80,13 +80,35 @@ describe('the TypeScript Stack example', () => {
     }
     const config = readFileSync(join(example.directory, 'oxlint.config.ts'), 'utf8')
     const tsconfig = JSON.parse(readFileSync(join(example.directory, 'tsconfig.json'), 'utf8')) as {
+      files?: string[]
+      references?: { path: string }[]
+    }
+    const lib = JSON.parse(readFileSync(join(example.directory, 'tsconfig.lib.json'), 'utf8')) as {
+      extends?: string
+      include?: string[]
+      exclude?: string[]
+    }
+    const test = JSON.parse(
+      readFileSync(join(example.directory, 'tsconfig.test.json'), 'utf8'),
+    ) as {
       include?: string[]
     }
 
     expect(manifest.devDependencies?.typescript).toBeDefined()
     expect(manifest.devDependencies?.tsrs).toBeDefined()
     expect(config).toMatch(/typeAware:\s*true/u)
-    expect(tsconfig.include).toContain('src/**/*')
+    expect(tsconfig.files).toEqual([])
+    expect(tsconfig.references?.map(reference => reference.path)).toEqual(
+      expect.arrayContaining([
+        './tsconfig.lib.json',
+        './tsconfig.test.json',
+        './tsconfig.node.json',
+      ]),
+    )
+    expect(lib.extends).toBe('@lumirelle/tsconfig/ts')
+    expect(lib.include).toContain('src/**/*')
+    expect(lib.exclude).toContain('src/**/*.test.*')
+    expect(test.include).toContain('src/**/*.test.*')
     for (const file of ['src/index.ts', 'src/greet.ts', 'src/types.d.ts']) {
       expect(existsSync(join(example.directory, file)), file).toBe(true)
     }
@@ -172,17 +194,22 @@ describe('the monorepo Stack example', () => {
 
     for (const file of [
       'tsconfig.json',
+      'tsconfig.node.json',
       'README.md',
       'tests/jest/basic.test.js',
       'tests/vitest/basic.test.js',
       'packages/core/package.json',
       'packages/core/oxlint.config.ts',
-      'packages/core/tsconfig.json',
+      'packages/core/tsconfig.lib.json',
+      'packages/core/tsconfig.test.json',
+      'packages/core/tsconfig.node.json',
       'packages/core/src/index.ts',
       'packages/core/src/greeting.test.ts',
       'packages/cli/package.json',
       'packages/cli/oxlint.config.ts',
-      'packages/cli/tsconfig.json',
+      'packages/cli/tsconfig.lib.json',
+      'packages/cli/tsconfig.test.json',
+      'packages/cli/tsconfig.node.json',
       'packages/cli/src/index.ts',
       'packages/cli/src/index.test.js',
     ]) {
@@ -207,6 +234,33 @@ describe('the monorepo Stack example', () => {
     expect(cli.dependencies?.['@lumirelle/example-monorepo-core']).toBeDefined()
     for (const config of ['packages/core/oxlint.config.ts', 'packages/cli/oxlint.config.ts']) {
       expect(readFileSync(join(example.directory, config), 'utf8')).not.toMatch(/typeAware/u)
+    }
+
+    const rootTsconfig = JSON.parse(
+      readFileSync(join(example.directory, 'tsconfig.json'), 'utf8'),
+    ) as {
+      files?: string[]
+      references?: { path: string }[]
+    }
+    expect(rootTsconfig.files).toEqual([])
+    expect(rootTsconfig.references?.map(reference => reference.path)).toEqual(
+      expect.arrayContaining([
+        './packages/core/tsconfig.lib.json',
+        './packages/core/tsconfig.test.json',
+        './packages/core/tsconfig.node.json',
+        './packages/cli/tsconfig.lib.json',
+        './packages/cli/tsconfig.test.json',
+        './packages/cli/tsconfig.node.json',
+        './tsconfig.node.json',
+      ]),
+    )
+    for (const packageName of ['core', 'cli']) {
+      const lib = JSON.parse(
+        readFileSync(join(example.directory, `packages/${packageName}/tsconfig.lib.json`), 'utf8'),
+      ) as { extends?: string; include?: string[]; exclude?: string[] }
+      expect(lib.extends).toBe('@lumirelle/tsconfig/ts')
+      expect(lib.include).toContain('src/**/*')
+      expect(lib.exclude).toContain('src/**/*.test.*')
     }
   })
 

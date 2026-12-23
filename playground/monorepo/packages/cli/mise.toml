@@ -4,7 +4,7 @@ _.path = ['{{config_root}}/node_modules/.bin']
 [tasks.build]
 description = "Build the CLI and its referenced core package."
 depends = "//playground/monorepo/packages/core:build"
-run = "tsdown"
+run = "tsdown --tsconfig tsconfig.lib.json"
 
 [tasks.test]
 description = "Run Jest against the CLI source."

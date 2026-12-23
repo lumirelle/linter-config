@@ -1,0 +1,10 @@
+{
+  "extends": "@lumirelle/tsconfig/ts",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "types": ["node"],
+    "allowJs": true
+  },
+  "include": ["scripts/**/*", "tests/**/*", "*.ts", "*.js"],
+  "exclude": []
+}

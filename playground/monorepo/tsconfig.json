@@ -1,4 +1,12 @@
 {
-  "files": [],
-  "references": [{ "path": "./packages/core" }, { "path": "./packages/cli" }]
+  "references": [
+    { "path": "./packages/core/tsconfig.lib.json" },
+    { "path": "./packages/core/tsconfig.test.json" },
+    { "path": "./packages/core/tsconfig.node.json" },
+    { "path": "./packages/cli/tsconfig.lib.json" },
+    { "path": "./packages/cli/tsconfig.test.json" },
+    { "path": "./packages/cli/tsconfig.node.json" },
+    { "path": "./tsconfig.node.json" }
+  ],
+  "files": []
 }

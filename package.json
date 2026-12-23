@@ -24,7 +24,7 @@
         "taze": "^21.3.0"
       },
       "types": {
-        "@lumirelle/tsconfig": "^0.2.0",
+        "@lumirelle/tsconfig": "^0.2.1",
         "@types/node": "^22.20.8",
         "typescript": "^7.1.2"
       },

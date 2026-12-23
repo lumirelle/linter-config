@@ -113,8 +113,8 @@ catalogs:
       version: 5.1.2
   types:
     '@lumirelle/tsconfig':
-      specifier: ^0.2.0
-      version: 0.2.0
+      specifier: ^0.2.1
+      version: 0.2.1
     '@types/node':
       specifier: ^22.20.8
       version: 22.20.8
@@ -142,7 +142,7 @@ importers:
         version: link:packages/config
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@7.1.2)
+        version: 0.2.1(typescript@7.1.2)
       '@types/node':
         specifier: catalog:types
         version: 22.20.8
@@ -205,7 +205,7 @@ importers:
         version: 1.2.4
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@6.0.3)
+        version: 0.2.1(typescript@6.0.3)
       '@shikijs/vitepress-twoslash':
         specifier: catalog:docs
         version: 4.8.0(supports-color@8.1.1)(typescript@6.0.3)
@@ -223,7 +223,7 @@ importers:
         version: 0.164.0
       pinia:
         specifier: catalog:docs
-        version: 4.1.1(@vue/devtools-api@8.2.1(typescript@6.0.3))(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3))
+        version: 4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3))
       typescript:
         specifier: catalog:types-legacy
         version: 6.0.3
@@ -257,7 +257,7 @@ importers:
     devDependencies:
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@7.1.2)
+        version: 0.2.1(typescript@7.1.2)
       minimatch:
         specifier: catalog:test
         version: 11.0.21
@@ -335,7 +335,7 @@ importers:
         version: 30.5.2(supports-color@8.1.1)
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@7.1.2)
+        version: 0.2.1(typescript@7.1.2)
       jest:
         specifier: catalog:test
         version: 30.5.2(@types/node@22.20.8)(supports-color@8.1.1)
@@ -350,7 +350,7 @@ importers:
     devDependencies:
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@7.1.2)
+        version: 0.2.1(typescript@7.1.2)
       tsdown:
         specifier: catalog:build
         version: 0.23.11(@arethetypeswrong/core@0.18.5)(@vue/language-core@3.4.4)(publint@0.3.25)(tsrs@7.1.0)(typescript@7.1.2)
@@ -368,7 +368,7 @@ importers:
         version: link:../../packages/config
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@7.1.2)
+        version: 0.2.1(typescript@7.1.2)
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -401,7 +401,7 @@ importers:
         version: link:../../packages/config
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@7.1.2)
+        version: 0.2.1(typescript@7.1.2)
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -425,7 +425,7 @@ importers:
         version: link:../../packages/config
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@7.1.2)
+        version: 0.2.1(typescript@7.1.2)
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -450,7 +450,7 @@ importers:
         version: link:../../packages/config
       '@lumirelle/tsconfig':
         specifier: catalog:types
-        version: 0.2.0(typescript@7.1.2)
+        version: 0.2.1(typescript@7.1.2)
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -833,9 +833,9 @@ packages:
   '@loaderkit/resolve@1.0.7':
     resolution: {integrity: sha512-+aKYfir2rtx8dJgKEDJvaMKFcLvPhV5Ph0LdRg0GntUvHpa28syhpEKQ4b3ds9JnuuhsiICDnpFfz7uLMrhaiw==}
 
-  '@lumirelle/tsconfig@0.2.0':
-    resolution: {integrity: sha512-CBDdCYr3fnCD+UjFgTcGR9buWpDziZFYRhotW4ni6T6TrpS2ogdFEujyc4ozxNsx8/wDFVF+HgLpKKKE8LaM+w==}
-    engines: {bun: '>1', node: '>22'}
+  '@lumirelle/tsconfig@0.2.1':
+    resolution: {integrity: sha512-XaXWu8LR/bqpdSQL2bYco5GC8CvB2VaSF0J1C0VDoHpCMv43nt7BpZVVvvtbMyxU+lxoUoFVZ/vQIYM/aKwe4w==}
+    engines: {bun: '>1', node: ^22 || ^24 || >=26}
     peerDependencies:
       typescript: '>=6.0.2'
 
@@ -5533,11 +5533,11 @@ snapshots:
 
   '@loaderkit/resolve@1.0.7': {}
 
-  '@lumirelle/tsconfig@0.2.0(typescript@6.0.3)':
+  '@lumirelle/tsconfig@0.2.1(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
 
-  '@lumirelle/tsconfig@0.2.0(typescript@7.1.2)':
+  '@lumirelle/tsconfig@0.2.1(typescript@7.1.2)':
     dependencies:
       typescript: 7.1.2
 
@@ -6737,18 +6737,18 @@ snapshots:
       '@vue/compiler-dom': 3.5.48
       '@vue/shared': 3.5.48
 
-  '@vue/devtools-api@8.2.1(typescript@6.0.3)':
+  '@vue/devtools-api@8.2.1':
     dependencies:
-      '@vue/devtools-kit': 8.2.1(typescript@6.0.3)
+      '@vue/devtools-kit': 8.2.1
 
-  '@vue/devtools-kit@8.2.1(typescript@6.0.3)':
+  '@vue/devtools-kit@8.2.1':
     dependencies:
       '@vue/devtools-shared': 8.2.1
       birpc: 2.9.0
       hookable: 5.5.3
       perfect-debounce: 2.1.0
     optionalDependencies:
-      vue: 3.5.48(typescript@6.0.3)
+      vue: 3.5.48(typescript@7.1.2)
 
   '@vue/devtools-shared@8.2.1': {}
 
@@ -6763,7 +6763,7 @@ snapshots:
       path-browserify: 1.0.1
       picomatch: 4.0.7
     optionalDependencies:
-      typescript: 7.1.2
+      typescript: 6.0.3
 
   '@vue/reactivity@3.5.48':
     dependencies:
@@ -8030,7 +8030,7 @@ snapshots:
       micromark-util-types: 2.0.3
       unist-util-stringify-position: 4.0.0
 
-  mdast-util-gfm-autolink-literal@2.1.2(supports-color@8.1.1):
+  mdast-util-gfm-autolink-literal@2.1.2:
     dependencies:
       '@types/mdast': 4.0.4
       ccount: 2.0.1
@@ -8075,7 +8075,7 @@ snapshots:
   mdast-util-gfm@3.1.0(supports-color@8.1.1):
     dependencies:
       mdast-util-from-markdown: 2.1.0(supports-color@8.1.1)
-      mdast-util-gfm-autolink-literal: 2.1.2(supports-color@8.1.1)
+      mdast-util-gfm-autolink-literal: 2.1.2
       mdast-util-gfm-footnote: 2.1.0(supports-color@8.1.1)
       mdast-util-gfm-strikethrough: 2.0.1(supports-color@8.1.1)
       mdast-util-gfm-table: 2.0.1(supports-color@8.1.1)
@@ -8678,9 +8678,9 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  pinia@4.1.1(@vue/devtools-api@8.2.1(typescript@6.0.3))(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)):
+  pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)):
     dependencies:
-      '@vue/devtools-api': 8.2.1(typescript@6.0.3)
+      '@vue/devtools-api': 8.2.1
       nostics: 1.4.0
       vue: 3.5.48(typescript@6.0.3)
     optionalDependencies:
@@ -9305,7 +9305,7 @@ snapshots:
       '@shikijs/transformers': 4.8.0
       '@types/markdown-it': 14.2.0
       '@vitejs/plugin-vue': 6.1.2(vite@8.4.5(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.48(typescript@6.0.3))
-      '@vue/devtools-api': 8.2.1(typescript@6.0.3)
+      '@vue/devtools-api': 8.2.1
       '@vue/shared': 3.5.48
       '@vueuse/core': 15.1.0(vue@3.5.48(typescript@6.0.3))
       '@vueuse/integrations': 15.1.0(focus-trap@8.2.6)(vue@3.5.48(typescript@6.0.3))

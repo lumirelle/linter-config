@@ -1,0 +1,10 @@
+{
+  "extends": "@lumirelle/tsconfig/react",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    // Next compiles JSX itself, so keep the transform for Next to handle.
+    "jsx": "preserve"
+  },
+  "include": ["app/**/*", "*.d.ts"],
+  "exclude": ["app/**/*.test.*"]
+}

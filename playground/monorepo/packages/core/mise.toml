@@ -3,7 +3,7 @@ _.path = ['{{config_root}}/node_modules/.bin']
 
 [tasks.build]
 description = "Build the core package."
-run = "tsdown"
+run = "tsdown --tsconfig tsconfig.lib.json"
 
 [tasks.test]
 description = "Run the core Vitest suite."

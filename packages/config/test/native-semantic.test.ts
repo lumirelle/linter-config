@@ -1,11 +1,10 @@
-import type { OxlintConfig } from 'oxlint'
 import type { Rules } from '../src'
 import type { NativeBackend } from './helpers/native-oxlint'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/native/rules'
+import { effectiveRules } from './helpers/effective-config'
 import {
   createNativeProject,
   lintNativeProject,
@@ -105,22 +104,6 @@ function ruleIdsFor(
   return result.diagnostics
     .filter(diagnostic => diagnostic.file === file && rules.has(diagnostic.ruleId))
     .map(diagnostic => diagnostic.ruleId)
-}
-
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    const included = (override.files ?? ['**/*']).some(pattern =>
-      minimatch(file, pattern, { dot: true }),
-    )
-    const excluded = (override.excludeFiles ?? []).some(pattern =>
-      minimatch(file, pattern, { dot: true }),
-    )
-    if (included && !excluded) {
-      Object.assign(rules, override.rules ?? {})
-    }
-  }
-  return rules
 }
 
 interface ConditionalReplacementFixture {

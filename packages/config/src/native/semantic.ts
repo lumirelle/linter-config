@@ -93,7 +93,7 @@ export function findCallerConfigLocation(
 }
 
 /** True only for an exact `--type-aware` token before the first `--` separator. */
-function hasTypeAwareFlag(args: readonly string[] = process.argv.slice(2)): boolean {
+function hasTypeAwareFlag(args: readonly string[]): boolean {
   for (const arg of args) {
     if (arg === '--') {
       break

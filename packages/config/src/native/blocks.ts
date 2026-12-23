@@ -1,5 +1,5 @@
 import type { FlatConfigItem } from 'oxlint-flat-config'
-import type { ProjectContext } from './project'
+import type { PackageManifest } from './project'
 import type { BlockName, ModuleOptions, OxlintOptions, Rules } from './types'
 import { globalIgnores } from 'oxlint-flat-config'
 import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
@@ -33,8 +33,8 @@ const ROUTE_FILES = ['**/app/**/{page,layout,route}.{jsx,tsx}']
 const TEST_FILES = ['**/__tests__/**/*', '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}']
 
 /** Ambiguous JS/JSX files are CommonJS only when the manifest declares CommonJS. */
-function moduleKindOf(project: ProjectContext): 'module' | 'commonjs' {
-  return project.manifest.type === 'commonjs' ? 'commonjs' : 'module'
+function moduleKindOf(manifest: PackageManifest): 'module' | 'commonjs' {
+  return manifest.type === 'commonjs' ? 'commonjs' : 'module'
 }
 
 function esmOnlyFiles(kind: 'module' | 'commonjs'): string[] {
@@ -120,11 +120,11 @@ function typescriptRules(typeAwareMode: boolean): Rules {
 /** Builds the flat-config blocks, in precedence order, before user configurations. */
 export function createBlocks(
   options: OxlintOptions,
-  project: ProjectContext,
-  typeAwareMode = false,
+  manifest: PackageManifest,
+  typeAwareMode: boolean,
 ): FlatConfigItem[] {
-  const targets = resolveActivation(options, project.manifest)
-  const kind = moduleKindOf(project)
+  const targets = resolveActivation(options, manifest)
+  const kind = moduleKindOf(manifest)
   const blocks: FlatConfigItem[] = [
     globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores'),
   ]
@@ -201,7 +201,7 @@ export function createBlocks(
       )
     }
 
-    const commonjs = project.manifest.type === 'commonjs'
+    const commonjs = kind === 'commonjs'
     blocks.push(
       scopedBlock(
         'lumirelle/typescript/esm',

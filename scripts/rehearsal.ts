@@ -7,8 +7,6 @@ import { requireOxlintReport } from './oxlint-report'
 import { runFormatterGate } from './formatter-gate'
 import { differingFiles, OXLINT_BIN, REPO_ROOT } from './tooling'
 
-export { PACKAGE_ENTRY_PATH, REPO_ROOT } from './tooling'
-
 export interface RehearsalLint {
   name: string
   status: number

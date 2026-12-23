@@ -5,7 +5,7 @@ import { hasDirectDependency } from './project'
 type TargetName = Exclude<BlockName, 'jsx'>
 
 /** Which named blocks are active for one calling configuration. */
-export interface ResolvedActivation extends Record<TargetName, boolean> {
+interface ResolvedActivation extends Record<TargetName, boolean> {
   jsx: boolean
 }
 
@@ -18,20 +18,14 @@ function resolvedToggle(value: boolean | object | undefined, detected: boolean):
 
 function resolveAccessibility(options: OxlintOptions, react: boolean, vue: boolean): boolean {
   const jsx = options.jsx
-  if (jsx === false) {
-    return false
+  if (typeof jsx === 'boolean') {
+    return jsx
   }
-  if (jsx === true) {
-    return true
+  const a11y = jsx?.a11y
+  if (typeof a11y === 'boolean') {
+    return a11y
   }
-  if (typeof jsx === 'object' && jsx !== null) {
-    const a11y = jsx.a11y
-    if (a11y === undefined) {
-      return react || vue
-    }
-    return typeof a11y === 'boolean' ? a11y : true
-  }
-  return react || vue
+  return a11y === undefined ? react || vue : true
 }
 
 /**

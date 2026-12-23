@@ -24,8 +24,6 @@ export const STACK_NAMES = [
   'vue',
 ] as const
 
-export type StackName = (typeof STACK_NAMES)[number]
-
 /** The fields a Stack example's manifest is read for. */
 export interface StackManifest {
   name?: string

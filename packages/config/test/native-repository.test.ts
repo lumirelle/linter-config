@@ -2,29 +2,12 @@ import type { OxlintConfig } from 'oxlint'
 import type { Rules } from '../src'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/native/rules'
+import { effectiveRules } from './helpers/effective-config'
 import { runNativeOxlint } from './helpers/native-oxlint'
 
 const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url))
-
-function matches(pattern: string, file: string): boolean {
-  return minimatch(file, pattern, { dot: true })
-}
-
-/** Effective rules for one file after applying every matching resolved override in order. */
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    const included = (override.files ?? ['**/*']).some(pattern => matches(pattern, file))
-    const excluded = (override.excludeFiles ?? []).some(pattern => matches(pattern, file))
-    if (included && !excluded) {
-      Object.assign(rules, override.rules ?? {})
-    }
-  }
-  return rules
-}
 
 function severity(entry: unknown): unknown {
   return Array.isArray(entry) ? entry[0] : entry

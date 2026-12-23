@@ -1,9 +1,8 @@
-import type { OxlintConfig } from 'oxlint'
 import type { RuleConfig, Rules } from '../src'
 import type { Diagnostic } from './helpers/oxlint-binary'
-import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/native/rules'
+import { effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
 const { default: oxlint } = await import('../dist/index.mjs')
@@ -14,23 +13,6 @@ const VITEST_RULES: Rules = { ...inventory.vitest }
 
 const SKIPPED_TEST = "test.skip('skipped case', () => { expect(1).toBe(1) })\n"
 const NESTED_BASELINE: RuleConfig = ['error', { max: 2 }]
-
-function matches(pattern: string, file: string): boolean {
-  return minimatch(file, pattern, { dot: true })
-}
-
-/** Effective rules for one file after applying every matching resolved override in order. */
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    const included = (override.files ?? ['**/*']).some(pattern => matches(pattern, file))
-    const excluded = (override.excludeFiles ?? []).some(pattern => matches(pattern, file))
-    if (included && !excluded) {
-      Object.assign(rules, override.rules ?? {})
-    }
-  }
-  return rules
-}
 
 /** Only the rule IDs owned by the Jest and Vitest runner modules. */
 function runnerRulesOf(rules: Rules): Rules {

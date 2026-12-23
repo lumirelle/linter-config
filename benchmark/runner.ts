@@ -4,7 +4,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { cpus, release, tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
+import { REPO_ROOT } from '../scripts/tooling'
 import {
   CORPUS_BYTES,
   CORPUS_FILES_PER_TYPE,
@@ -30,12 +30,11 @@ import {
 import type { Arm } from './schedule'
 import type { SampleStats } from './stats'
 import { summarize, summarizePairedDelta } from './stats'
-import type { OxlintProcessResult } from './validation'
+import type { OxlintProcessResult } from '../scripts/oxlint-report'
 import { validateOxlintResult } from './validation'
 
 type Phase = 'fresh' | 'warm'
 
-const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CONFIG_FILE_NAME = 'oxlint.config.ts'
 
 const SMOKE_FILES_PER_TYPE = 1

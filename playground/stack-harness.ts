@@ -1,51 +1,21 @@
+import type { NormalizedDiagnostic } from '../scripts/oxlint-report'
 import type { StackCatalog, StackExample } from './stacks'
 import { spawnSync } from 'node:child_process'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
 import process from 'node:process'
-import {
-  normalizeOxlintReport,
-  parseOxlintReportJson,
-  requireOxlintReport,
-} from '../scripts/oxlint-report'
+import { normalizeOxlintReport, requireOxlintReport } from '../scripts/oxlint-report'
+import { OXLINT_BIN } from '../scripts/tooling'
 import { createStackCatalog } from './stacks'
-
-const OXLINT_BIN = join(
-  dirname(createRequire(import.meta.url).resolve('oxlint/package.json')),
-  'bin',
-  'oxlint',
-)
-
-export interface StackDiagnostic {
-  file: string
-  ruleId: string
-  severity: string
-  line: number
-  column: number
-}
 
 export interface StackLintResult {
   status: number | null
   files: number
-  diagnostics: StackDiagnostic[]
+  diagnostics: NormalizedDiagnostic[]
   stdout: string
   stderr: string
 }
 
 export interface StackGateResult extends StackLintResult {
   name: string
-}
-
-function reportName(name: string): string {
-  return `Stack example "${name}"`
-}
-
-/** Parses a JSON Oxlint report into normalized diagnostics relative to `cwd`. */
-export function parseStackReport(
-  stdout: string,
-  cwd: string,
-): { files: number; diagnostics: StackDiagnostic[] } {
-  return normalizeOxlintReport(parseOxlintReportJson(stdout, 'Oxlint'), cwd)
 }
 
 /**
@@ -65,7 +35,7 @@ export function lintStackExample(
   )
   const stdout = result.stdout ?? ''
   const stderr = result.stderr ?? ''
-  const { status, report } = requireOxlintReport(reportName(example.name), {
+  const { status, report } = requireOxlintReport(`Stack example "${example.name}"`, {
     status: result.status,
     stdout,
     stderr,

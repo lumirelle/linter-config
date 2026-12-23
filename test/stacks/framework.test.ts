@@ -1,30 +1,10 @@
-import type { OxlintConfig } from 'oxlint'
-import { matchesGlob } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { effectiveRules } from '../../packages/config/test/helpers/effective-config'
 import {
   createNativeProject,
   lintNativeProject,
 } from '../../packages/config/test/helpers/native-oxlint'
 import { loadStackConfig, resolveStackExample } from '../../playground/stacks'
-
-type Rules = NonNullable<OxlintConfig['rules']>
-
-function matches(override: NonNullable<OxlintConfig['overrides']>[number], file: string): boolean {
-  const included = (override.files ?? ['**/*']).some(pattern => matchesGlob(file, pattern))
-  const excluded = (override.excludeFiles ?? []).some(pattern => matchesGlob(file, pattern))
-  return included && !excluded
-}
-
-/** Effective rules for one representative file after applying every matching configured override. */
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    if (matches(override, file)) {
-      Object.assign(rules, override.rules ?? {})
-    }
-  }
-  return rules
-}
 
 function ruleIdsFor(
   diagnostics: { file: string; ruleId: string }[],

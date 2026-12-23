@@ -1,78 +1,14 @@
-import type { OxlintConfig } from 'oxlint'
 import type { Rules } from '../src'
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import process from 'node:process'
-import { pathToFileURL } from 'node:url'
-import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { base, conditions, rules as inventory } from '../src/native/rules'
+import { effectiveRules, resolveConsumerConfig } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
-import { scratchDirectory } from './helpers/oxlint-binary'
 
-const MODULE_MANIFEST = { name: 'native-consumer', private: true, type: 'module' }
 const COMMONJS_MANIFEST = { name: 'native-consumer', private: true, type: 'commonjs' }
 const PATH_CONCAT_SOURCE = [
   'const base = `$',
   '{__dirname}/file`\nmodule.exports = { base }\n',
 ].join('')
-
-function writeFile(directory: string, file: string, contents: string): string {
-  const path = join(directory, file)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, contents)
-  return path
-}
-
-/** Resolves the built factory from a fixture config and returns its native Oxlint configuration. */
-function resolveConfig(
-  options: Record<string, unknown>,
-  manifest: Record<string, unknown> = MODULE_MANIFEST,
-): OxlintConfig {
-  const { directory, remove } = scratchDirectory('lumirelle-native-js-')
-  try {
-    writeFile(directory, 'package.json', JSON.stringify(manifest))
-    const configPath = writeFile(
-      directory,
-      'oxlint.config.mjs',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint(${JSON.stringify(options)})
-`,
-    )
-    const script = `const module = await import(${JSON.stringify(pathToFileURL(configPath).href)})
-const config = await module.default
-process.stdout.write(JSON.stringify(config))
-`
-    const result = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
-      cwd: directory,
-      encoding: 'utf8',
-    })
-    if (result.status !== 0) {
-      throw new Error(`Resolving the fixture configuration failed: ${result.stderr}`)
-    }
-    return JSON.parse(result.stdout) as OxlintConfig
-  } finally {
-    remove()
-  }
-}
-
-function matchesFile(file: string, patterns: readonly string[]): boolean {
-  return patterns.some(pattern => minimatch(file, pattern.replace(/^\.\//u, ''), { dot: true }))
-}
-
-/** Resolves the effective rule entries Oxlint applies to one file, in config order. */
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    const files = override.files ?? ['**/*']
-    if (matchesFile(file, files) && !matchesFile(file, override.excludeFiles ?? [])) {
-      Object.assign(rules, override.rules ?? {})
-    }
-  }
-  return rules
-}
 
 function mergeRules(...sources: object[]): Rules {
   return Object.assign({}, ...sources) as Rules
@@ -117,7 +53,7 @@ function expectedJavaScriptRules(
 
 describe('native JavaScript baseline inventory', () => {
   it('uses the approved non-semantic fallback and semantic JavaScript condition', () => {
-    const offConfig = resolveConfig({ node: false, typescript: false })
+    const offConfig = resolveConsumerConfig({ node: false, typescript: false })
     expect(effectiveRules(offConfig, 'src/app.js')).toEqual(
       expectedJavaScriptRules('src/app.js', 'module', { node: false }),
     )
@@ -126,7 +62,7 @@ describe('native JavaScript baseline inventory', () => {
       'prefer-promise-reject-errors': 'error',
     })
 
-    const onConfig = resolveConfig({ node: false, typescript: false, typeAware: true })
+    const onConfig = resolveConsumerConfig({ node: false, typescript: false, typeAware: true })
     expect(effectiveRules(onConfig, 'src/app.js')).toEqual(
       expectedJavaScriptRules('src/app.js', 'module', { node: false, typeAware: 'on' }),
     )
@@ -139,7 +75,7 @@ describe('native JavaScript baseline inventory', () => {
   })
 
   it('matches the approved JavaScript selections for JS and JSX files', () => {
-    const config = resolveConfig({ node: false, typescript: false })
+    const config = resolveConsumerConfig({ node: false, typescript: false })
 
     for (const file of [
       'src/app.js',
@@ -156,7 +92,7 @@ describe('native JavaScript baseline inventory', () => {
   })
 
   it('keeps all built-in plugins, correctness disabled and browser plus Node globals', () => {
-    const config = resolveConfig({ node: false, typescript: false })
+    const config = resolveConsumerConfig({ node: false, typescript: false })
     expect(config.categories).toEqual(base.categories)
     expect(new Set(config.plugins)).toEqual(new Set(base.plugins))
     const baseEnv = (config.overrides ?? []).find(override =>
@@ -166,7 +102,7 @@ describe('native JavaScript baseline inventory', () => {
   })
 
   it('applies Node rules by default and scopes CommonJS-only Node rules by kind', () => {
-    const moduleConfig = resolveConfig({ typescript: false })
+    const moduleConfig = resolveConsumerConfig({ typescript: false })
     for (const file of [
       'src/app.js',
       'src/app.jsx',
@@ -179,7 +115,7 @@ describe('native JavaScript baseline inventory', () => {
       )
     }
 
-    const commonjsConfig = resolveConfig({ typescript: false }, COMMONJS_MANIFEST)
+    const commonjsConfig = resolveConsumerConfig({ typescript: false }, COMMONJS_MANIFEST)
     for (const file of [
       'src/app.js',
       'src/app.jsx',
@@ -192,7 +128,7 @@ describe('native JavaScript baseline inventory', () => {
       )
     }
 
-    const disabled = resolveConfig({ node: false, typescript: false })
+    const disabled = resolveConsumerConfig({ node: false, typescript: false })
     for (const file of ['src/app.js', 'src/app.cjs']) {
       const rules = effectiveRules(disabled, file)
       expect(rules, file).toEqual(expectedJavaScriptRules(file, 'module', { node: false }))
@@ -202,13 +138,16 @@ describe('native JavaScript baseline inventory', () => {
   })
 
   it('applies the ESM-only condition to explicit and manifest-module JS files', () => {
-    const moduleConfig = resolveConfig({ node: false, typescript: false })
+    const moduleConfig = resolveConsumerConfig({ node: false, typescript: false })
     expect(effectiveRules(moduleConfig, 'src/app.js')).toMatchObject(conditions.javascript.esmOnly)
     expect(effectiveRules(moduleConfig, 'src/app.jsx')).toMatchObject(conditions.javascript.esmOnly)
     expect(effectiveRules(moduleConfig, 'src/app.mjs')).toMatchObject(conditions.javascript.esmOnly)
     expect(effectiveRules(moduleConfig, 'src/app.cjs')).not.toHaveProperty('unicorn/prefer-module')
 
-    const commonjsConfig = resolveConfig({ node: false, typescript: false }, COMMONJS_MANIFEST)
+    const commonjsConfig = resolveConsumerConfig(
+      { node: false, typescript: false },
+      COMMONJS_MANIFEST,
+    )
     expect(effectiveRules(commonjsConfig, 'src/app.js')).not.toHaveProperty('unicorn/prefer-module')
     expect(effectiveRules(commonjsConfig, 'src/app.jsx')).not.toHaveProperty(
       'unicorn/prefer-module',
@@ -222,7 +161,7 @@ describe('native JavaScript baseline inventory', () => {
   })
 
   it('applies block, module and global override precedence to JavaScript and Node rules', () => {
-    const config = resolveConfig({
+    const config = resolveConsumerConfig({
       node: { overrides: { 'node/no-path-concat': 'warn' } },
       overrides: {
         javascript: { 'no-debugger': 'warn', 'no-alert': 'error' },

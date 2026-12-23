@@ -3,10 +3,10 @@ import type { Rules } from '../../src'
 import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { minimatch } from 'minimatch'
-import { createNativeProject, PACKAGE_ENTRY_URL } from './native-oxlint'
+import { createNativeProject, DEFAULT_MANIFEST, PACKAGE_ENTRY_URL } from './native-oxlint'
 
 function matches(pattern: string, file: string): boolean {
-  return minimatch(file, pattern, { dot: true })
+  return minimatch(file, pattern.replace(/^\.\//u, ''), { dot: true })
 }
 
 function appliesToFile(
@@ -53,7 +53,7 @@ export default oxlint(${options})
 /** Resolves a consumer configuration from a scratch project with its own manifest. */
 export function resolveConsumerConfig(
   options: Record<string, unknown>,
-  manifest: Record<string, unknown>,
+  manifest: Record<string, unknown> = DEFAULT_MANIFEST,
 ): OxlintConfig {
   const fixture = createNativeProject(
     'lumirelle-native-consumer-config-',

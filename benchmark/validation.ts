@@ -1,8 +1,6 @@
 import type { OxlintProcessResult } from '../scripts/oxlint-report'
 import { parseOxlintReportJson } from '../scripts/oxlint-report'
 
-export type { OxlintProcessResult } from '../scripts/oxlint-report'
-
 export interface ValidationContext {
   arm: string
   phase: string

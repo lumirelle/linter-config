@@ -1,8 +1,7 @@
-import type { OxlintConfig } from 'oxlint'
 import type { RuleConfig, Rules } from '../src'
-import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
 import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from '../src/native/framework-rules'
+import { effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
 const { default: oxlint } = await import('../dist/index.mjs')
@@ -17,25 +16,6 @@ function frameworkRulesOf(rules: Rules): Rules {
       FRAMEWORK_PREFIXES.some(prefix => ruleId.startsWith(prefix)),
     ),
   )
-}
-
-function matchesOverride(file: string, override: NonNullable<OxlintConfig['overrides']>[number]) {
-  const included = (override.files ?? []).some(pattern => minimatch(file, pattern, { dot: true }))
-  if (!included) {
-    return false
-  }
-  return !(override.excludeFiles ?? []).some(pattern => minimatch(file, pattern, { dot: true }))
-}
-
-/** Resolves the effective rules for one representative file from the emitted Oxlint config. */
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    if (matchesOverride(file, override)) {
-      Object.assign(rules, override.rules)
-    }
-  }
-  return rules
 }
 
 interface ExpectedActivation {

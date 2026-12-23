@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { findCallerConfigLocation } from './semantic'
 
 /** The manifest fields used for project-relative detection. */
 export interface PackageManifest {
@@ -10,28 +9,15 @@ export interface PackageManifest {
   peerDependencies?: Record<string, unknown>
 }
 
-export interface ProjectContext {
-  /** Normalized location of the configuration file that called the factory, when found. */
-  configFile?: string
-  /** Directory of the nearest package manifest, when one exists. */
-  manifestDirectory?: string
-  manifest: PackageManifest
-}
-
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies'] as const
 
 /** Walks upward from `startDirectory` to the nearest package manifest. */
-function findNearestManifest(
-  startDirectory: string,
-): { directory: string; manifest: PackageManifest } | undefined {
+function findNearestManifest(startDirectory: string): PackageManifest | undefined {
   let directory = resolve(startDirectory)
   while (true) {
     const candidate = join(directory, 'package.json')
     if (existsSync(candidate)) {
-      return {
-        directory,
-        manifest: JSON.parse(readFileSync(candidate, 'utf8')) as PackageManifest,
-      }
+      return JSON.parse(readFileSync(candidate, 'utf8')) as PackageManifest
     }
     const parent = dirname(directory)
     if (parent === directory) {
@@ -41,21 +27,9 @@ function findNearestManifest(
   }
 }
 
-/** Resolves the owning manifest for a configuration file without crawling workspaces. */
-function resolveProjectFromConfigFile(configFile: string): ProjectContext {
-  const nearest = findNearestManifest(dirname(configFile))
-  return {
-    configFile,
-    manifestDirectory: nearest?.directory,
-    manifest: nearest?.manifest ?? {},
-  }
-}
-
-/** Resolves the project of the configuration file that is calling the factory. */
-export function resolveProject(
-  configLocation: string | undefined = findCallerConfigLocation(),
-): ProjectContext {
-  return configLocation ? resolveProjectFromConfigFile(configLocation) : { manifest: {} }
+/** Resolves the manifest owning the calling configuration file. */
+export function resolveProject(configLocation: string | undefined): PackageManifest {
+  return configLocation ? (findNearestManifest(dirname(configLocation)) ?? {}) : {}
 }
 
 /** Whether `name` is a direct dependency, devDependency or peerDependency of the manifest. */

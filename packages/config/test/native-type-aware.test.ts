@@ -7,10 +7,10 @@ import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { OXLINT_BIN } from '../../../scripts/tooling'
 import { effectiveRules } from './helpers/effective-config'
 import {
   lintNativeWorkspace,
-  NATIVE_OXLINT_BIN,
   nativeBackendEnvironment,
   runNativeOxlint,
   PACKAGE_ENTRY_URL,
@@ -684,7 +684,7 @@ async function startLspSession(options: {
   workspaceFolders?: LspWorkspaceFolder[]
   env?: NodeJS.ProcessEnv
 }): Promise<LspSession> {
-  const server = spawn(process.execPath, [NATIVE_OXLINT_BIN, '--lsp'], {
+  const server = spawn(process.execPath, [OXLINT_BIN, '--lsp'], {
     cwd: options.cwd,
     env: options.env ? { ...process.env, ...options.env } : process.env,
   })

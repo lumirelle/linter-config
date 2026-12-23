@@ -1,15 +1,11 @@
 import type { OxlintConfig } from 'oxlint'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-
-const root = fileURLToPath(new URL('..', import.meta.url))
-const resolver = createRequire(join(root, 'package.json'))
-const oxlintBin = join(dirname(resolver.resolve('oxlint/package.json')), 'bin', 'oxlint')
+import { OXLINT_BIN as oxlintBin, REPO_ROOT as root } from '../scripts/tooling'
 
 async function repositoryConfig(): Promise<OxlintConfig> {
   const module = (await import(pathToFileURL(join(root, 'oxlint.config.ts')).href)) as {

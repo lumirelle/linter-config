@@ -1,34 +1,13 @@
-import { spawnSync } from 'node:child_process'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import process from 'node:process'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { lintStackExample, parseStackReport } from '../../playground/stack-harness'
+import { lintNativeWorkspace } from '../../packages/config/test/helpers/native-oxlint'
+import { lintStackExample } from '../../playground/stack-harness'
 import { resolveStackExample } from '../../playground/stacks'
 
-const OXLINT_BIN = join(
-  dirname(createRequire(import.meta.url).resolve('oxlint/package.json')),
-  'bin',
-  'oxlint',
-)
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'stacks')
 
-async function lintDiagnosticFixture(stack: string) {
-  const directory = join(FIXTURES, stack, 'diagnostics')
-  const result = spawnSync(
-    process.execPath,
-    [OXLINT_BIN, '--deny-warnings', '--format', 'json', 'src'],
-    { cwd: directory, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
-  )
-  const stdout = result.stdout ?? ''
-  const stderr = result.stderr ?? ''
-  if (result.status !== 0 && result.status !== 1) {
-    throw new Error(`Oxlint failed for the ${stack} diagnostic fixture: ${stderr}${stdout}`)
-  }
-  if (!stdout.includes('{')) {
-    throw new Error(`Oxlint produced no JSON report for the ${stack} diagnostic fixture: ${stderr}`)
-  }
-  return { status: result.status, ...parseStackReport(stdout, directory) }
+function lintDiagnosticFixture(stack: string) {
+  return lintNativeWorkspace(join(FIXTURES, stack, 'diagnostics'), ['--deny-warnings', 'src'])
 }
 
 describe('the Vue Stack example', () => {
@@ -50,8 +29,8 @@ describe('the Vue Stack example', () => {
     expect(result.diagnostics).toEqual([])
   })
 
-  it('narrows Vue rules, preserves typed language checks and restores no-undef in diagnostics', async () => {
-    const result = await lintDiagnosticFixture('vue')
+  it('narrows Vue rules, preserves typed language checks and restores no-undef in diagnostics', () => {
+    const result = lintDiagnosticFixture('vue')
 
     expect(result.status).toBe(1)
     expect(result.files).toBe(6)
@@ -87,8 +66,8 @@ describe('the Vue Stack example', () => {
 })
 
 describe('the Svelte and Astro Stack examples', () => {
-  it('reports violations extracted from Svelte scripts in diagnostics', async () => {
-    const result = await lintDiagnosticFixture('svelte')
+  it('reports violations extracted from Svelte scripts in diagnostics', () => {
+    const result = lintDiagnosticFixture('svelte')
 
     expect(result.status).toBe(1)
     expect(result.files).toBe(1)
@@ -98,8 +77,8 @@ describe('the Svelte and Astro Stack examples', () => {
     ])
   })
 
-  it('reports violations extracted from Astro frontmatter and scripts in diagnostics', async () => {
-    const result = await lintDiagnosticFixture('astro')
+  it('reports violations extracted from Astro frontmatter and scripts in diagnostics', () => {
+    const result = lintDiagnosticFixture('astro')
 
     expect(result.status).toBe(1)
     expect(result.files).toBe(1)

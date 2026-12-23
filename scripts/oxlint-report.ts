@@ -45,7 +45,7 @@ function isOxlintReport(value: unknown): value is OxlintReport {
 }
 
 /** Converts one diagnostic to the package's stable `scope/rule` spelling. */
-export function normalizeOxlintRuleId(diagnostic: {
+function normalizeOxlintRuleId(diagnostic: {
   code?: string
   message?: string
   url?: string

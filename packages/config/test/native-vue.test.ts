@@ -1,6 +1,7 @@
 import type { Rules } from '../src'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/native/rules'
+import { asRules } from '../src/native/rules/as-rules'
 import {
   configSource,
   effectiveGlobals,
@@ -8,19 +9,6 @@ import {
   resolveConsumerConfig,
 } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
-
-const MODULE_MANIFEST = { name: 'native-consumer', private: true, type: 'module' }
-
-function resolveConfig(
-  options: Record<string, unknown>,
-  manifest: Record<string, unknown> = MODULE_MANIFEST,
-) {
-  return resolveConsumerConfig(options, manifest)
-}
-
-function asRules(source: object): Rules {
-  return { ...source }
-}
 
 const VUE_RULES: Rules = asRules(inventory.vue)
 const VUE_SCRIPT_SETUP_RULES: Rules = asRules(conditions.vue.javascriptScriptSetup.rules)
@@ -75,7 +63,7 @@ function diagnosticsFor(
 
 describe('vue rule inventory', () => {
   it('integrates the exact approved Vue selections, script-setup conditions and retirement', async () => {
-    const javascriptConfig = resolveConfig({ vue: true }, MODULE_MANIFEST)
+    const javascriptConfig = resolveConsumerConfig({ vue: true })
     expect(effectiveRules(javascriptConfig, 'src/Plain.vue')).toEqual(expectedVueRules(false))
     expect(effectiveRules(javascriptConfig, 'src/plain.js')).toMatchObject({
       'no-debugger': 'error',
@@ -84,7 +72,7 @@ describe('vue rule inventory', () => {
       'vue/no-arrow-functions-in-watch',
     )
 
-    const typescriptConfig = resolveConfig(
+    const typescriptConfig = resolveConsumerConfig(
       {},
       {
         name: 'vue-ts-consumer',
@@ -100,7 +88,7 @@ describe('vue rule inventory', () => {
       VUE_TYPESCRIPT_SCRIPT_SETUP_RULES,
     )
 
-    const disabled = resolveConfig(
+    const disabled = resolveConsumerConfig(
       { typescript: false },
       {
         name: 'vue-js-consumer',
@@ -118,7 +106,7 @@ describe('vue rule inventory', () => {
   })
 
   it('scopes every Vue contribution to replacement files while baselines stay outside', async () => {
-    const config = resolveConfig(
+    const config = resolveConsumerConfig(
       {
         javascript: { overrides: { 'no-debugger': 'error', 'no-undef': 'error' } },
         typescript: { overrides: { 'typescript/no-explicit-any': 'error' } },
@@ -169,7 +157,7 @@ describe('vue rule inventory', () => {
   })
 
   it('keeps the JavaScript baseline on excluded Vue files when TypeScript is disabled', async () => {
-    const config = resolveConfig(
+    const config = resolveConsumerConfig(
       { typescript: false, vue: { files: ['apps/web/**/*.vue'] } },
       {
         name: 'scoped-vue-js-consumer',

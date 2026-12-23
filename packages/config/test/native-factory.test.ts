@@ -4,8 +4,8 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { minimatch } from 'minimatch'
 import { describe, expect, it } from 'vitest'
+import { effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
 const { default: oxlint, oxlint: namedOxlint } = await import('../dist/index.mjs')
@@ -31,23 +31,6 @@ function overrideWith(
     throw new Error(`No resolved Oxlint override carries "${ruleId}".`)
   }
   return override
-}
-
-/** Effective rules for one file after applying every matching resolved override in order. */
-function effectiveRules(config: OxlintConfig, file: string): Rules {
-  const rules: Rules = { ...config.rules }
-  for (const override of config.overrides ?? []) {
-    const included = (override.files ?? ['**/*']).some(pattern =>
-      minimatch(file, pattern, { dot: true }),
-    )
-    const excluded = (override.excludeFiles ?? []).some(pattern =>
-      minimatch(file, pattern, { dot: true }),
-    )
-    if (included && !excluded) {
-      Object.assign(rules, override.rules ?? {})
-    }
-  }
-  return rules
 }
 
 describe('native Oxlint factory', () => {

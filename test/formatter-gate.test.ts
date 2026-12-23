@@ -19,7 +19,7 @@ describe('the Oxlint and Oxfmt formatter gate', () => {
   })
 
   it('converges cleanly and stays byte-identical after each repeated write', async () => {
-    const result = runFormatterGate({ keepProject: false })
+    const result = runFormatterGate()
 
     expect(result.firstFormatted).not.toEqual(result.initial)
     expect(result.lintFixSecond).toEqual(result.firstFormatted)

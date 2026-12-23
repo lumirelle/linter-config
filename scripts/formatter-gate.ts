@@ -55,7 +55,6 @@ export interface ToolResult {
 }
 
 export interface FormatterGateResult {
-  projectDirectory: string
   initial: Record<string, Buffer>
   lintFixFirst: Record<string, Buffer>
   firstFormatted: Record<string, Buffer>
@@ -65,11 +64,6 @@ export interface FormatterGateResult {
   formatWriteSecond: Record<string, Buffer>
   repeatedLint: ToolResult
   repeatedFormat: ToolResult
-}
-
-export interface FormatterGateOptions {
-  /** Keep the scratch project on disk for inspection; defaults to removing it. */
-  keepProject?: boolean
 }
 
 /**
@@ -114,7 +108,7 @@ function snapshot(projectDirectory: string): Record<string, Buffer> {
 }
 
 /** Runs the Oxlint/Oxfmt handoff gate against a clean scratch consumer project. */
-export function runFormatterGate(options: FormatterGateOptions = {}): FormatterGateResult {
+export function runFormatterGate(): FormatterGateResult {
   if (!existsSync(PACKAGE_ENTRY_PATH)) {
     throw new Error(
       `The built package Root entry is missing at ${PACKAGE_ENTRY_PATH}; run the build first.`,
@@ -177,7 +171,6 @@ export default oxlint()
     expectClean('repeated oxfmt --check', repeatedFormat)
 
     return {
-      projectDirectory,
       initial,
       lintFixFirst,
       firstFormatted,
@@ -189,9 +182,7 @@ export default oxlint()
       repeatedFormat,
     }
   } finally {
-    if (!options.keepProject) {
-      rmSync(projectDirectory, { recursive: true, force: true })
-    }
+    rmSync(projectDirectory, { recursive: true, force: true })
   }
 }
 

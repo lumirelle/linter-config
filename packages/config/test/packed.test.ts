@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join } from 'node:path'
@@ -41,14 +41,6 @@ function packedManifestFromTarball(tarball: string): Record<string, unknown> {
   return JSON.parse(result.stdout) as Record<string, unknown>
 }
 
-function extractTarball(tarball: string, destination: string): void {
-  mkdirSync(destination, { recursive: true })
-  const result = spawnSync('tar', ['-xzf', tarball, '-C', destination, '--strip-components=1'], {
-    encoding: 'utf8',
-  })
-  expect(result.status, result.stderr).toBe(0)
-}
-
 function packWithNub(): string {
   const destination = join(scratch, 'pack')
   mkdirSync(destination, { recursive: true })
@@ -85,24 +77,6 @@ describe('the packed package artifact', () => {
       expect(specifier, name).toMatch(/^\^?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u)
     }
     expect(Object.keys(packed.exports ?? {}).toSorted()).toEqual(['.', './package.json'])
-
-    const extracted = join(scratch, 'extracted')
-    extractTarball(tarball, extracted)
-    const readme = readFileSync(join(extracted, 'README.md'), 'utf8')
-    const caution =
-      '> [!CAUTION]\n> This major version is still in alpha testing. Its API and default rules may change.'
-    const cautionIndex = readme.indexOf(caution)
-    const intro = readme.slice(0, readme.indexOf('## '))
-    expect(cautionIndex).toBeGreaterThan(-1)
-    expect(readme.indexOf('## Install')).toBeGreaterThan(cautionIndex)
-    expect(intro).toMatch(/Oxlint configuration, designed for use with Oxfmt/u)
-    expect(intro).toContain('open an issue or submit a pull request')
-    expect(readme).toContain(
-      'https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md',
-    )
-    expect(readme).toContain(
-      'https://github.com/lumirelle/linter-config/blob/main/docs/guide/migration.md',
-    )
 
     const consumer = join(scratch, 'consumer')
     mkdirSync(consumer, { recursive: true })

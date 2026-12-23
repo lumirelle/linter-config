@@ -159,6 +159,7 @@ describe('approved conditional rule selection', () => {
     expect(effectiveRules(jsOn, 'src/app.ts')).toEqual({
       ...inventory.javascript,
       ...conditions.javascript.typeAware.on,
+      ...conditions.javascript.esmOnly,
     })
 
     const tsOff = await oxlint({ typescript: true, node: false, typeAware: false })

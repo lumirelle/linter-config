@@ -29,7 +29,7 @@ From the repository root, lint the project and run the Vitest suite:
 
 ```sh
 mise run play vue
-cd playground/vue && nub run test
+mise run //playground/vue:test
 ```
 
 The [test fixture](../../test/fixtures/stacks/vue/diagnostics) shows how the same rules

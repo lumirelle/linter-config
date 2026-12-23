@@ -13,7 +13,7 @@ From the repository root, lint the project and run the Jest suite:
 
 ```sh
 mise run play node
-cd playground/node && nub exec jest
+mise run //playground/node:test
 ```
 
 The [test fixture](../../test/fixtures/stacks/node-jest) shows how Oxlint reports a Node.js

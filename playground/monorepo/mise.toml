@@ -1,3 +1,19 @@
+[env]
+_.path = ['{{config_root}}/node_modules/.bin']
+
 [tasks.build]
 description = "Build the monorepo workspace declarations for semantic linting."
-run = "tsc --build"
+run = { task = "//playground/monorepo/packages/...:build" }
+
+[tasks.test]
+description = "Run the workspace and package test suites."
+run = { tasks = ["test:*", "//playground/monorepo/packages/...:test"] }
+
+[tasks."test:jest"]
+description = "Run the workspace Jest suite."
+env.NODE_OPTIONS = "--experimental-vm-modules"
+run = "jest tests/jest"
+
+[tasks."test:vitest"]
+description = "Run the workspace Vitest suite."
+run = "vitest run tests/vitest"

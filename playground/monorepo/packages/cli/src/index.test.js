@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { welcome } from '../dist/index.js'
+import { welcome } from './index.ts'
 
 describe('welcome function', () => {
   it('welcomes a person by name', () => {

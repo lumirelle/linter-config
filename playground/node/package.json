@@ -2,9 +2,6 @@
   "name": "@lumirelle/example-node",
   "type": "module",
   "private": true,
-  "scripts": {
-    "test": "jest"
-  },
   "devDependencies": {
     "@jest/globals": "catalog:test",
     "@lumirelle/linter-config": "workspace:*",

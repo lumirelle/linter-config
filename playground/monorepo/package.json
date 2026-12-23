@@ -5,12 +5,6 @@
   "workspaces": [
     "packages/*"
   ],
-  "scripts": {
-    "build": "tsc --build",
-    "test": "nub run -F @lumirelle/example-monorepo-core -F @lumirelle/example-monorepo-cli test",
-    "test:jest": "jest tests/jest",
-    "test:vitest": "vitest run tests/vitest"
-  },
   "devDependencies": {
     "@jest/globals": "catalog:test",
     "@lumirelle/linter-config": "workspace:*",

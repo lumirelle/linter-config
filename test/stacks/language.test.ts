@@ -118,13 +118,12 @@ describe('the Node.js Stack example', () => {
   it('ships Node scripts and a detected Jest suite', async () => {
     const example = await resolveStackExample('node')
     const manifest = JSON.parse(readFileSync(join(example.directory, 'package.json'), 'utf8')) as {
-      scripts?: Record<string, string>
       devDependencies?: Record<string, string>
     }
 
     expect(manifest.devDependencies?.jest).toBeDefined()
     expect(manifest.devDependencies?.vitest).toBeUndefined()
-    expect(manifest.scripts?.test).toContain('jest')
+    expect(readFileSync(join(example.directory, 'mise.toml'), 'utf8')).toContain('[tasks.test]')
     for (const file of ['src/cli.js', 'src/format.js', 'src/format.test.js']) {
       expect(existsSync(join(example.directory, file)), file).toBe(true)
     }
@@ -215,11 +214,10 @@ describe('the monorepo Stack example', () => {
     const example = await resolveStackExample('monorepo')
     const readme = readFileSync(join(example.directory, 'README.md'), 'utf8')
 
-    expect(readme).toMatch(/tsc --build|nub run build/u)
-    expect(readme).toMatch(/build/i)
+    expect(readme).toContain('mise run //playground/monorepo:build')
     expect(readme).toMatch(/packages\/core|packages\/cli|child/iu)
-    expect(existsSync(join(example.directory, 'packages/core/dist/index.d.ts'))).toBe(true)
-    expect(existsSync(join(example.directory, 'packages/cli/dist/index.d.ts'))).toBe(true)
+    expect(existsSync(join(example.directory, 'packages/core/dist/index.d.mts'))).toBe(true)
+    expect(existsSync(join(example.directory, 'packages/cli/dist/index.d.mts'))).toBe(true)
   })
 
   it('lints clean from the workspace root and from each child package directory', async () => {

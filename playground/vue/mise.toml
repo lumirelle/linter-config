@@ -1,0 +1,6 @@
+[env]
+_.path = ['{{config_root}}/node_modules/.bin']
+
+[tasks.test]
+description = "Run the Vue example's Vitest suite."
+run = "vitest run"

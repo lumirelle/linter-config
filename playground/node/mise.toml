@@ -1,0 +1,7 @@
+[env]
+_.path = ['{{config_root}}/node_modules/.bin']
+
+[tasks.test]
+description = "Run the Node.js example's Jest suite."
+env.NODE_OPTIONS = "--experimental-vm-modules"
+run = "jest"

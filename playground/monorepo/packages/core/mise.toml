@@ -1,0 +1,10 @@
+[env]
+_.path = ['{{config_root}}/node_modules/.bin']
+
+[tasks.build]
+description = "Build the core package."
+run = "tsdown"
+
+[tasks.test]
+description = "Run the core Vitest suite."
+run = "vitest run"

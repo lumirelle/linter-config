@@ -24,17 +24,26 @@ From the repository root, run:
 mise run play monorepo
 ```
 
-The task builds the workspace before linting. The CLI imports `@lumirelle/example-monorepo-core`
-through its package exports. If `packages/core/dist/index.d.ts` is missing, the type-aware
+Before linting, mise runs tsdown for the core package and then the CLI. Both packages use
+`isolatedDeclarations` so Oxc can generate declarations. The CLI imports `@lumirelle/example-monorepo-core`
+through its package exports. If `packages/core/dist/index.d.mts` is missing, the type-aware
 backend may report `typescript/TS2307` because it can't resolve the imported types.
 
-To run the tests separately, build the packages first. Vitest runs the core tests against
-the source, but Jest runs the CLI tests against `dist/index.js`:
+To build the packages or run all four test suites from the repository root:
 
 ```sh
-cd playground/monorepo
-nub run build
-nub run test
+mise run //playground/monorepo:build
+mise run //playground/monorepo:test
+```
+
+Each package tests its own source directly. The CLI imports core through its package
+exports, so mise builds only core before running the CLI tests. To run just one suite:
+
+```sh
+mise run //playground/monorepo:test:jest
+mise run //playground/monorepo:test:vitest
+mise run //playground/monorepo/packages/core:test
+mise run //playground/monorepo/packages/cli:test
 ```
 
 ## Choosing Where to Run Oxlint

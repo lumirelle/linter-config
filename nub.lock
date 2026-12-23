@@ -339,6 +339,9 @@ importers:
       jest:
         specifier: catalog:test
         version: 30.5.2(@types/node@22.20.8)(supports-color@7.2.0)
+      tsdown:
+        specifier: catalog:build
+        version: 0.23.1(@arethetypeswrong/core@0.18.5)(@vue/language-core@3.3.13(@vue/compiler-sfc@3.5.44(@babel/types@7.29.8)(typescript@7.1.2))(typescript@7.1.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.1.2)
       typescript:
         specifier: catalog:types
         version: 7.1.2
@@ -348,6 +351,9 @@ importers:
       '@lumirelle/tsconfig':
         specifier: catalog:types
         version: 0.2.0(typescript@7.1.2)
+      tsdown:
+        specifier: catalog:build
+        version: 0.23.1(@arethetypeswrong/core@0.18.5)(@vue/language-core@3.3.13(@vue/compiler-sfc@3.5.44(@babel/types@7.29.8)(typescript@7.1.2))(typescript@7.1.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.1.2)
       typescript:
         specifier: catalog:types
         version: 7.1.2

@@ -2,9 +2,6 @@
   "name": "@lumirelle/example-vue",
   "type": "module",
   "private": true,
-  "scripts": {
-    "test": "vitest run"
-  },
   "dependencies": {
     "vue": "catalog:docs"
   },

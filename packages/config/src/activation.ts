@@ -2,30 +2,8 @@ import type { PackageManifest } from './project'
 import type { BlockName, ModuleOptions, OxlintOptions, TargetOptions } from './types'
 import { hasDirectDependency } from './project'
 
-type TargetName = Exclude<BlockName, 'jsx'>
-
-/** Which named blocks are active for one calling configuration. */
-interface ResolvedActivation extends Record<TargetName, boolean> {
-  jsx: boolean
-}
-
 function resolvedToggle(value: boolean | object | undefined, detected: boolean): boolean {
-  if (value === undefined) {
-    return detected
-  }
-  return value !== false
-}
-
-function resolveAccessibility(options: OxlintOptions, react: boolean, vue: boolean): boolean {
-  const jsx = options.jsx
-  if (typeof jsx === 'boolean') {
-    return jsx
-  }
-  const a11y = jsx?.a11y
-  if (typeof a11y === 'boolean') {
-    return a11y
-  }
-  return a11y === undefined ? react || vue : true
+  return value === undefined ? detected : value !== false
 }
 
 /**
@@ -36,7 +14,7 @@ function resolveAccessibility(options: OxlintOptions, react: boolean, vue: boole
 export function resolveActivation(
   options: OxlintOptions,
   manifest: PackageManifest,
-): ResolvedActivation {
+): Record<BlockName, boolean> {
   const declared = (name: string): boolean => hasDirectDependency(manifest, name)
   const react = resolvedToggle(options.react, declared('react') || declared('react-dom'))
   const vue = resolvedToggle(options.vue, declared('vue'))
@@ -46,7 +24,10 @@ export function resolveActivation(
       options.typescript,
       declared('typescript') || declared('@typescript/native-preview'),
     ),
-    jsx: resolveAccessibility(options, react, vue),
+    jsx:
+      typeof options.jsx === 'boolean'
+        ? options.jsx
+        : resolvedToggle(options.jsx?.a11y, react || vue),
     react,
     nextjs: resolvedToggle(options.nextjs, declared('next')),
     vue,
@@ -65,9 +46,5 @@ export function moduleOptions<T extends ModuleOptions>(
 
 /** Returns the nested `jsx.a11y` options object when accessibility is configured with one. */
 export function jsxA11yOptions(options: OxlintOptions): TargetOptions | undefined {
-  if (typeof options.jsx !== 'object' || options.jsx === null) {
-    return undefined
-  }
-  const a11y = options.jsx.a11y
-  return typeof a11y === 'object' && a11y !== null ? a11y : undefined
+  return typeof options.jsx === 'object' ? moduleOptions(options.jsx?.a11y) : undefined
 }

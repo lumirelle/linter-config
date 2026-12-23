@@ -3,14 +3,15 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/rules'
 import {
-  TYPESCRIPT_ESM_ONLY,
-  TYPESCRIPT_RULES,
-  TYPESCRIPT_TYPE_AWARE,
-} from '../src/rules/typescript'
-import { effectiveRules, resolveConsumerConfig } from './helpers/effective-config'
+  asRules,
+  configSource,
+  effectiveRules,
+  resolveConsumerConfig,
+} from './helpers/effective-config'
 import {
   createNativeProject,
   lintNativeProject,
+  ruleIdsFor,
   runNativeOxlint,
   PACKAGE_ENTRY_URL,
 } from './helpers/native-oxlint'
@@ -18,8 +19,11 @@ import {
 const { default: oxlint } = await import('../dist/index.mjs')
 
 const TEST_EXCEPTION: Rules = { 'max-nested-callbacks': 'off' }
-const NODE_RULES = { ...inventory.node } as unknown as Rules
-const NODE_COMMONJS_RULES = { ...conditions.node.commonjsOnly } as unknown as Rules
+const NODE_RULES = asRules(inventory.node)
+const NODE_COMMONJS_RULES = conditions.node.commonjsOnly
+const TYPESCRIPT_RULES = asRules(inventory.typescript)
+const TYPESCRIPT_TYPE_AWARE = conditions.typescript.typeAware
+const TYPESCRIPT_ESM_ONLY = conditions.typescript.esmOnly
 
 const TYPESCRIPT_MODULE_RULES: Rules = { ...TYPESCRIPT_RULES, ...TYPESCRIPT_TYPE_AWARE.off }
 
@@ -319,21 +323,11 @@ export default oxlint({
   })
 })
 
-function ruleIdsFor(
-  result: { diagnostics: { file: string; ruleId: string }[] },
-  file: string,
-): string[] {
-  return result.diagnostics.filter(item => item.file === file).map(item => item.ruleId)
-}
-
 describe('typescript diagnostics in real Oxlint 1.98 fixtures', () => {
   it('reports positive and negative fixtures for every nonempty TypeScript plugin', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-plugins-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint()
-`,
+      configSource(),
       {
         'src/clean.ts': 'export const cleanValue = 1\n',
         'src/eslint.ts': 'debugger\n',
@@ -379,10 +373,7 @@ export default oxlint()
     const requireSource = "const fs = require('node:fs')\nmodule.exports = { fs }\ndebugger\n"
     const esm = createNativeProject(
       'lumirelle-native-ts-esm-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint()
-`,
+      configSource(),
       {
         'src/module.ts': requireSource,
         'src/module.cts': requireSource,
@@ -413,10 +404,7 @@ export default oxlint()
 
     const commonjs = createNativeProject(
       'lumirelle-native-ts-commonjs-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint()
-`,
+      configSource(),
       {
         'src/ambiguous.ts': requireSource,
         'src/ambiguous.tsx': requireSource,
@@ -629,10 +617,7 @@ export default oxlint({ typescript: true, typeAware: ${typeAware} })
   it('covers declarations, tests and config scripts without changing test exceptions', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-surfaces-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint()
-`,
+      configSource(),
       {
         'src/types.d.ts': 'declare const value: any\n',
         'src/clean-types.d.ts': 'declare const cleanValue: string\n',

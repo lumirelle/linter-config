@@ -1,14 +1,19 @@
 import type { Rules } from '../src'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/rules'
-import { asRules } from '../src/rules/as-rules'
 import {
+  asRules,
   configSource,
   effectiveGlobals,
   effectiveRules,
   resolveConsumerConfig,
 } from './helpers/effective-config'
-import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
+import {
+  createNativeProject,
+  lintNativeProject,
+  PACKAGE_ENTRY_URL,
+  ruleIdsFor as diagnosticsFor,
+} from './helpers/native-oxlint'
 
 const VUE_RULES: Rules = asRules(inventory.vue)
 const VUE_SCRIPT_SETUP_RULES: Rules = asRules(conditions.vue.javascriptScriptSetup.rules)
@@ -52,13 +57,6 @@ function expectedOutsideVueRules(typescript: boolean): Rules {
     ...(typescript ? TYPESCRIPT_VUE_BASELINE : JAVASCRIPT_VUE_BASELINE),
     ...NODE_RULES,
   }
-}
-
-function diagnosticsFor(
-  result: { diagnostics: { file: string; ruleId: string }[] },
-  file: string,
-): string[] {
-  return result.diagnostics.filter(diagnostic => diagnostic.file === file).map(d => d.ruleId)
 }
 
 describe('vue rule inventory', () => {

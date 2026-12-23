@@ -1,12 +1,15 @@
 import type { OxlintConfig } from 'oxlint'
 import type { BlockName, Rules } from '../src'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { lintNativeWorkspace, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
+import {
+  lintNativeWorkspace,
+  PACKAGE_ENTRY_URL,
+  writeWorkspaceFile as writeFixtureFile,
+} from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
 const BLOCK_ORDER: BlockName[] = [
@@ -37,13 +40,6 @@ const BLOCK_PROBES: Record<BlockName, string> = {
 const PROBE_OVERRIDES = Object.fromEntries(
   BLOCK_ORDER.map(block => [block, { [BLOCK_PROBES[block]]: 'error' }]),
 ) as Partial<Record<BlockName, Rules>>
-
-function writeFixtureFile(directory: string, file: string, contents: string): string {
-  const path = join(directory, file)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, contents)
-  return path
-}
 
 function manifest(fields: Record<string, unknown> = {}): Record<string, unknown> {
   return { name: 'fixture', private: true, type: 'module', ...fields }

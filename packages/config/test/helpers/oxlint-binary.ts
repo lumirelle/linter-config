@@ -2,14 +2,6 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export interface Diagnostic {
-  file: string
-  ruleId: string
-  severity: string
-  line: number
-  column: number
-}
-
 /** A scratch directory that the caller removes once its run is done. */
 export function scratchDirectory(prefix = 'lumirelle-oxlint-'): {
   directory: string

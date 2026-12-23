@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveGlobals, effectiveRules } from './helpers/effective-config'
-import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
+import { configSource, effectiveGlobals, effectiveRules } from './helpers/effective-config'
+import { createNativeProject, lintNativeProject } from './helpers/native-oxlint'
 
 const { default: oxlint } = await import('../dist/index.mjs')
-
-function configSource(options: string): string {
-  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint(${options})
-`
-}
 
 function diagnosticsFor(
   result: { diagnostics: { file: string; ruleId: string; line: number }[] },

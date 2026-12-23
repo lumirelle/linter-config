@@ -1,16 +1,15 @@
 import type { Rules } from '../src'
 import type { NativeBackend } from './helpers/native-oxlint'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { conditions, rules as inventory } from '../src/rules'
-import { effectiveRules } from './helpers/effective-config'
+import { configSource, effectiveRules } from './helpers/effective-config'
 import {
   createNativeProject,
   lintNativeProject,
   lintNativeWorkspace,
   nativeBackendEnvironment,
-  PACKAGE_ENTRY_URL,
+  writeWorkspaceFile,
 } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
@@ -59,34 +58,12 @@ const THROW_REJECTION_RULES = new Set([
   'typescript/prefer-promise-reject-errors',
 ])
 
-function configSourceExpression(expression: string): string {
-  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint(${expression})
-`
-}
-
-function configSource(options: Record<string, unknown>): string {
-  return configSourceExpression(JSON.stringify(options))
-}
-
-function writeWorkspaceFile(directory: string, relative: string, contents: string): string {
-  const file = join(directory, relative)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, contents)
-  return file
-}
-
 function createNestedSemanticWorkspace(options: string): { directory: string; remove: () => void } {
   const { directory, remove } = scratchDirectory('lumirelle-semantic-nested-')
   writeWorkspaceFile(directory, 'package.json', JSON.stringify(TYPESCRIPT_MANIFEST))
   writeWorkspaceFile(directory, 'tsconfig.json', TSCONFIG)
-  writeWorkspaceFile(directory, 'oxlint.config.ts', configSourceExpression(options))
-  writeWorkspaceFile(
-    directory,
-    'child/oxlint.config.ts',
-    configSourceExpression('{ typescript: true }'),
-  )
+  writeWorkspaceFile(directory, 'oxlint.config.ts', configSource(options))
+  writeWorkspaceFile(directory, 'child/oxlint.config.ts', configSource('{ typescript: true }'))
   for (const root of ['', 'child/']) {
     writeWorkspaceFile(directory, `${root}src/throw.js`, JS_THROW)
     writeWorkspaceFile(directory, `${root}src/reject.js`, JS_REJECT)

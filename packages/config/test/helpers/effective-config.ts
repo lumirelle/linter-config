@@ -5,6 +5,11 @@ import { pathToFileURL } from 'node:url'
 import { minimatch } from 'minimatch'
 import { createNativeProject, DEFAULT_MANIFEST, PACKAGE_ENTRY_URL } from './native-oxlint'
 
+/** Copies a readonly inventory slice into the mutable rule map shape Oxlint accepts. */
+export function asRules(source: object): Rules {
+  return { ...source }
+}
+
 function matches(pattern: string, file: string): boolean {
   return minimatch(file, pattern.replace(/^\.\//u, ''), { dot: true })
 }
@@ -43,10 +48,10 @@ export function effectiveGlobals(
   return globals
 }
 
-export function configSource(options: string): string {
+export function configSource(options: string | Record<string, unknown> = ''): string {
   return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
-export default oxlint(${options})
+export default oxlint(${typeof options === 'string' ? options : JSON.stringify(options)})
 `
 }
 
@@ -57,7 +62,7 @@ export function resolveConsumerConfig(
 ): OxlintConfig {
   const fixture = createNativeProject(
     'lumirelle-native-consumer-config-',
-    configSource(JSON.stringify(options)),
+    configSource(options),
     {},
     manifest,
   )

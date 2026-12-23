@@ -1,4 +1,4 @@
-import type { Diagnostic } from './oxlint-binary'
+import type { OxlintProcessResult } from '../../../../scripts/oxlint-report'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -38,24 +38,19 @@ function workspaceBin(name: string): string {
   }
 }
 
-function installedBackendBin(backend: NativeBackend): string {
-  const resolve = createRequire(import.meta.url)
-  if (backend === 'tsrs') {
-    resolve.resolve('tsrs/package.json')
-  } else {
-    resolve.resolve('oxlint-tsgolint/package.json')
-  }
-  return workspaceBin(BACKEND_BINARIES[backend])
-}
-
 /** Environment overrides that make Oxlint run a specific installed type-aware backend. */
 export function nativeBackendEnvironment(backend: NativeBackend): NodeJS.ProcessEnv {
-  return { OXLINT_TSGOLINT_PATH: installedBackendBin(backend) }
+  createRequire(import.meta.url).resolve(`${backend}/package.json`)
+  return { OXLINT_TSGOLINT_PATH: workspaceBin(BACKEND_BINARIES[backend]) }
 }
 
-export interface NativeConsumerProject {
-  directory: string
-  remove: () => void
+export const DEFAULT_MANIFEST = { name: 'native-consumer', private: true, type: 'module' }
+
+export function writeWorkspaceFile(directory: string, relative: string, contents: string): string {
+  const file = join(directory, relative)
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, contents)
+  return file
 }
 
 /**
@@ -64,29 +59,20 @@ export interface NativeConsumerProject {
  * The fixture owns its manifest and source files, so Oxlint loads exactly the configuration and
  * project contents the test describes.
  */
-export const DEFAULT_MANIFEST = { name: 'native-consumer', private: true, type: 'module' }
-
 export function createNativeProject(
   prefix: string,
   configSource: string,
   files: Record<string, string>,
   manifest: Record<string, unknown> = DEFAULT_MANIFEST,
-): NativeConsumerProject {
-  const { directory, remove } = scratchDirectory(prefix)
+): ReturnType<typeof scratchDirectory> {
+  const project = scratchDirectory(prefix)
+  const { directory } = project
   writeFileSync(join(directory, 'package.json'), JSON.stringify(manifest, null, 2))
   for (const [file, contents] of Object.entries(files)) {
-    const path = join(directory, file)
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, contents)
+    writeWorkspaceFile(directory, file, contents)
   }
   writeFileSync(join(directory, 'oxlint.config.mjs'), configSource)
-  return { directory, remove }
-}
-
-export interface NativeOxlintResult {
-  status: number | null
-  stdout: string
-  stderr: string
+  return project
 }
 
 /** Runs the real Oxlint binary with raw arguments for CLI, nested and editor scenarios. */
@@ -95,7 +81,7 @@ export function runNativeOxlint(
   args: string[],
   cwd: string = directory,
   env?: NodeJS.ProcessEnv,
-): NativeOxlintResult {
+): OxlintProcessResult {
   const result = spawnSync(process.execPath, [OXLINT_BIN, ...args], {
     cwd,
     encoding: 'utf8',
@@ -108,13 +94,15 @@ export function runNativeOxlint(
   }
 }
 
+type LintResult = ReturnType<typeof normalizeOxlintReport> & { status: number | null }
+
 /** Runs real Oxlint 1.98 over a native workspace and returns normalized diagnostics. */
 export function lintNativeWorkspace(
   directory: string,
   args: string[],
   cwd: string = directory,
   env?: NodeJS.ProcessEnv,
-): { status: number | null; diagnostics: Diagnostic[]; files: number } {
+): LintResult {
   const result = runNativeOxlint(directory, ['--format', 'json', ...args], cwd, env)
   if (result.status !== 0 && result.status !== 1) {
     throw new Error(`oxlint exited with ${result.status}: ${result.stderr}${result.stdout}`)
@@ -130,11 +118,15 @@ export function lintNativeProject(
   directory: string,
   patterns: string[] = ['src'],
   env?: NodeJS.ProcessEnv,
-): { status: number | null; diagnostics: Diagnostic[]; files: number } {
+): LintResult {
   return lintNativeWorkspace(
     directory,
     ['--config', join(directory, 'oxlint.config.mjs'), ...patterns],
     directory,
     env,
   )
+}
+
+export function ruleIdsFor(result: LintResult, file: string): string[] {
+  return result.diagnostics.filter(item => item.file === file).map(item => item.ruleId)
 }

@@ -1,25 +1,10 @@
 import type { FlatConfigItem } from 'oxlint-flat-config'
 import type { PackageManifest } from './project'
-import type { BlockName, ModuleOptions, OxlintOptions, Rules } from './types'
+import type { BlockName, ModuleOptions, OxlintOptions, RuleConfig, Rules } from './types'
 import { globalIgnores } from 'oxlint-flat-config'
 import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
-import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from './framework-rules'
 import { resolveIgnores } from './ignores'
 import { base, conditions, rules as inventory } from './rules'
-import { TYPESCRIPT_ESM_ONLY, TYPESCRIPT_RULES, TYPESCRIPT_TYPE_AWARE } from './rules/typescript'
-import {
-  VUE_JAVASCRIPT_SCRIPT_SETUP_RULES,
-  VUE_RULES,
-  VUE_SCRIPT_SETUP_GLOBALS,
-  VUE_TYPESCRIPT_SCRIPT_SETUP_RULES,
-} from './rules/vue'
-
-/**
- * Native Oxlint blocks.
- *
- * Named block shapes, activation, replacement file scopes, override precedence, conditional scopes
- * and Composer addressability live here and stay addressable by their stable names.
- */
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
 const JS_FILES = ['**/*.{js,jsx,mjs,cjs}']
@@ -32,32 +17,11 @@ const NEXT_FILES = ['**/*.{js,jsx,ts,tsx}']
 const ROUTE_FILES = ['**/app/**/{page,layout,route}.{jsx,tsx}']
 const TEST_FILES = ['**/__tests__/**/*', '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}']
 
-/** Ambiguous JS/JSX files are CommonJS only when the manifest declares CommonJS. */
-function moduleKindOf(manifest: PackageManifest): 'module' | 'commonjs' {
-  return manifest.type === 'commonjs' ? 'commonjs' : 'module'
-}
-
-function esmOnlyFiles(kind: 'module' | 'commonjs'): string[] {
-  return kind === 'module' ? ['**/*.{js,jsx,mjs}'] : ['**/*.mjs']
-}
-
-function commonjsOnlyFiles(kind: 'module' | 'commonjs'): string[] {
-  return kind === 'module' ? ['**/*.{cjs,cts}'] : ['**/*.{cjs,cts,js,jsx,ts,tsx}']
-}
-
-/** Copies inventory entries into the mutable rule map shape Oxlint accepts. */
-function inventoryRules(...sources: object[]): Rules {
-  return Object.assign({}, ...sources) as Rules
-}
-
-// Conditional contributions already owned by file scopes.
-const TEST_EXCEPTION_RULES: Rules = inventoryRules(conditions.tests.rules)
-
 function mergedRules(
   options: OxlintOptions,
   key: BlockName,
   blockOptions: ModuleOptions | undefined,
-  defaults: Rules = {},
+  defaults: Record<string, Readonly<RuleConfig>>,
   typeAwareOverrides?: Rules,
 ): Rules {
   return {
@@ -65,15 +29,7 @@ function mergedRules(
     ...options.overrides?.[key],
     ...blockOptions?.overrides,
     ...typeAwareOverrides,
-  }
-}
-
-/** Selects the JavaScript conditional rules from the approved inventory. */
-function javascriptConditionRules(typeAwareMode: boolean): Rules {
-  return inventoryRules(
-    inventory.javascript,
-    conditions.javascript.typeAware[typeAwareMode ? 'on' : 'off'],
-  )
+  } as Rules
 }
 
 function scopedBlock(
@@ -101,20 +57,12 @@ function intersectScopes(...scopes: readonly string[][]): string[][] {
 }
 
 /** Retires JavaScript-only rules so a typed component scope uses only its TypeScript baseline. */
-function retiredRules(source: Rules, replacement: Rules): Rules {
+function retiredRules(source: Rules, replacement: object): Rules {
   return Object.fromEntries(
     Object.keys(source)
       .filter(rule => !(rule in replacement))
       .map(rule => [rule, 'off']),
   )
-}
-
-/** TypeScript baseline rules with the selected type-aware fallback mode applied. */
-function typescriptRules(typeAwareMode: boolean): Rules {
-  return {
-    ...TYPESCRIPT_RULES,
-    ...TYPESCRIPT_TYPE_AWARE[typeAwareMode ? 'on' : 'off'],
-  }
 }
 
 /** Builds the flat-config blocks, in precedence order, before user configurations. */
@@ -124,7 +72,8 @@ export function createBlocks(
   typeAwareMode: boolean,
 ): FlatConfigItem[] {
   const targets = resolveActivation(options, manifest)
-  const kind = moduleKindOf(manifest)
+  const commonjs = manifest.type === 'commonjs'
+  const mode = typeAwareMode ? 'on' : 'off'
   const blocks: FlatConfigItem[] = [
     globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores'),
   ]
@@ -150,63 +99,46 @@ export function createBlocks(
   const vueScope = vueOptions?.files ?? VUE_FILES
 
   const javascriptOptions = moduleOptions(options.javascript)
-  const javascriptRules = mergedRules(
-    options,
-    'javascript',
-    javascriptOptions,
-    javascriptConditionRules(typeAwareMode),
-  )
+  const javascriptRules = mergedRules(options, 'javascript', javascriptOptions, {
+    ...inventory.javascript,
+    ...conditions.javascript.typeAware[mode],
+  })
   blocks.push(
     scopedBlock('lumirelle/javascript', jsFiles, javascriptRules),
     scopedBlock(
       'lumirelle/javascript/esm',
-      esmOnlyFiles(kind),
-      mergedRules(
-        options,
-        'javascript',
-        javascriptOptions,
-        inventoryRules(conditions.javascript.esmOnly),
-      ),
+      commonjs ? ['**/*.mjs'] : ['**/*.{js,jsx,mjs}'],
+      mergedRules(options, 'javascript', javascriptOptions, conditions.javascript.esmOnly),
     ),
   )
 
   if (targets.typescript) {
     const typescriptOptions = moduleOptions(options.typescript)
-    const tsRules = typescriptRules(typeAwareMode)
+    const defaults = { ...inventory.typescript, ...conditions.typescript.typeAware[mode] }
     const tsOverrides = typescriptOptions?.overridesTypeAware
-    blocks.push(
-      scopedBlock(
-        'lumirelle/typescript',
-        tsFiles,
-        mergedRules(options, 'typescript', typescriptOptions, tsRules, tsOverrides),
-      ),
-    )
+    const tsRules = mergedRules(options, 'typescript', typescriptOptions, defaults, tsOverrides)
+    blocks.push(scopedBlock('lumirelle/typescript', tsFiles, tsRules))
 
     if (targets.vue) {
       blocks.push(
-        scopedBlock(
-          'lumirelle/typescript/vue',
-          VUE_FILES,
-          mergedRules(
-            options,
-            'typescript',
-            typescriptOptions,
-            {
-              ...retiredRules(javascriptRules, tsRules),
-              ...tsRules,
-            },
-            tsOverrides,
-          ),
-        ),
+        scopedBlock('lumirelle/typescript/vue', VUE_FILES, {
+          ...retiredRules(javascriptRules, defaults),
+          ...tsRules,
+        }),
       )
     }
 
-    const commonjs = kind === 'commonjs'
     blocks.push(
       scopedBlock(
         'lumirelle/typescript/esm',
         commonjs ? TS_COMMONJS_ESM_FILES : TS_ESM_FILES,
-        mergedRules(options, 'typescript', typescriptOptions, TYPESCRIPT_ESM_ONLY, tsOverrides),
+        mergedRules(
+          options,
+          'typescript',
+          typescriptOptions,
+          conditions.typescript.esmOnly,
+          tsOverrides,
+        ),
       ),
     )
   }
@@ -217,12 +149,12 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/node',
         PROGRAM_FILES,
-        mergedRules(options, 'node', nodeOptions, inventoryRules(inventory.node)),
+        mergedRules(options, 'node', nodeOptions, inventory.node),
       ),
       scopedBlock(
         'lumirelle/node/commonjs',
-        commonjsOnlyFiles(kind),
-        mergedRules(options, 'node', nodeOptions, inventoryRules(conditions.node.commonjsOnly)),
+        commonjs ? ['**/*.{cjs,cts,js,jsx,ts,tsx}'] : ['**/*.{cjs,cts}'],
+        mergedRules(options, 'node', nodeOptions, conditions.node.commonjsOnly),
       ),
     )
   }
@@ -233,7 +165,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/jsx-a11y',
         a11yOptions?.files ?? JSX_FILES,
-        mergedRules(options, 'jsx', a11yOptions, FRAMEWORK_RULES['jsx-a11y']),
+        mergedRules(options, 'jsx', a11yOptions, inventory['jsx-a11y']),
       ),
     )
   }
@@ -245,7 +177,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/react',
         reactFiles,
-        mergedRules(options, 'react', reactOptions, FRAMEWORK_RULES.react),
+        mergedRules(options, 'react', reactOptions, inventory.react),
       ),
     )
   }
@@ -257,7 +189,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/nextjs',
         nextjsFiles,
-        mergedRules(options, 'nextjs', nextjsOptions, FRAMEWORK_RULES.nextjs),
+        mergedRules(options, 'nextjs', nextjsOptions, inventory.nextjs),
       ),
     )
   }
@@ -267,20 +199,20 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/react/routes',
         intersectScopes(reactFiles, nextjsFiles, ROUTE_FILES),
-        mergedRules(options, 'react', reactOptions, REACT_NEXTJS_ROUTE_RULES),
+        mergedRules(options, 'react', reactOptions, conditions.react.nextjsRouteFiles),
       ),
     )
   }
 
   if (targets.vue) {
-    const defaults: Rules = {
-      ...VUE_RULES,
-      ...VUE_JAVASCRIPT_SCRIPT_SETUP_RULES,
-      ...(targets.typescript ? VUE_TYPESCRIPT_SCRIPT_SETUP_RULES : {}),
+    const defaults = {
+      ...inventory.vue,
+      ...conditions.vue.javascriptScriptSetup.rules,
+      ...(targets.typescript ? conditions.vue.typescriptScriptSetup : {}),
     }
     blocks.push(
       scopedBlock('lumirelle/vue', vueScope, mergedRules(options, 'vue', vueOptions, defaults), {
-        globals: VUE_SCRIPT_SETUP_GLOBALS,
+        globals: { ...conditions.vue.javascriptScriptSetup.globals },
       }),
     )
   }
@@ -292,14 +224,14 @@ export function createBlocks(
       return { key, runnerOptions, files: runnerOptions?.files ?? TEST_FILES }
     })
   const testFiles = [...new Set([...TEST_FILES, ...activeRunners.flatMap(runner => runner.files)])]
-  blocks.push(scopedBlock('lumirelle/tests', testFiles, TEST_EXCEPTION_RULES))
+  blocks.push(scopedBlock('lumirelle/tests', testFiles, { ...conditions.tests.rules }))
 
   for (const { key, runnerOptions, files } of activeRunners) {
     blocks.push(
       scopedBlock(
         `lumirelle/${key}`,
         files,
-        mergedRules(options, key, runnerOptions, inventoryRules(inventory[key])),
+        mergedRules(options, key, runnerOptions, inventory[key]),
       ),
     )
   }

@@ -1,8 +1,12 @@
 import type { RuleConfig, Rules } from '../src'
 import { describe, expect, it } from 'vitest'
-import { FRAMEWORK_RULES, REACT_NEXTJS_ROUTE_RULES } from '../src/framework-rules'
-import { effectiveRules } from './helpers/effective-config'
-import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
+import { conditions, rules as inventory } from '../src/rules'
+import { configSource, effectiveRules } from './helpers/effective-config'
+import {
+  createNativeProject,
+  lintNativeProject,
+  ruleIdsFor as diagnosticsFor,
+} from './helpers/native-oxlint'
 
 const { default: oxlint } = await import('../dist/index.mjs')
 
@@ -29,16 +33,16 @@ interface ExpectedActivation {
 function expectedRules(activation: ExpectedActivation): Rules {
   const rules: Rules = {}
   if (activation.a11y) {
-    Object.assign(rules, FRAMEWORK_RULES['jsx-a11y'])
+    Object.assign(rules, inventory['jsx-a11y'])
   }
   if (activation.react) {
-    Object.assign(rules, FRAMEWORK_RULES.react)
+    Object.assign(rules, inventory.react)
   }
   if (activation.nextjs) {
-    Object.assign(rules, FRAMEWORK_RULES.nextjs)
+    Object.assign(rules, inventory.nextjs)
   }
   if (activation.react && activation.nextjs && activation.route) {
-    Object.assign(rules, REACT_NEXTJS_ROUTE_RULES)
+    Object.assign(rules, conditions.react.nextjsRouteFiles)
   }
   return rules
 }
@@ -169,23 +173,9 @@ describe('native framework rule inventory', () => {
     })
     const inside = frameworkRulesOf(effectiveRules(config, 'web/Card.tsx'))
     expect(inside['react/jsx-filename-extension']).toEqual(options)
-    expect(inside['react/jsx-key']).toEqual(FRAMEWORK_RULES.react['react/jsx-key'])
+    expect(inside['react/jsx-key']).toEqual(inventory.react['react/jsx-key'])
   })
 })
-
-function configSource(options: string): string {
-  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint(${options})
-`
-}
-
-function diagnosticsFor(
-  result: { diagnostics: { file: string; ruleId: string }[] },
-  file: string,
-): string[] {
-  return result.diagnostics.filter(diagnostic => diagnostic.file === file).map(d => d.ruleId)
-}
 
 describe('native framework diagnostics in Oxlint 1.98', () => {
   it('reports positive and negative fixtures for every framework plugin', () => {

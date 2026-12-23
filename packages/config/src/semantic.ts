@@ -18,10 +18,6 @@ interface TypeAwareEntry {
 
 type TypeAwareRegistry = Map<string, TypeAwareEntry>
 
-interface CallSiteLike {
-  scriptName?: string | null
-}
-
 function registry(): TypeAwareRegistry {
   const holder = globalThis as unknown as Record<symbol, unknown>
   const current = holder[REGISTRY_SYMBOL]
@@ -59,37 +55,29 @@ function extractConfigLocation(scriptName: string | null | undefined): string | 
   return normalizeConfigLocation(scriptName.replace(/[?#].*$/u, ''))
 }
 
-function isInternalScript(scriptName: string): boolean {
-  const location = extractConfigLocation(scriptName)
-  if (!location) {
-    return true
-  }
-  return location === INTERNAL_DIRECTORY || location.startsWith(`${INTERNAL_DIRECTORY}/`)
-}
-
 function isConfigFrame(scriptName: string, location: string): boolean {
   const basename = location.slice(location.lastIndexOf('/') + 1)
   return basename.startsWith('oxlint.config.') || CACHE_QUERY.test(scriptName)
 }
 
 /** Finds the calling configuration from the current stack, skipping this package's frames. */
-export function findCallerConfigLocation(
-  callSites: readonly CallSiteLike[] = getCallSites(),
-): string | undefined {
-  const external = callSites
-    .map(site => ({
-      scriptName: site.scriptName,
-      location: extractConfigLocation(site.scriptName),
-    }))
-    .filter(
-      (site): site is { scriptName: string; location: string } =>
-        site.scriptName !== null
-        && site.scriptName !== undefined
-        && site.location !== undefined
-        && !isInternalScript(site.scriptName),
-    )
-  const preferred = external.find(site => isConfigFrame(site.scriptName, site.location))
-  return (preferred ?? external[0])?.location
+export function findCallerConfigLocation(): string | undefined {
+  let fallback: string | undefined
+  for (const { scriptName } of getCallSites()) {
+    const location = extractConfigLocation(scriptName)
+    if (
+      !location
+      || location === INTERNAL_DIRECTORY
+      || location.startsWith(`${INTERNAL_DIRECTORY}/`)
+    ) {
+      continue
+    }
+    if (isConfigFrame(scriptName, location)) {
+      return location
+    }
+    fallback ??= location
+  }
+  return fallback
 }
 
 /** True only for an exact `--type-aware` token before the first `--` separator. */

@@ -14,6 +14,7 @@ import {
   nativeBackendEnvironment,
   runNativeOxlint,
   PACKAGE_ENTRY_URL,
+  writeWorkspaceFile,
 } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
@@ -39,12 +40,6 @@ async function importConfig(
   }
   const config = await module.default
   return config
-}
-
-function writeWorkspaceFile(directory: string, relative: string, contents: string): void {
-  const file = join(directory, relative)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, contents)
 }
 
 function factoryConfig(options: string, specifier = JSON.stringify(PACKAGE_ENTRY_URL)): string {

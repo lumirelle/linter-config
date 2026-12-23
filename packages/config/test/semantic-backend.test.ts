@@ -3,12 +3,13 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import { describe, expect, it } from 'vitest'
+import { configSource } from './helpers/effective-config'
 import {
   createNativeProject,
   lintNativeProject,
   nativeBackendEnvironment,
   runNativeOxlint,
-  PACKAGE_ENTRY_URL,
+  ruleIdsFor,
 } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
@@ -35,20 +36,6 @@ const TYPESCRIPT_MANIFEST = {
   private: true,
   type: 'module',
   devDependencies: { typescript: '*' },
-}
-
-function configSource(options: Record<string, unknown>): string {
-  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-export default oxlint(${JSON.stringify(options)})
-`
-}
-
-function ruleIdsFor(
-  result: { diagnostics: { file: string; ruleId: string }[] },
-  file: string,
-): string[] {
-  return result.diagnostics.filter(diagnostic => diagnostic.file === file).map(d => d.ruleId)
 }
 
 function linesFor(

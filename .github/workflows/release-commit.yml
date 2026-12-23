@@ -10,6 +10,7 @@ permissions: {}
 
 jobs:
   release-commit:
+    if: github.repository == 'lumirelle/linter-config'
     uses: lumirelle/workflows/.github/workflows/release-commit.yml@v12
     with:
       cache-preset: nub

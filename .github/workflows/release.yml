@@ -7,7 +7,12 @@ on:
 permissions: {}
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   release:
+    if: github.repository == 'lumirelle/linter-config'
+    needs: [ci]
     uses: lumirelle/workflows/.github/workflows/release.yml@v12
     permissions:
       contents: write

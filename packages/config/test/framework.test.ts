@@ -1,5 +1,6 @@
 import type { RuleConfig, Rules } from '../src'
 import { describe, expect, it } from 'vitest'
+import oxlint from '../src'
 import { conditions, rules as inventory } from '../src/rules'
 import { configSource, effectiveRules } from './helpers/effective-config'
 import {
@@ -7,8 +8,6 @@ import {
   lintNativeProject,
   ruleIdsFor as diagnosticsFor,
 } from './helpers/native-oxlint'
-
-const { default: oxlint } = await import('../dist/index.mjs')
 
 const FRAMEWORK_PREFIXES = ['jsx-a11y/', 'react/', 'react-perf/', 'nextjs/']
 const FRAMEWORK_DIAGNOSTIC_PREFIXES = ['jsx-a11y/', 'react/', 'react-perf/', 'next/']

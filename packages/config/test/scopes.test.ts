@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import oxlint from '../src'
 import { effectiveGlobals, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
-
-const { default: oxlint } = await import('../dist/index.mjs')
 
 const VUE_MACRO_GLOBALS = {
   defineProps: 'readonly',

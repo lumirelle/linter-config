@@ -1,11 +1,10 @@
 import type { RuleConfig, Rules } from '../src'
 import type { NormalizedDiagnostic as Diagnostic } from '../../../scripts/oxlint-report'
 import { describe, expect, it } from 'vitest'
+import oxlint from '../src'
 import { conditions, rules as inventory } from '../src/rules'
 import { configSource, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject } from './helpers/native-oxlint'
-
-const { default: oxlint } = await import('../dist/index.mjs')
 
 const TEST_EXCEPTION: Rules = { ...conditions.tests.rules }
 const JEST_RULES: Rules = { ...inventory.jest }

@@ -2,6 +2,7 @@ import type { Rules } from '../src'
 import type { NativeBackend } from './helpers/native-oxlint'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import oxlint from '../src'
 import { conditions, rules as inventory } from '../src/rules'
 import { configSource, effectiveRules } from './helpers/effective-config'
 import {
@@ -12,8 +13,6 @@ import {
   writeWorkspaceFile,
 } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
-
-const { default: oxlint } = await import('../dist/index.mjs')
 
 const BACKENDS: readonly NativeBackend[] = ['tsrs', 'oxlint-tsgolint']
 

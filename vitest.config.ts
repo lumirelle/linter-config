@@ -2,6 +2,9 @@ import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
+    coverage: {
+      exclude: ['packages/config/dist/**'],
+    },
     exclude: [
       ...configDefaults.exclude,
       'packages/config/test/fixtures/**',

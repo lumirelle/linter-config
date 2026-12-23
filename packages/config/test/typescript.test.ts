@@ -1,6 +1,7 @@
 import type { Rules } from '../src'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import oxlint from '../src'
 import { conditions, rules as inventory } from '../src/rules'
 import {
   asRules,
@@ -15,8 +16,6 @@ import {
   runNativeOxlint,
   PACKAGE_ENTRY_URL,
 } from './helpers/native-oxlint'
-
-const { default: oxlint } = await import('../dist/index.mjs')
 
 const TEST_EXCEPTION: Rules = { 'max-nested-callbacks': 'off' }
 const NODE_RULES = asRules(inventory.node)

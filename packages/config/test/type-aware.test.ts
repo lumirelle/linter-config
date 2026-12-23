@@ -8,6 +8,7 @@ import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { OXLINT_BIN } from '../../../scripts/tooling'
+import oxlint from '../src'
 import { effectiveRules } from './helpers/effective-config'
 import {
   lintNativeWorkspace,
@@ -18,7 +19,7 @@ import {
 } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
-const { default: oxlint } = await import('../dist/index.mjs')
+const SOURCE_SPECIFIER = JSON.stringify(new URL('../src/index.ts', import.meta.url).href)
 
 async function withWorkspace(run: (directory: string) => Promise<void> | void): Promise<void> {
   const { directory, remove } = scratchDirectory('lumirelle-type-aware-')
@@ -50,7 +51,7 @@ export default oxlint(${options})
 
 function writeFactoryConfig(directory: string, relative: string, options: string): string {
   const file = join(directory, relative)
-  writeWorkspaceFile(directory, relative, factoryConfig(options))
+  writeWorkspaceFile(directory, relative, factoryConfig(options, SOURCE_SPECIFIER))
   return file
 }
 
@@ -178,7 +179,7 @@ describe('type-aware selection protocol', () => {
       writeWorkspaceFile(
         directory,
         'oxlint.config.mjs',
-        factoryConfig('{ typescript: true, typeAware: true }'),
+        factoryConfig('{ typescript: true, typeAware: true }', SOURCE_SPECIFIER),
       )
       expect(typeAwareRule(await importConfig(root))).toBe('off')
       expect(typeAwareRule(await importConfig(child))).toBe('off')
@@ -230,7 +231,7 @@ describe('type-aware selection protocol', () => {
       writeWorkspaceFile(
         directory,
         'shared/helper.mjs',
-        `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+        `import oxlint from ${SOURCE_SPECIFIER}
 
 export function createConfig() {
   return oxlint({ typescript: true, typeAware: true })

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import oxlint from '../src'
 import { configSource, effectiveGlobals, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject } from './helpers/native-oxlint'
-
-const { default: oxlint } = await import('../dist/index.mjs')
 
 function diagnosticsFor(
   result: { diagnostics: { file: string; ruleId: string; line: number }[] },

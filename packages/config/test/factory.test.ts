@@ -5,10 +5,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import oxlint, { oxlint as namedOxlint } from '../src'
 import { effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
-
-const { default: oxlint, oxlint: namedOxlint } = await import('../dist/index.mjs')
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 

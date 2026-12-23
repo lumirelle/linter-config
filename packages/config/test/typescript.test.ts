@@ -228,6 +228,12 @@ describe('typescript rule inventory', () => {
     const rules = effectiveRules(disabled, 'src/index.ts')
     expect(rules['typescript/no-explicit-any']).toBeUndefined()
     expect(rules['no-throw-literal']).toBe('error')
+    const commonjs = resolveConsumerConfig({ typescript: false }, { name: 'cjs', type: 'commonjs' })
+    for (const file of ['src/index.ts', 'src/component.tsx']) {
+      expect(effectiveRules(disabled, file)['unicorn/prefer-module']).toBe('error')
+      expect(effectiveRules(commonjs, file)['unicorn/prefer-module']).toBeUndefined()
+    }
+    expect(effectiveRules(commonjs, 'src/index.mts')['unicorn/prefer-module']).toBe('error')
   })
 
   it('keeps semantic declarations and applies the overridesTypeAware precedence hook', async () => {
@@ -454,8 +460,8 @@ export default oxlint({
         'src/fallback.ts': 'debugger\nexport const value: any = 1\n',
         'src/fallback.tsx':
           'debugger\nexport const value: any = 1\nexport default function Card() { return <div /> }\n',
-        'src/fallback.mts': 'debugger\nexport const value: any = 1\n',
-        'src/fallback.cts': 'debugger\nexport const value: any = 1\n',
+        'src/fallback.mts': 'debugger\nmodule.exports = { value: 1 as any }\n',
+        'src/fallback.cts': 'debugger\nmodule.exports = { value: 1 as any }\n',
       },
       {
         name: 'fallback-fixture',
@@ -475,6 +481,8 @@ export default oxlint({
         expect(ruleIdsFor(result, file)).toContain('no-debugger')
         expect(ruleIdsFor(result, file)).not.toContain('typescript/no-explicit-any')
       }
+      expect(ruleIdsFor(result, 'src/fallback.mts')).toContain('unicorn/prefer-module')
+      expect(ruleIdsFor(result, 'src/fallback.cts')).not.toContain('unicorn/prefer-module')
     } finally {
       fixture.remove()
     }

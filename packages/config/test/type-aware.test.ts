@@ -753,10 +753,6 @@ async function startLspSession(options: {
 
   const waitForDiagnostics = async (uri: string, expected: string[]): Promise<void> => {
     const normalized = expected.toSorted()
-    const current = diagnostics.get(uri)
-    if (current && sameCodes(current, normalized)) {
-      return
-    }
     return new Promise((resolve, reject) => {
       const waiter = {
         uri,
@@ -884,46 +880,45 @@ describe.each(BACKENDS)('factory in Oxlint LSP lifecycle with %s backend', backe
           expect(trace.indexOf('root-copy')).toBeLessThan(trace.indexOf('child-copy'))
         }
 
+        const enable = {
+          expected: ['typescript/only-throw-error'],
+          type: 2,
+          write: () => configSource('{ typescript: true, typeAware: true }'),
+        }
         const steps: { expected: string[]; type: number; write: () => string | null }[] = [
           {
             expected: ['no-throw-literal'],
             type: 2,
             write: () => configSource('{ typescript: true, typeAware: false }'),
           },
-          {
-            expected: ['typescript/only-throw-error'],
-            type: 2,
-            write: () => configSource('{ typescript: true, typeAware: true }'),
-          },
+          enable,
           {
             expected: ['no-throw-literal'],
             type: 2,
             write: () => configSource('{ typescript: true }'),
           },
+          enable,
           {
             expected: ['no-throw-literal'],
             type: 2,
             write: () => 'export default { options: { typeAware: false } }\n',
           },
+          enable,
           {
             expected: ['no-throw-literal'],
             type: 3,
             write: () => null,
           },
-          {
-            expected: ['typescript/only-throw-error'],
-            type: 1,
-            write: () => configSource('{ typescript: true, typeAware: true }'),
-          },
+          { ...enable, type: 1 },
         ]
         for (const step of steps) {
-          const next = session.waitForDiagnostics(sampleUri, step.expected)
           const contents = step.write()
           if (contents === null) {
             rmSync(configPath)
           } else {
             writeFileSync(configPath, contents)
           }
+          const next = session.waitForDiagnostics(sampleUri, step.expected)
           session.changeWatchedFile(pathToFileURL(configPath).href, step.type)
           session.saveDocument(sampleUri, THROW_SOURCE)
           await next

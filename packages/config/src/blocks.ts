@@ -95,6 +95,11 @@ export function createBlocks(
   const vueFiles = targets.vue ? VUE_FILES : []
   const tsFiles = [...TYPED_FILES, ...(targets.vue ? [] : VUE_FILES)]
   const jsFiles = [...JS_FILES, ...vueFiles, ...(targets.typescript ? [] : tsFiles)]
+  const tsEsmFiles = commonjs ? TS_COMMONJS_ESM_FILES : TS_ESM_FILES
+  const jsEsmFiles = commonjs ? ['**/*.mjs'] : ['**/*.{js,jsx,mjs}']
+  if (!targets.typescript) {
+    jsEsmFiles.push(...tsEsmFiles)
+  }
   const vueOptions = moduleOptions(options.vue)
   const vueScope = vueOptions?.files ?? VUE_FILES
 
@@ -107,7 +112,7 @@ export function createBlocks(
     scopedBlock('lumirelle/javascript', jsFiles, javascriptRules),
     scopedBlock(
       'lumirelle/javascript/esm',
-      commonjs ? ['**/*.mjs'] : ['**/*.{js,jsx,mjs}'],
+      jsEsmFiles,
       mergedRules(options, 'javascript', javascriptOptions, conditions.javascript.esmOnly),
     ),
   )
@@ -131,7 +136,7 @@ export function createBlocks(
     blocks.push(
       scopedBlock(
         'lumirelle/typescript/esm',
-        commonjs ? TS_COMMONJS_ESM_FILES : TS_ESM_FILES,
+        tsEsmFiles,
         mergedRules(
           options,
           'typescript',

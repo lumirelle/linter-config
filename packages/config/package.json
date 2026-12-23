@@ -1,7 +1,7 @@
 {
   "name": "@lumirelle/linter-config",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0-beta.1",
   "description": "Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.",
   "author": "Lumirelle <lumirelle@outlook.com>",
   "license": "MIT",

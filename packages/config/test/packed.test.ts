@@ -123,7 +123,7 @@ describe('the packed package artifact', () => {
         2,
       ),
     )
-    runNub(['install', '--offline', '--ignore-scripts', '--dir', consumer], consumer)
+    runNub(['install', '--prefer-offline', '--ignore-scripts', '--dir', consumer], consumer)
 
     const consumerRequire = createRequire(join(consumer, 'package.json'))
     const oxlintBin = join(dirname(consumerRequire.resolve('oxlint/package.json')), 'bin', 'oxlint')

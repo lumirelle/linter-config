@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../', import.meta.url))
+const OXLINT_VERSION = (
+  createRequire(import.meta.url)('oxlint/package.json') as { version: string }
+).version
 
 const scratch = mkdtempSync(join(tmpdir(), 'lumirelle-packed-'))
 
@@ -104,7 +107,6 @@ describe('the packed package artifact', () => {
 
     const consumer = join(scratch, 'consumer')
     mkdirSync(consumer, { recursive: true })
-    const peerRange = packed.peerDependencies?.oxlint ?? '>=1.98.0'
     writeFileSync(
       join(consumer, 'package.json'),
       JSON.stringify(
@@ -114,7 +116,7 @@ describe('the packed package artifact', () => {
           type: 'module',
           dependencies: {
             [packed.name]: `file:${tarball.replaceAll('\\', '/')}`,
-            oxlint: peerRange,
+            oxlint: OXLINT_VERSION,
           },
         },
         null,

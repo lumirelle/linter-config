@@ -17,6 +17,8 @@ features:
     details: Based on oxlint & oxfmt, the modern high performance linting & formatting tools built in Rust, which are produced by the OXC team.
   - title: Out-of-box
     details: Based on oxlint & oxfmt, we support all languages that they natively supports, with strict and as reasonable as possible default options.
+  - title: Strict priority
+    details: In the age of AI, strict and appropriate rules can largely ensure basic code quality.
 ---
 
 > [!CAUTION]

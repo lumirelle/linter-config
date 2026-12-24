@@ -112,6 +112,7 @@ export { oxlint }
   const nodeModules = join(workspace, 'node_modules')
   for (const dependency of [
     ['@oxlint-flat-config', '@oxlint-flat-config'],
+    ['oxfmt', 'oxfmt'],
     ['oxlint-flat-config', 'oxlint-flat-config'],
   ] as const) {
     const link = join(nodeModules, dependency[1])

@@ -3,12 +3,12 @@ import type { NormalizedDiagnostic as Diagnostic } from '../../../scripts/oxlint
 import type { RuleConfig, Rules } from '../src'
 import { oxlint } from '../src'
 import { conditions, rules as inventory } from '../src/oxlint/rules'
-import { configSource, effectiveRules } from './helpers/effective-config'
+import { asRules, configSource, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject } from './helpers/native-oxlint'
 
 const TEST_EXCEPTION: Rules = { ...conditions.tests.rules }
 const JEST_RULES: Rules = { ...inventory.jest }
-const VITEST_RULES: Rules = { ...inventory.vitest }
+const VITEST_RULES = asRules(inventory.vitest)
 
 const SKIPPED_TEST = "test.skip('skipped case', () => { expect(1).toBe(1) })\n"
 const NESTED_BASELINE: RuleConfig = ['error', { max: 2 }]
@@ -22,8 +22,9 @@ function runnerRulesOf(rules: Rules): Rules {
 
 describe('native runner rule inventory', () => {
   it('integrates the exact approved Jest and Vitest selections on conventional tests', async () => {
-    expect(Object.keys(JEST_RULES)).toHaveLength(53)
-    expect(Object.keys(VITEST_RULES)).toHaveLength(62)
+    expect(JEST_RULES).not.toHaveProperty('jest/prefer-expect-assertions')
+    expect(VITEST_RULES).not.toHaveProperty('vitest/prefer-expect-assertions')
+    expect(VITEST_RULES['vitest/require-hook']).toBe('error')
 
     const config = await oxlint({ jest: true, vitest: true, typescript: true })
 
@@ -31,30 +32,34 @@ describe('native runner rule inventory', () => {
       'src/example.test.js',
       'src/example.test.ts',
       'src/example.test.tsx',
+      'src/example.spec.cts',
+      'src/example.bench.mjs',
+      'src/example.benchmark.mts',
       'src/__tests__/helper.js',
       'src/__tests__/nested/deep.ts',
     ]) {
       const rules = effectiveRules(config, file)
-      expect(runnerRulesOf(rules), file).toEqual({ ...JEST_RULES, ...VITEST_RULES })
-      expect(rules['max-nested-callbacks'], file).toEqual(TEST_EXCEPTION['max-nested-callbacks'])
+      expect(runnerRulesOf(rules), file).toStrictEqual({ ...JEST_RULES, ...VITEST_RULES })
+      expect(rules['no-unused-expressions'], file).toBe('off')
+      expect(rules['max-nested-callbacks'], file).toStrictEqual(TEST_EXCEPTION['max-nested-callbacks'])
     }
 
-    for (const file of ['src/example.js', 'src/example.ts', 'scripts/config.ts']) {
+    for (const file of ['src/example.js', 'src/example.ts', 'scripts/config.ts', 'src/__tests__/Example.vue']) {
       const rules = effectiveRules(config, file)
-      expect(runnerRulesOf(rules), file).toEqual({})
-      expect(rules['max-nested-callbacks'], file).toEqual(inventory.javascript['max-nested-callbacks'])
+      expect(runnerRulesOf(rules), file).toStrictEqual({})
+      expect(rules['max-nested-callbacks'], file).toStrictEqual(inventory.javascript['max-nested-callbacks'])
     }
+  })
 
-    for (const [options, expectedRunner] of [
-      [{ jest: true, vitest: false }, JEST_RULES],
-      [{ jest: false, vitest: true }, VITEST_RULES],
-      [{ jest: false, vitest: false }, {}],
-    ] as const) {
-      const single = await oxlint({ ...options, typescript: true })
-      const rules = effectiveRules(single, 'src/example.test.js')
-      expect(runnerRulesOf(rules)).toEqual(expectedRunner)
-      expect(rules['max-nested-callbacks']).toEqual(TEST_EXCEPTION['max-nested-callbacks'])
-    }
+  it.each([
+    [{ jest: true, vitest: false }, JEST_RULES],
+    [{ jest: false, vitest: true }, VITEST_RULES],
+    [{ jest: false, vitest: false }, {}],
+  ] as const)('applies only the selected runners for %j', async (options, expectedRunner) => {
+    const single = await oxlint({ ...options, typescript: true })
+    const rules = effectiveRules(single, 'src/example.test.js')
+    expect(runnerRulesOf(rules)).toStrictEqual(expectedRunner)
+    expect(rules['max-nested-callbacks']).toStrictEqual(TEST_EXCEPTION['max-nested-callbacks'])
   })
 
   it('replaces each runner scope independently and disables nested callbacks on their union', async () => {
@@ -78,24 +83,31 @@ describe('native runner rule inventory', () => {
       },
     })
 
-    for (const file of ['legacy/a.js', 'legacy/nested/a.ts', 'specs/a.js', 'specs/nested/a.ts']) {
+    const legacy = { ...JEST_RULES, ...jestOverrides }
+    const specs = { ...VITEST_RULES, ...vitestOverrides }
+    for (const [file, expected, returnType] of [
+      ['legacy/a.js', legacy, undefined],
+      ['legacy/nested/a.ts', legacy, 'off'],
+      ['specs/a.js', specs, undefined],
+      ['specs/nested/a.ts', specs, 'off'],
+    ] as const) {
       const rules = effectiveRules(config, file)
-      expect(runnerRulesOf(rules), file).toEqual(
-        file.startsWith('legacy/') ? { ...JEST_RULES, ...jestOverrides } : { ...VITEST_RULES, ...vitestOverrides },
-      )
+      expect(runnerRulesOf(rules), file).toStrictEqual(expected)
       expect(rules['max-nested-callbacks'], file).toBe('off')
+      expect(rules['no-unused-expressions'], file).toBe('off')
+      expect(rules['typescript/explicit-function-return-type'], file).toBe(returnType)
     }
 
     for (const file of ['src/a.test.js', 'src/a.test.ts', 'src/__tests__/helper.ts']) {
       const rules = effectiveRules(config, file)
-      expect(runnerRulesOf(rules), file).toEqual({})
+      expect(runnerRulesOf(rules), file).toStrictEqual({})
       expect(rules['max-nested-callbacks'], file).toBe('off')
     }
 
     for (const file of ['src/a.js', 'src/a.ts', 'scripts/config.ts']) {
       const rules = effectiveRules(config, file)
-      expect(runnerRulesOf(rules), file).toEqual({})
-      expect(rules['max-nested-callbacks'], file).toEqual(NESTED_BASELINE)
+      expect(runnerRulesOf(rules), file).toStrictEqual({})
+      expect(rules['max-nested-callbacks'], file).toStrictEqual(NESTED_BASELINE)
     }
   })
 
@@ -116,13 +128,13 @@ describe('native runner rule inventory', () => {
 
     for (const file of ['src/a.test.js', 'src/a.test.ts', 'src/__tests__/helper.ts']) {
       const rules = effectiveRules(disabled, file)
-      expect(runnerRulesOf(rules), file).toEqual({})
+      expect(runnerRulesOf(rules), file).toStrictEqual({})
       expect(rules['max-nested-callbacks'], file).toBe('off')
     }
     for (const file of ['src/a.js', 'src/a.ts', 'scripts/config.ts']) {
       const rules = effectiveRules(disabled, file)
-      expect(runnerRulesOf(rules), file).toEqual({})
-      expect(rules['max-nested-callbacks'], file).toEqual(NESTED_BASELINE)
+      expect(runnerRulesOf(rules), file).toStrictEqual({})
+      expect(rules['max-nested-callbacks'], file).toStrictEqual(NESTED_BASELINE)
     }
 
     const mixed = await oxlint({
@@ -137,7 +149,7 @@ describe('native runner rule inventory', () => {
 
     for (const file of ['specs/a.js', 'specs/a.ts']) {
       const rules = effectiveRules(mixed, file)
-      expect(runnerRulesOf(rules), file).toEqual({
+      expect(runnerRulesOf(rules), file).toStrictEqual({
         ...VITEST_RULES,
         'vitest/no-disabled-tests': 'warn',
       })
@@ -145,13 +157,13 @@ describe('native runner rule inventory', () => {
     }
     for (const file of ['src/a.test.js', 'src/a.test.ts']) {
       const rules = effectiveRules(mixed, file)
-      expect(runnerRulesOf(rules), file).toEqual({})
+      expect(runnerRulesOf(rules), file).toStrictEqual({})
       expect(rules['max-nested-callbacks'], file).toBe('off')
     }
     for (const file of ['legacy/a.js', 'legacy/a.ts', 'src/a.js']) {
       const rules = effectiveRules(mixed, file)
-      expect(runnerRulesOf(rules), file).toEqual({})
-      expect(rules['max-nested-callbacks'], file).toEqual(NESTED_BASELINE)
+      expect(runnerRulesOf(rules), file).toStrictEqual({})
+      expect(rules['max-nested-callbacks'], file).toStrictEqual(NESTED_BASELINE)
     }
   })
 })
@@ -185,7 +197,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
         expect(
           diagnostics.filter((entry) => entry.includes('/no-disabled-tests:')),
           file,
-        ).toEqual([])
+        ).toStrictEqual([])
         expect(
           diagnostics.some((entry) => entry.startsWith('jest/')),
           file,
@@ -196,10 +208,9 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
         ).toBe(true)
       }
 
-      const todo = result.diagnostics.find(
-        (diagnostic) => diagnostic.file === 'src/todo.test.js' && diagnostic.ruleId === 'vitest/warn-todo',
+      expect(result.diagnostics).toContainEqual(
+        expect.objectContaining({ file: 'src/todo.test.js', ruleId: 'vitest/warn-todo', severity: 'warning' }),
       )
-      expect(todo?.severity).toBe('warning')
     } finally {
       fixture.remove()
     }
@@ -311,12 +322,12 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
       }
 
       for (const file of ['src/conventional.test.js', 'src/conventional.test.ts']) {
-        expect(runnerDiagnostics(result, file), file).toEqual([])
+        expect(runnerDiagnostics(result, file), file).toStrictEqual([])
         expect(ruleCount(result, file, 'max-nested-callbacks'), file).toBe(0)
       }
 
       for (const file of ['legacy-other/disabled.js', 'src/ordinary.js', 'src/ordinary.ts']) {
-        expect(runnerDiagnostics(result, file), file).toEqual([])
+        expect(runnerDiagnostics(result, file), file).toStrictEqual([])
         expect(ruleCount(result, file, 'max-nested-callbacks'), file).toBeGreaterThan(0)
       }
     } finally {
@@ -351,11 +362,11 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
       const result = lintNativeProject(disabled.directory, ['src'])
       expect(result.status).toBe(1)
       for (const file of ['src/conventional.test.js', 'src/conventional.test.ts']) {
-        expect(runnerDiagnostics(result, file), file).toEqual([])
+        expect(runnerDiagnostics(result, file), file).toStrictEqual([])
         expect(ruleCount(result, file, 'max-nested-callbacks'), file).toBe(0)
       }
       for (const file of ['src/ordinary.js', 'src/ordinary.ts']) {
-        expect(runnerDiagnostics(result, file), file).toEqual([])
+        expect(runnerDiagnostics(result, file), file).toStrictEqual([])
         expect(ruleCount(result, file, 'max-nested-callbacks'), file).toBeGreaterThan(0)
       }
     } finally {
@@ -393,11 +404,11 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
       expect(ruleCount(result, 'specs/unconventional.js', 'max-nested-callbacks')).toBe(0)
 
       const conventional = 'src/conventional.test.js'
-      expect(runnerDiagnostics(result, conventional)).toEqual([])
+      expect(runnerDiagnostics(result, conventional)).toStrictEqual([])
       expect(ruleCount(result, conventional, 'max-nested-callbacks')).toBe(0)
 
       for (const file of ['legacy/unconventional.js', 'src/ordinary.js']) {
-        expect(runnerDiagnostics(result, file), file).toEqual([])
+        expect(runnerDiagnostics(result, file), file).toStrictEqual([])
         expect(ruleCount(result, file, 'max-nested-callbacks'), file).toBeGreaterThan(0)
       }
     } finally {
@@ -412,7 +423,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
       manifest: Record<string, unknown>
       options: string
       files: Record<string, string>
-      expected: Record<string, { jest: boolean; vitest: boolean; maxNested?: boolean }>
+      expected: Record<string, { jest: boolean; vitest: boolean; maxNested: boolean }>
     }
     const scenarios: RunnerScenario[] = [
       {
@@ -425,7 +436,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
         },
         options: '',
         files: { 'src/app.test.js': SKIPPED_TEST },
-        expected: { 'src/app.test.js': { jest: true, vitest: false } },
+        expected: { 'src/app.test.js': { jest: true, vitest: false, maxNested: false } },
       },
       {
         prefix: 'lumirelle-native-runner-detect-vitest-',
@@ -437,7 +448,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
         },
         options: '',
         files: { 'src/app.test.js': SKIPPED_TEST },
-        expected: { 'src/app.test.js': { jest: false, vitest: true } },
+        expected: { 'src/app.test.js': { jest: false, vitest: true, maxNested: false } },
       },
       {
         prefix: 'lumirelle-native-runner-detect-both-',
@@ -449,7 +460,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
         },
         options: '',
         files: { 'src/app.test.js': SKIPPED_TEST },
-        expected: { 'src/app.test.js': { jest: true, vitest: true } },
+        expected: { 'src/app.test.js': { jest: true, vitest: true, maxNested: false } },
       },
       {
         prefix: 'lumirelle-native-runner-disable-jest-',
@@ -461,14 +472,14 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
         },
         options: '{ jest: false }',
         files: { 'src/app.test.js': SKIPPED_TEST },
-        expected: { 'src/app.test.js': { jest: false, vitest: true } },
+        expected: { 'src/app.test.js': { jest: false, vitest: true, maxNested: false } },
       },
       {
         prefix: 'lumirelle-native-runner-force-jest-',
         manifest: { name: 'force-fixture', private: true, type: 'module' },
         options: '{ jest: true }',
         files: { 'src/app.test.js': SKIPPED_TEST },
-        expected: { 'src/app.test.js': { jest: true, vitest: false } },
+        expected: { 'src/app.test.js': { jest: true, vitest: false, maxNested: false } },
       },
       {
         prefix: 'lumirelle-native-runner-vitest-options-',
@@ -512,10 +523,8 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
             diagnostics.some((entry) => entry.startsWith('vitest/')),
             `${scenario.prefix} ${file} vitest`,
           ).toBe(expectation.vitest)
-          if ('maxNested' in expectation) {
-            const count = ruleCount(result, file, 'max-nested-callbacks')
-            expect(count > 0, `${scenario.prefix} ${file} max-nested`).toBe(expectation.maxNested)
-          }
+          const count = ruleCount(result, file, 'max-nested-callbacks')
+          expect(count > 0, `${scenario.prefix} ${file} max-nested`).toBe(expectation.maxNested)
         }
       } finally {
         fixture.remove()

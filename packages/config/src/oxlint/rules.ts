@@ -805,7 +805,7 @@ export const rules = {
     'typescript/prefer-literal-enum-member': 'error',
     'typescript/promise-function-async': 'error',
     'typescript/use-unknown-in-catch-callback-variable': 'error',
-    'typescript/no-unnecessary-condition': 'error',
+    'typescript/no-unnecessary-condition': ['error', { allowConstantLoopConditions: 'only-allowed-literals' }],
     'typescript/prefer-optional-chain': 'error',
   },
   'jsx-a11y': {
@@ -1023,12 +1023,16 @@ export const rules = {
     'jest/no-test-return-statement': 'error',
     'jest/no-unneeded-async-expect-function': 'error',
     'jest/no-untyped-mock-factory': 'error',
-    'jest/padding-around-all': 'error',
+    'jest/padding-around-after-all-blocks': 'error',
+    'jest/padding-around-after-each-blocks': 'error',
+    'jest/padding-around-before-all-blocks': 'error',
+    'jest/padding-around-before-each-blocks': 'error',
+    'jest/padding-around-describe-blocks': 'error',
+    'jest/padding-around-test-blocks': 'error',
     'jest/prefer-called-with': 'error',
     'jest/prefer-comparison-matcher': 'error',
     'jest/prefer-each': 'error',
     'jest/prefer-equality-matcher': 'error',
-    'jest/prefer-expect-assertions': 'error',
     'jest/prefer-expect-resolves': 'error',
     'jest/prefer-hooks-in-order': 'error',
     'jest/prefer-hooks-on-top': 'error',
@@ -1062,7 +1066,7 @@ export const rules = {
     'vitest/require-mock-type-parameters': 'error',
     'vitest/require-to-throw-message': 'error',
     'vitest/valid-describe-callback': 'error',
-    'vitest/valid-expect': 'error',
+    'vitest/valid-expect': ['error', { maxArgs: 2 }],
     'vitest/valid-expect-in-promise': 'error',
     'vitest/valid-title': 'error',
     'vitest/warn-todo': 'warn',
@@ -1082,7 +1086,12 @@ export const rules = {
     'vitest/no-test-prefixes': 'error',
     'vitest/no-test-return-statement': 'error',
     'vitest/no-unneeded-async-expect-function': 'error',
-    'vitest/padding-around-all': 'error',
+    'vitest/padding-around-after-all-blocks': 'error',
+    'vitest/padding-around-after-each-blocks': 'error',
+    'vitest/padding-around-before-all-blocks': 'error',
+    'vitest/padding-around-before-each-blocks': 'error',
+    'vitest/padding-around-describe-blocks': 'error',
+    'vitest/padding-around-test-blocks': 'error',
     'vitest/prefer-called-exactly-once-with': 'error',
     'vitest/prefer-called-times': 'error',
     'vitest/prefer-called-with': 'error',
@@ -1090,7 +1099,6 @@ export const rules = {
     'vitest/prefer-describe-function-title': 'error',
     'vitest/prefer-each': 'error',
     'vitest/prefer-equality-matcher': 'error',
-    'vitest/prefer-expect-assertions': 'error',
     'vitest/prefer-expect-resolves': 'error',
     'vitest/prefer-expect-type-of': 'error',
     'vitest/prefer-hooks-in-order': 'error',
@@ -1116,6 +1124,7 @@ export const rules = {
 
 export const conditions = {
   javascript: {
+    declarations: { 'no-unused-vars': 'off' },
     esmOnly: { 'unicorn/prefer-module': 'error' },
     typeAware: {
       off: { 'no-throw-literal': 'error', 'prefer-promise-reject-errors': 'error' },
@@ -1199,7 +1208,12 @@ export const conditions = {
   node: {
     commonjsOnly: { 'node/no-exports-assign': 'error', 'node/exports-style': 'error' },
   },
+  tooling: {
+    rules: { 'no-console': 'off' },
+    node: { 'node/no-top-level-await': 'off' },
+    inferredReturns: { 'typescript/explicit-function-return-type': 'off' },
+  },
   tests: {
-    rules: { 'max-nested-callbacks': 'off' },
+    rules: { 'max-nested-callbacks': 'off', 'no-unused-expressions': 'off' },
   },
 } as const

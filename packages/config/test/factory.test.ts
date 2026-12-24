@@ -34,8 +34,8 @@ describe('native Oxlint factory', () => {
     const config = await oxlint({ typescript: false })
 
     expect(Array.isArray(config)).toBe(false)
-    expect(config.categories).toEqual({ correctness: 'off' })
-    expect(rulesOf(config)).toMatchObject({
+    expect(config.categories).toStrictEqual({ correctness: 'off' })
+    expect(effectiveRules(config, 'src/example.test.js')).toMatchObject({
       eqeqeq: ['error', 'smart'],
       'max-nested-callbacks': 'off',
       'no-console': ['error', { allow: ['warn', 'error'] }],
@@ -51,8 +51,8 @@ describe('native Oxlint factory', () => {
   it('builds a thenable Composer with the full named editing surface', () => {
     const composer = oxlint()
 
-    expect(typeof composer.then).toBe('function')
     for (const method of [
+      'then',
       'append',
       'prepend',
       'insertBefore',
@@ -63,7 +63,7 @@ describe('native Oxlint factory', () => {
       'overrideRules',
       'removeRules',
     ] as const) {
-      expect(typeof composer[method]).toBe('function')
+      expect(composer[method]).toBeTypeOf('function')
     }
   })
 
@@ -71,9 +71,9 @@ describe('native Oxlint factory', () => {
     const typeAwareFalse = await oxlint({ typeAware: false })
     const typeCheckTrue = await oxlint({ typeCheck: true })
     const bothFalse = await oxlint({ typeAware: false, typeCheck: false })
-    expect(typeAwareFalse.options).toEqual({ typeAware: false })
-    expect(typeCheckTrue.options).toEqual({ typeCheck: true })
-    expect(bothFalse.options).toEqual({
+    expect(typeAwareFalse.options).toStrictEqual({ typeAware: false })
+    expect(typeCheckTrue.options).toStrictEqual({ typeCheck: true })
+    expect(bothFalse.options).toStrictEqual({
       typeAware: false,
       typeCheck: false,
     })
@@ -95,7 +95,7 @@ describe('native Oxlint factory', () => {
         return ['custom-only/**']
       },
     })
-    expect(replaced.ignorePatterns).toEqual(['/custom-only/**'])
+    expect(replaced.ignorePatterns).toStrictEqual(['/custom-only/**'])
     expect(received[0]).toContain('**/dist')
     expect(received[0]).not.toContain('mutated/**')
 
@@ -135,7 +135,7 @@ describe('native Oxlint factory', () => {
     expect(tsRules['typescript/no-floating-promises']).toBe('error')
     expect(effectiveRules(config, 'src/example.tsx')['jsx-a11y/alt-text']).toBe('warn')
     expect(effectiveRules(config, 'apps/web/example.tsx')['react/rules-of-hooks']).toBe('error')
-    expect(overrideWith(config, 'react/rules-of-hooks').files).toEqual(['apps/web/**/*.tsx'])
+    expect(overrideWith(config, 'react/rules-of-hooks').files).toStrictEqual(['apps/web/**/*.tsx'])
   })
 
   it('accepts nested arrays, falsy inputs and awaitables in userConfigs', async () => {
@@ -198,8 +198,8 @@ describe('native Oxlint factory', () => {
     expect(rules['no-var']).toBe('error')
     expect(rules['no-call']).toBe('error')
 
-    const overrides = config.overrides ?? []
-    const indexOfRule = (ruleId: string) => overrides.findIndex((override) => ruleId in (override.rules ?? {}))
+    const overrides = config.overrides!
+    const indexOfRule = (ruleId: string) => overrides.findIndex((override) => override.rules?.[ruleId] !== undefined)
     expect(indexOfRule('consumer/before-rule')).toBeLessThan(indexOfRule('node/no-path-concat'))
     expect(indexOfRule('consumer/after-rule')).toBeGreaterThan(indexOfRule('node/no-path-concat'))
     expect(indexOfRule('no-var')).toBe(0)
@@ -222,7 +222,7 @@ describe('native Oxlint factory', () => {
       rules: { 'consumer/vitest-rule': 'warn' },
     })
     expect(rulesOf(replaced)['consumer/vitest-rule']).toBe('warn')
-    expect(overrideWith(replaced, 'consumer/vitest-rule').files).toEqual(['specs/**'])
+    expect(overrideWith(replaced, 'consumer/vitest-rule').files).toStrictEqual(['specs/**'])
   })
 
   it('scopes each enabled target block and lets target files replace its scope', async () => {
@@ -245,19 +245,19 @@ describe('native Oxlint factory', () => {
     })
 
     const jsFiles = overrideWith(config, 'no-alert').files
-    expect(jsFiles).toEqual(expect.arrayContaining(['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.vue']))
+    expect(jsFiles).toStrictEqual(expect.arrayContaining(['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.vue']))
     expect(jsFiles).not.toContain('**/*.tsx')
     const tsFiles = overrideWith(config, 'typescript/no-explicit-any').files
-    expect(tsFiles).toEqual(
+    expect(tsFiles).toStrictEqual(
       expect.arrayContaining(['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts', '**/*.svelte', '**/*.astro']),
     )
     expect(tsFiles).not.toContain('**/*.vue')
-    expect(overrideWith(config, 'jsx-a11y/alt-text').files).toEqual(['apps/web/**/*.tsx'])
-    expect(overrideWith(config, 'react/rules-of-hooks').files).toEqual(['apps/web/**/*.tsx'])
-    expect(overrideWith(config, 'nextjs/no-assign-module-variable').files).toEqual(['apps/site/**/*.tsx'])
-    expect(overrideWith(config, 'vue/no-arrow-functions-in-watch').files).toEqual(['apps/web/**/*.vue'])
-    expect(overrideWith(config, 'jest/no-disabled-tests').files).toEqual(['legacy/**/*.test.js'])
-    expect(overrideWith(config, 'vitest/no-disabled-tests').files).toEqual(['specs/**/*.test.ts'])
+    expect(overrideWith(config, 'jsx-a11y/alt-text').files).toStrictEqual(['apps/web/**/*.tsx'])
+    expect(overrideWith(config, 'react/rules-of-hooks').files).toStrictEqual(['apps/web/**/*.tsx'])
+    expect(overrideWith(config, 'nextjs/no-assign-module-variable').files).toStrictEqual(['apps/site/**/*.tsx'])
+    expect(overrideWith(config, 'vue/no-arrow-functions-in-watch').files).toStrictEqual(['apps/web/**/*.vue'])
+    expect(overrideWith(config, 'jest/no-disabled-tests').files).toStrictEqual(['legacy/**/*.test.js'])
+    expect(overrideWith(config, 'vitest/no-disabled-tests').files).toStrictEqual(['specs/**/*.test.ts'])
   })
 
   it('merges both override forms for every block with module form winning', async () => {
@@ -403,7 +403,7 @@ describe('native Oxlint factory', () => {
       react: { overrides: { 'react/rules-of-hooks': 'error' } },
       overrides: { jsx: { 'jsx-a11y/alt-text': 'error' } },
     })
-    expect(overrideWith(omittedA11y, 'jsx-a11y/alt-text').files).toEqual(
+    expect(overrideWith(omittedA11y, 'jsx-a11y/alt-text').files).toStrictEqual(
       expect.arrayContaining(['**/*.jsx', '**/*.tsx']),
     )
 
@@ -411,7 +411,9 @@ describe('native Oxlint factory', () => {
       overrides: { jsx: { 'jsx-a11y/alt-text': 'error' } },
       jsx: { a11y: true },
     })
-    expect(overrideWith(forced, 'jsx-a11y/alt-text').files).toEqual(expect.arrayContaining(['**/*.jsx', '**/*.tsx']))
+    expect(overrideWith(forced, 'jsx-a11y/alt-text').files).toStrictEqual(
+      expect.arrayContaining(['**/*.jsx', '**/*.tsx']),
+    )
   })
 
   it('emits declarations for the public exported contract', () => {
@@ -453,7 +455,7 @@ export default oxlint().append({
       const result = lintNativeProject(fixture.directory)
       expect(result.status).toBe(1)
       expect(result.files).toBe(3)
-      expect(result.diagnostics).toEqual([
+      expect(result.diagnostics).toStrictEqual([
         {
           file: 'src/scoped.js',
           ruleId: 'no-console',
@@ -495,7 +497,7 @@ export default oxlint({
 
       const result = lintNativeProject(fixture.directory, ['.'])
       expect(result.status).toBe(1)
-      expect(result.diagnostics.map((diagnostic) => diagnostic.file)).toEqual(['src/index.js'])
+      expect(result.diagnostics.map((diagnostic) => diagnostic.file)).toStrictEqual(['src/index.js'])
     } finally {
       fixture.remove()
     }
@@ -522,7 +524,7 @@ export default oxlint({
       const result = lintNativeProject(fixture.directory, ['src', 'dist', 'custom'])
       expect(result.status).toBe(1)
       expect(result.files).toBe(2)
-      expect(result.diagnostics.map((diagnostic) => diagnostic.file)).toEqual(['dist/bundle.js', 'src/index.js'])
+      expect(result.diagnostics.map((diagnostic) => diagnostic.file)).toStrictEqual(['dist/bundle.js', 'src/index.js'])
     } finally {
       fixture.remove()
     }
@@ -544,7 +546,7 @@ export default oxlint()
       const result = lintNativeProject(fixture.directory)
       expect(result.status).toBe(0)
       expect(result.files).toBe(1)
-      expect(result.diagnostics).toEqual([])
+      expect(result.diagnostics).toStrictEqual([])
     } finally {
       fixture.remove()
     }

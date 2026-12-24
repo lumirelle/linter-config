@@ -138,12 +138,12 @@ The `files` option replaces the default scope for a set of rules. It also change
 factory applies the associated globals, overrides, and exceptions. Only `jsx.a11y`, `react`,
 `nextjs`, `vue`, `jest`, and `vitest` accept `files`.
 
-| Rules                       | Default file patterns                                                      |
-| --------------------------- | -------------------------------------------------------------------------- |
-| JSX accessibility and React | `**/*.{jsx,tsx}`                                                           |
-| Next.js                     | `**/*.{js,jsx,ts,tsx}`                                                     |
-| Vue                         | `**/*.vue`                                                                 |
-| Jest and Vitest             | `**/__tests__/**/*` and `**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}` |
+| Rules                       | Default file patterns                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| JSX accessibility and React | `**/*.{jsx,tsx}`                                                                                                   |
+| Next.js                     | `**/*.{js,jsx,ts,tsx}`                                                                                             |
+| Vue                         | `**/*.vue`                                                                                                         |
+| Jest and Vitest             | JS/TS sources in `__tests__/` and files ending in `.test`, `.spec`, `.bench`, or `.benchmark` before the extension |
 
 ### Language and Module Rules
 
@@ -159,6 +159,25 @@ for projects that use both languages.
 Oxlint treats `.mjs` and `.mts` as ES modules and `.cjs` and `.cts` as CommonJS. For `.js`,
 `.jsx`, `.ts`, and `.tsx` files, the factory selects CommonJS rules only if the nearest
 `package.json` declares `"type": "commonjs"`. Otherwise, it selects ES module rules.
+
+### Scripts, Command-Line Tools, and Configuration Files
+
+The factory allows `console` calls and top-level `await` in JavaScript and TypeScript files
+under any `scripts/` or `cli/` directory, and in files named `cli` with a source extension
+such as `cli.js` or `cli.mts`. The same exceptions apply to `*.config.<ext>` and
+`*.config.*.<ext>` files, including `vite.config.ts` and `vite.config.preview.mts`.
+Scripts and configuration files can also infer local TypeScript function return types.
+Exported functions still follow `typescript/explicit-module-boundary-types`.
+A file named `scripts.ts` outside those directories follows the regular language rules.
+
+Bin wrappers such as `bin/start.js` and `bin.ts` can import relative paths into `dist/` and
+`node_modules/`. The native rules allow these paths by default.
+
+### Declaration and CommonJS Files
+
+Declaration files (`.d.ts`, `.d.mts`, `.d.cts`) skip `no-unused-vars` even when TypeScript
+is disabled and the JavaScript baseline applies. `typescript/no-require-imports` only applies
+to TypeScript ES modules, so `.js`, `.cjs`, and `.cts` files can use `require()`.
 
 ### Next.js Route Exports
 
@@ -179,9 +198,10 @@ export default oxlint({
 })
 ```
 
-The factory disables `max-nested-callbacks` for files that match the default test patterns
-or any enabled runner's custom patterns. Changing a runner's `files` doesn't remove this
-exception from conventional test files.
+The factory allows nested callbacks, unused expressions such as property assertions,
+top-level `await`, and inferred local TypeScript function return types in test files.
+These exceptions apply to the default test patterns and any enabled runner's custom patterns.
+Changing a runner's `files` keeps the exceptions on conventional test files.
 
 ## Ignores
 
@@ -247,16 +267,20 @@ export default oxlint({
 
 Use the full block name when you call a Composer method:
 
-| Settings          | Block names                                                                    |
-| ----------------- | ------------------------------------------------------------------------------ |
-| Project defaults  | `lumirelle/ignores`, `lumirelle/base`, `lumirelle/type-aware`                  |
-| JavaScript        | `lumirelle/javascript`, `lumirelle/javascript/esm`                             |
-| TypeScript        | `lumirelle/typescript`, `lumirelle/typescript/esm`, `lumirelle/typescript/vue` |
-| Node.js           | `lumirelle/node`, `lumirelle/node/commonjs`                                    |
-| JSX accessibility | `lumirelle/jsx-a11y`                                                           |
-| React and Next.js | `lumirelle/react`, `lumirelle/nextjs`, `lumirelle/react/routes`                |
-| Vue               | `lumirelle/vue`                                                                |
-| Tests             | `lumirelle/tests`, `lumirelle/jest`, `lumirelle/vitest`                        |
+| Settings                                | Block names                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Project defaults                        | `lumirelle/ignores`, `lumirelle/base`, `lumirelle/type-aware`                         |
+| JavaScript                              | `lumirelle/javascript`, `lumirelle/javascript/esm`                                    |
+| TypeScript                              | `lumirelle/typescript`, `lumirelle/typescript/esm`, `lumirelle/typescript/vue`        |
+| Scripts                                 | `lumirelle/javascript/scripts`, `lumirelle/typescript/scripts`                        |
+| CLI                                     | `lumirelle/javascript/cli`, `lumirelle/typescript/cli`                                |
+| Configuration files                     | `lumirelle/javascript/config`, `lumirelle/typescript/config`                          |
+| Declaration files (JavaScript fallback) | `lumirelle/javascript/declarations`                                                   |
+| Node.js                                 | `lumirelle/node`, `lumirelle/node/commonjs`                                           |
+| JSX accessibility                       | `lumirelle/jsx-a11y`                                                                  |
+| React and Next.js                       | `lumirelle/react`, `lumirelle/nextjs`, `lumirelle/react/routes`                       |
+| Vue                                     | `lumirelle/vue`                                                                       |
+| Tests                                   | `lumirelle/tests`, `lumirelle/typescript/tests`, `lumirelle/jest`, `lumirelle/vitest` |
 
 The factory includes `lumirelle/type-aware` only when you explicitly set `typeAware` or
 `typeCheck`, including when you set either option to `false`.

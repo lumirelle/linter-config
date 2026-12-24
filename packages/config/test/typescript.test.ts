@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isJsonObject, parseJsonChecked } from '../../../scripts/json'
 import type { Rules } from '../src'
 import { oxlint } from '../src'
 import { conditions, rules as inventory } from '../src/oxlint/rules'
@@ -12,7 +13,11 @@ import {
   PACKAGE_ENTRY_URL,
 } from './helpers/native-oxlint'
 
-const TEST_EXCEPTION: Rules = { 'max-nested-callbacks': 'off' }
+const TEST_EXCEPTION: Rules = {
+  ...conditions.tests.rules,
+  ...conditions.tooling.node,
+  ...conditions.tooling.inferredReturns,
+}
 const NODE_RULES = asRules(inventory.node)
 const NODE_COMMONJS_RULES = conditions.node.commonjsOnly
 const TYPESCRIPT_RULES = asRules(inventory.typescript)
@@ -26,17 +31,35 @@ const TYPESCRIPT_ESM_RULES: Rules = {
   ...TYPESCRIPT_ESM_ONLY,
 }
 
+interface DiagnosticReport {
+  diagnostics: { message?: string }[]
+}
+
+function isDiagnosticReport(value: unknown): value is DiagnosticReport {
+  return isJsonObject(value) && Array.isArray(value.diagnostics)
+}
+
+function pluginName(rule: string): string {
+  return rule.includes('/') ? rule.slice(0, rule.indexOf('/')) : 'eslint'
+}
+
 describe('typescript rule inventory', () => {
   it('carries all 410 approved selections across every nonempty TypeScript plugin', () => {
     expect(Object.keys(TYPESCRIPT_RULES)).toHaveLength(410)
-    const plugins = new Set(
-      Object.keys(TYPESCRIPT_RULES).map((rule) => (rule.includes('/') ? rule.slice(0, rule.indexOf('/')) : 'eslint')),
-    )
-    expect([...plugins].toSorted()).toEqual(['eslint', 'import', 'jsdoc', 'oxc', 'promise', 'typescript', 'unicorn'])
+    const plugins = new Set(Object.keys(TYPESCRIPT_RULES).map((rule) => pluginName(rule)))
+    expect([...plugins].toSorted()).toStrictEqual([
+      'eslint',
+      'import',
+      'jsdoc',
+      'oxc',
+      'promise',
+      'typescript',
+      'unicorn',
+    ])
 
-    expect(TYPESCRIPT_RULES['typescript/no-redeclare']).toEqual(['error', { builtinGlobals: false }])
-    expect(TYPESCRIPT_RULES['typescript/no-misused-promises']).toEqual(['error', { checksVoidReturn: false }])
-    expect(TYPESCRIPT_RULES['typescript/strict-boolean-expressions']).toEqual([
+    expect(TYPESCRIPT_RULES['typescript/no-redeclare']).toStrictEqual(['error', { builtinGlobals: false }])
+    expect(TYPESCRIPT_RULES['typescript/no-misused-promises']).toStrictEqual(['error', { checksVoidReturn: false }])
+    expect(TYPESCRIPT_RULES['typescript/strict-boolean-expressions']).toStrictEqual([
       'error',
       { allowNullableBoolean: true, allowNullableObject: true },
     ])
@@ -58,7 +81,7 @@ describe('typescript rule inventory', () => {
       'unicorn/prefer-string-starts-ends-with': 'off',
       'unicorn/prefer-includes': 'off',
     })
-    expect(TYPESCRIPT_ESM_ONLY).toEqual({
+    expect(TYPESCRIPT_ESM_ONLY).toStrictEqual({
       'unicorn/prefer-module': 'error',
       'typescript/no-require-imports': 'error',
     })
@@ -74,38 +97,106 @@ describe('typescript rule inventory', () => {
     }
   })
 
+  it('allows console output in tooling and inferred return types in scripts and config files', () => {
+    const command = "function run() { console.log('ready') }\nrun()\n"
+    const imports = "import '../dist/index.js'\nimport '../node_modules/tool/index.js'\n"
+    const fixture = createNativeProject('lumirelle-commands-', configSource({ typescript: true }), {
+      'scripts/build.ts': command,
+      'src/vite.config.ts': command,
+      'packages/app/vite.config.preview.mts': command,
+      'src/build.config.cjs': "console.log('ready')\n",
+      'packages/app/scripts/tools/build.mjs': "console.log('ready')\n",
+      'src/cli.ts': command,
+      'packages/app/cli/commands/init.mts': command,
+      'cli.js': "console.log('ready')\n",
+      'src/scripts.ts': command,
+      'src/cli-helper.ts': command,
+      'src/config.ts': command,
+      'bin/start.js': imports,
+      'src/bin.mjs': imports,
+    })
+    try {
+      const result = lintNativeProject(fixture.directory, ['scripts', 'packages', 'src', 'cli.js', 'bin'])
+      expect(result.files).toBe(13)
+      for (const file of [
+        'scripts/build.ts',
+        'src/vite.config.ts',
+        'packages/app/vite.config.preview.mts',
+        'src/build.config.cjs',
+        'packages/app/scripts/tools/build.mjs',
+        'cli.js',
+        'bin/start.js',
+        'src/bin.mjs',
+      ]) {
+        expect(ruleIdsFor(result, file), file).toStrictEqual([])
+      }
+      for (const file of ['src/cli.ts', 'packages/app/cli/commands/init.mts']) {
+        expect(ruleIdsFor(result, file), file).toStrictEqual(['typescript/explicit-function-return-type'])
+      }
+      for (const file of ['src/scripts.ts', 'src/cli-helper.ts', 'src/config.ts']) {
+        expect(ruleIdsFor(result, file).toSorted(), file).toStrictEqual([
+          'no-console',
+          'typescript/explicit-function-return-type',
+        ])
+      }
+    } finally {
+      fixture.remove()
+    }
+  })
+
+  it('respects language overrides and the JavaScript fallback in command files', async () => {
+    const fallback = await oxlint({ typescript: false })
+    expect(effectiveRules(fallback, 'scripts/build.ts')['no-console']).toBe('off')
+    expect(effectiveRules(fallback, 'src/vite.config.mts')['no-console']).toBe('off')
+    const config = await oxlint({
+      javascript: { overrides: { 'no-console': 'warn' } },
+      typescript: { overridesTypeAware: { 'typescript/explicit-function-return-type': 'warn' } },
+    })
+    expect(effectiveRules(config, 'cli.js')['no-console']).toBe('warn')
+    expect(effectiveRules(config, 'scripts/build.ts')).toMatchObject({
+      'no-console': 'off',
+      'typescript/explicit-function-return-type': 'warn',
+    })
+  })
+
+  it('allows unused declarations and CommonJS require calls without relaxing regular modules', async () => {
+    const fallback = await oxlint({ typescript: false })
+    for (const file of ['src/types.d.ts', 'src/types.d.mts', 'src/types.d.cts']) {
+      expect(effectiveRules(fallback, file)['no-unused-vars'], file).toBe('off')
+    }
+    expect(effectiveRules(fallback, 'src/types.ts')['no-unused-vars']).toStrictEqual(
+      inventory.javascript['no-unused-vars'],
+    )
+
+    const config = await oxlint({ typescript: true })
+    for (const file of ['src/legacy.js', 'src/legacy.cjs', 'src/legacy.cts']) {
+      expect(effectiveRules(config, file), file).not.toHaveProperty('typescript/no-require-imports')
+    }
+    expect(effectiveRules(config, 'src/module.mts')['typescript/no-require-imports']).toBe('error')
+  })
+
   it('applies the exact reviewed TypeScript inventory on typed files when type-aware is off', async () => {
     const config = await oxlint({ typescript: true })
 
-    for (const file of [
-      'src/index.ts',
-      'src/component.tsx',
-      'src/module.mts',
-      'src/types.d.ts',
-      'src/component.svelte',
-      'src/page.astro',
-      'components/Card.vue',
-      'scripts/config.ts',
-    ]) {
-      expect(effectiveRules(config, file)).toEqual(
-        file.endsWith('.vue') || file.endsWith('.svelte') || file.endsWith('.astro')
-          ? { ...TYPESCRIPT_MODULE_RULES, ...NODE_RULES }
-          : { ...TYPESCRIPT_ESM_RULES, ...NODE_RULES },
-      )
+    for (const file of ['src/index.ts', 'src/component.tsx', 'src/module.mts', 'src/types.d.ts']) {
+      expect(effectiveRules(config, file), file).toStrictEqual({ ...TYPESCRIPT_ESM_RULES, ...NODE_RULES })
+    }
+    for (const file of ['src/component.svelte', 'src/page.astro', 'components/Card.vue']) {
+      expect(effectiveRules(config, file), file).toStrictEqual({ ...TYPESCRIPT_MODULE_RULES, ...NODE_RULES })
     }
 
-    expect(effectiveRules(config, 'src/module.cts')).toEqual({
+    expect(effectiveRules(config, 'src/module.cts')).toStrictEqual({
       ...TYPESCRIPT_MODULE_RULES,
       ...NODE_RULES,
       ...NODE_COMMONJS_RULES,
     })
-    expect(effectiveRules(config, 'src/sample.test.ts')).toEqual({
+    expect(effectiveRules(config, 'src/sample.test.ts')).toStrictEqual({
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
       ...TEST_EXCEPTION,
       ...inventory.vitest,
     })
-    expect(effectiveRules(config, 'src/__tests__/sample.ts')).toEqual({
+    expect(effectiveRules(config, 'src/__tests__/sample.ts')).toStrictEqual({
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
       ...TEST_EXCEPTION,
@@ -117,7 +208,7 @@ describe('typescript rule inventory', () => {
     const config = await oxlint({ typescript: true, typeAware: true })
 
     const rules = effectiveRules(config, 'src/index.ts')
-    expect(rules).toEqual({
+    expect(rules).toStrictEqual({
       ...TYPESCRIPT_RULES,
       ...TYPESCRIPT_TYPE_AWARE.on,
       ...TYPESCRIPT_ESM_ONLY,
@@ -125,7 +216,7 @@ describe('typescript rule inventory', () => {
     })
     expect(rules['typescript/only-throw-error']).toBe('error')
     expect(rules['typescript/no-floating-promises']).toBe('error')
-    expect(rules['typescript/strict-boolean-expressions']).toEqual([
+    expect(rules['typescript/strict-boolean-expressions']).toStrictEqual([
       'error',
       { allowNullableBoolean: true, allowNullableObject: true },
     ])
@@ -138,22 +229,22 @@ describe('typescript rule inventory', () => {
       { typescript: true },
       { name: 'commonjs-fixture', type: 'commonjs', devDependencies: { typescript: '*' } },
     )
-    expect(effectiveRules(commonjs, 'src/ambiguous.ts')).toEqual({
+    expect(effectiveRules(commonjs, 'src/ambiguous.ts')).toStrictEqual({
       ...TYPESCRIPT_MODULE_RULES,
       ...NODE_RULES,
       ...NODE_COMMONJS_RULES,
     })
-    expect(effectiveRules(commonjs, 'src/component.tsx')).toEqual({
+    expect(effectiveRules(commonjs, 'src/component.tsx')).toStrictEqual({
       ...TYPESCRIPT_MODULE_RULES,
       ...NODE_RULES,
       ...NODE_COMMONJS_RULES,
     })
-    expect(effectiveRules(commonjs, 'src/commonjs.cts')).toEqual({
+    expect(effectiveRules(commonjs, 'src/commonjs.cts')).toStrictEqual({
       ...TYPESCRIPT_MODULE_RULES,
       ...NODE_RULES,
       ...NODE_COMMONJS_RULES,
     })
-    expect(effectiveRules(commonjs, 'src/esm.mts')).toEqual({
+    expect(effectiveRules(commonjs, 'src/esm.mts')).toStrictEqual({
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
     })
@@ -162,19 +253,19 @@ describe('typescript rule inventory', () => {
       { typescript: true },
       { name: 'esm-fixture', type: 'module', devDependencies: { typescript: '*' } },
     )
-    expect(effectiveRules(esm, 'src/ambiguous.ts')).toEqual({
+    expect(effectiveRules(esm, 'src/ambiguous.ts')).toStrictEqual({
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
     })
-    expect(effectiveRules(esm, 'src/component.tsx')).toEqual({
+    expect(effectiveRules(esm, 'src/component.tsx')).toStrictEqual({
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
     })
-    expect(effectiveRules(esm, 'src/esm.mts')).toEqual({
+    expect(effectiveRules(esm, 'src/esm.mts')).toStrictEqual({
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
     })
-    expect(effectiveRules(esm, 'src/commonjs.cts')).toEqual({
+    expect(effectiveRules(esm, 'src/commonjs.cts')).toStrictEqual({
       ...TYPESCRIPT_MODULE_RULES,
       ...NODE_RULES,
       ...NODE_COMMONJS_RULES,
@@ -187,14 +278,14 @@ describe('typescript rule inventory', () => {
         {},
         { name: 'signal-fixture', type: 'module', devDependencies: { [signal]: '*' } },
       )
-      expect(effectiveRules(config, 'src/index.ts')).toEqual({
+      expect(effectiveRules(config, 'src/index.ts')).toStrictEqual({
         ...TYPESCRIPT_ESM_RULES,
         ...NODE_RULES,
       })
     }
 
     const forced = resolveConsumerConfig({ typescript: true }, { name: 'forced', type: 'module' })
-    expect(effectiveRules(forced, 'src/index.ts')).toEqual({
+    expect(effectiveRules(forced, 'src/index.ts')).toStrictEqual({
       ...TYPESCRIPT_ESM_RULES,
       ...NODE_RULES,
     })
@@ -334,7 +425,7 @@ describe('typescript diagnostics in real Oxlint 1.98 fixtures', () => {
       expect(result.status).toBe(1)
       expect(result.files).toBe(10)
 
-      expect(ruleIdsFor(result, 'src/clean.ts')).toEqual([])
+      expect(ruleIdsFor(result, 'src/clean.ts')).toStrictEqual([])
       expect(ruleIdsFor(result, 'src/eslint.ts')).toContain('no-debugger')
       expect(ruleIdsFor(result, 'src/import.ts')).toContain('import/first')
       expect(ruleIdsFor(result, 'src/jsdoc.ts')).toContain('jsdoc/check-tag-names')
@@ -473,7 +564,7 @@ export default oxlint({
     )
     try {
       const result = lintNativeProject(fixture.directory)
-      expect(result.diagnostics.map((item) => `${item.file}:${item.ruleId}`)).toEqual([
+      expect(result.diagnostics.map((item) => `${item.file}:${item.ruleId}`)).toStrictEqual([
         'src/js.js:no-alert',
         'src/ts.ts:no-debugger',
       ])
@@ -503,7 +594,7 @@ export default oxlint({
     try {
       const result = lintNativeProject(relaxed.directory)
       expect(result.status).toBe(0)
-      expect(result.diagnostics).toEqual([])
+      expect(result.diagnostics).toStrictEqual([])
     } finally {
       relaxed.remove()
     }
@@ -523,9 +614,7 @@ export default oxlint({
         'src',
       ])
       expect(result.status).toBe(1)
-      const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{'))) as {
-        diagnostics: { message: string }[]
-      }
+      const report = parseJsonChecked(result.stdout.slice(result.stdout.indexOf('{')), isDiagnosticReport)
       expect(report.diagnostics).toHaveLength(1)
       expect(report.diagnostics[0]?.message).toContain("'Object' is already defined as a built-in global variable")
     } finally {

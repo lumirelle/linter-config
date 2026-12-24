@@ -15,7 +15,12 @@ const JSX_FILES = ['**/*.{jsx,tsx}']
 const VUE_FILES = ['**/*.vue']
 const NEXT_FILES = ['**/*.{js,jsx,ts,tsx}']
 const ROUTE_FILES = ['**/app/**/{page,layout,route}.{jsx,tsx}']
-const TEST_FILES = ['**/__tests__/**/*', '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}']
+// Expand Antfu's ?([cm])[jt]s?(x) for Oxlint's glob syntax.
+const JS_EXTENSIONS = 'js,jsx,mjs,mjsx,cjs,cjsx'
+const TS_EXTENSIONS = 'ts,tsx,mts,mtsx,cts,ctsx'
+const SOURCE_EXTENSIONS = `{${JS_EXTENSIONS},${TS_EXTENSIONS}}`
+const TEST_FILES = [`**/__tests__/**/*.${SOURCE_EXTENSIONS}`, `**/*.{test,spec,bench,benchmark}.${SOURCE_EXTENSIONS}`]
+const DECLARATION_FILES = ['**/*.d.{ts,mts,cts}']
 
 function mergedRules(
   options: OxlintOptions,
@@ -24,21 +29,53 @@ function mergedRules(
   defaults: Record<string, Readonly<RuleConfig>>,
   typeAwareOverrides?: Rules,
 ): Rules {
-  return {
-    ...defaults,
-    ...options.overrides?.[key],
-    ...blockOptions?.overrides,
-    ...typeAwareOverrides,
-  } as Rules
+  const merged: Rules = {}
+  for (const source of [defaults, options.overrides?.[key], blockOptions?.overrides, typeAwareOverrides]) {
+    Object.assign(merged, source)
+  }
+  return merged
 }
 
 function scopedBlock(
   name: string,
   files: NonNullable<FlatConfigItem['files']>,
   rules: Rules,
-  more: Partial<FlatConfigItem> = {},
+  more: Pick<FlatConfigItem, 'globals'> = {},
 ): FlatConfigItem {
-  return { name, files, rules, ...more } as FlatConfigItem
+  return { name, files, rules, ...more }
+}
+
+function toolingBlocks(
+  options: OxlintOptions,
+  language: 'javascript' | 'typescript',
+  extensions: string,
+  node: boolean,
+): FlatConfigItem[] {
+  const typed = language === 'typescript'
+  const blockOptions = moduleOptions(options[language])
+  const typeAwareOverrides = typed ? moduleOptions(options.typescript)?.overridesTypeAware : undefined
+  const defaults = {
+    ...conditions.tooling.rules,
+    ...(node ? conditions.tooling.node : {}),
+  }
+  const scripts = { ...defaults, ...(typed ? conditions.tooling.inferredReturns : {}) }
+  return [
+    scopedBlock(
+      `lumirelle/${language}/scripts`,
+      [`**/scripts/**/*.${extensions}`],
+      mergedRules(options, language, blockOptions, scripts, typeAwareOverrides),
+    ),
+    scopedBlock(
+      `lumirelle/${language}/cli`,
+      [`**/cli/**/*.${extensions}`, `**/cli.${extensions}`],
+      mergedRules(options, language, blockOptions, defaults, typeAwareOverrides),
+    ),
+    scopedBlock(
+      `lumirelle/${language}/config`,
+      [`**/*.config.${extensions}`, `**/*.config.*.${extensions}`],
+      mergedRules(options, language, blockOptions, scripts, typeAwareOverrides),
+    ),
+  ]
 }
 
 /** Combines scopes as AND groups so a file must match every scope to enter the block. */
@@ -140,6 +177,21 @@ export function createBlocks(
     )
   }
 
+  const jsExtensions = targets.typescript ? `{${JS_EXTENSIONS}}` : SOURCE_EXTENSIONS
+  blocks.push(...toolingBlocks(options, 'javascript', jsExtensions, targets.node))
+  if (targets.typescript) {
+    blocks.push(...toolingBlocks(options, 'typescript', `{${TS_EXTENSIONS}}`, targets.node))
+  } else {
+    // Only the JavaScript fallback enables no-unused-vars on declaration files.
+    blocks.push(
+      scopedBlock(
+        'lumirelle/javascript/declarations',
+        DECLARATION_FILES,
+        mergedRules(options, 'javascript', javascriptOptions, conditions.javascript.declarations),
+      ),
+    )
+  }
+
   if (targets.node) {
     const nodeOptions = moduleOptions(options.node)
     blocks.push(
@@ -209,7 +261,19 @@ export function createBlocks(
       return { key, runnerOptions, files: runnerOptions?.files ?? TEST_FILES }
     })
   const testFiles = [...new Set([...TEST_FILES, ...activeRunners.flatMap((runner) => runner.files)])]
-  blocks.push(scopedBlock('lumirelle/tests', testFiles, { ...conditions.tests.rules }))
+  blocks.push(
+    scopedBlock('lumirelle/tests', testFiles, {
+      ...conditions.tests.rules,
+      ...(targets.node ? conditions.tooling.node : {}),
+    }),
+  )
+  if (targets.typescript) {
+    blocks.push(
+      scopedBlock('lumirelle/typescript/tests', intersectScopes(testFiles, [`**/*.{${TS_EXTENSIONS}}`]), {
+        ...conditions.tooling.inferredReturns,
+      }),
+    )
+  }
 
   for (const { key, runnerOptions, files } of activeRunners) {
     blocks.push(scopedBlock(`lumirelle/${key}`, files, mergedRules(options, key, runnerOptions, inventory[key])))

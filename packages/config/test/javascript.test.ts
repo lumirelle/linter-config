@@ -8,7 +8,11 @@ const COMMONJS_MANIFEST = { name: 'native-consumer', private: true, type: 'commo
 const PATH_CONCAT_SOURCE = ['const base = `$', '{__dirname}/file`\nmodule.exports = { base }\n'].join('')
 
 function mergeRules(...sources: object[]): Rules {
-  return Object.assign({}, ...sources) as Rules
+  const rules: Rules = {}
+  for (const source of sources) {
+    Object.assign(rules, source)
+  }
+  return rules
 }
 
 type ManifestKind = 'module' | 'commonjs'
@@ -27,6 +31,9 @@ function expectedJavaScriptRules(file: string, manifestKind: ManifestKind, optio
   const sources: object[] = [inventory.javascript, conditions.javascript.typeAware[typeAware]]
   if (test) {
     sources.push(conditions.tests.rules)
+    if (node) {
+      sources.push(conditions.tooling.node)
+    }
   }
   if (node) {
     sources.push(inventory.node)
@@ -43,7 +50,7 @@ function expectedJavaScriptRules(file: string, manifestKind: ManifestKind, optio
 describe('native JavaScript baseline inventory', () => {
   it('uses the approved non-semantic fallback and semantic JavaScript condition', () => {
     const offConfig = resolveConsumerConfig({ node: false, typescript: false })
-    expect(effectiveRules(offConfig, 'src/app.js')).toEqual(
+    expect(effectiveRules(offConfig, 'src/app.js')).toStrictEqual(
       expectedJavaScriptRules('src/app.js', 'module', { node: false }),
     )
     expect(effectiveRules(offConfig, 'src/app.js')).toMatchObject({
@@ -52,7 +59,7 @@ describe('native JavaScript baseline inventory', () => {
     })
 
     const onConfig = resolveConsumerConfig({ node: false, typescript: false, typeAware: true })
-    expect(effectiveRules(onConfig, 'src/app.js')).toEqual(
+    expect(effectiveRules(onConfig, 'src/app.js')).toStrictEqual(
       expectedJavaScriptRules('src/app.js', 'module', { node: false, typeAware: 'on' }),
     )
     expect(effectiveRules(onConfig, 'src/app.js')).toMatchObject({
@@ -74,33 +81,33 @@ describe('native JavaScript baseline inventory', () => {
       'src/app.test.js',
       'src/__tests__/app.js',
     ]) {
-      expect(effectiveRules(config, file), file).toEqual(expectedJavaScriptRules(file, 'module', { node: false }))
+      expect(effectiveRules(config, file), file).toStrictEqual(expectedJavaScriptRules(file, 'module', { node: false }))
     }
   })
 
   it('keeps all built-in plugins, correctness disabled and browser plus Node globals', () => {
     const config = resolveConsumerConfig({ node: false, typescript: false })
-    expect(config.categories).toEqual(base.categories)
-    expect(new Set(config.plugins)).toEqual(new Set(base.plugins))
-    const baseEnv = (config.overrides ?? []).find((override) => (override.files ?? []).includes('**/*'))?.env
-    expect(baseEnv).toEqual(base.env)
+    expect(config.categories).toStrictEqual(base.categories)
+    expect(new Set(config.plugins)).toStrictEqual(new Set(base.plugins))
+    const baseEnv = config.overrides?.find((override) => override.files.includes('**/*'))?.env
+    expect(baseEnv).toStrictEqual(base.env)
   })
 
   it('applies Node rules by default and scopes CommonJS-only Node rules by kind', () => {
     const moduleConfig = resolveConsumerConfig({ typescript: false })
     for (const file of ['src/app.js', 'src/app.jsx', 'src/app.mjs', 'src/app.cjs', 'src/app.test.js']) {
-      expect(effectiveRules(moduleConfig, file), file).toEqual(expectedJavaScriptRules(file, 'module'))
+      expect(effectiveRules(moduleConfig, file), file).toStrictEqual(expectedJavaScriptRules(file, 'module'))
     }
 
     const commonjsConfig = resolveConsumerConfig({ typescript: false }, COMMONJS_MANIFEST)
     for (const file of ['src/app.js', 'src/app.jsx', 'src/app.mjs', 'src/app.cjs', 'src/app.test.js']) {
-      expect(effectiveRules(commonjsConfig, file), file).toEqual(expectedJavaScriptRules(file, 'commonjs'))
+      expect(effectiveRules(commonjsConfig, file), file).toStrictEqual(expectedJavaScriptRules(file, 'commonjs'))
     }
 
     const disabled = resolveConsumerConfig({ node: false, typescript: false })
     for (const file of ['src/app.js', 'src/app.cjs']) {
       const rules = effectiveRules(disabled, file)
-      expect(rules, file).toEqual(expectedJavaScriptRules(file, 'module', { node: false }))
+      expect(rules, file).toStrictEqual(expectedJavaScriptRules(file, 'module', { node: false }))
       expect(rules, file).not.toHaveProperty('node/no-path-concat')
       expect(rules, file).not.toHaveProperty('node/no-exports-assign')
     }
@@ -180,7 +187,7 @@ export default oxlint({ typescript: false })
         expect(
           byFile(file).map((diagnostic) => diagnostic.ruleId),
           file,
-        ).toEqual(expect.arrayContaining([ruleId]))
+        ).toStrictEqual(expect.arrayContaining([ruleId]))
       }
       for (const file of [
         'src/eslint-negative.js',
@@ -191,7 +198,7 @@ export default oxlint({ typescript: false })
         'src/promise-negative.js',
         'src/unicorn-negative.js',
       ]) {
-        expect(byFile(file), file).toEqual([])
+        expect(byFile(file), file).toStrictEqual([])
       }
     } finally {
       fixture.remove()
@@ -230,17 +237,17 @@ export default oxlint({ typescript: false })
       expect(ruleIdsFor('src/node-path.cjs')).toContain('node/no-path-concat')
       expect(ruleIdsFor('src/node-require.cjs')).toContain('node/no-new-require')
       expect(ruleIdsFor('src/node-callback.js')).toContain('node/handle-callback-err')
-      expect(diagnosticsFor('src/node-negative.js')).toEqual([])
-      expect(ruleIdsFor('src/exports.cjs')).toEqual(
+      expect(diagnosticsFor('src/node-negative.js')).toStrictEqual([])
+      expect(ruleIdsFor('src/exports.cjs')).toStrictEqual(
         expect.arrayContaining(['node/exports-style', 'node/no-exports-assign']),
       )
-      expect(diagnosticsFor('src/cjs-negative.cjs')).toEqual([])
+      expect(diagnosticsFor('src/cjs-negative.cjs')).toStrictEqual([])
       expect(ruleIdsFor('src/exports-module.js')).not.toContain('node/exports-style')
       expect(ruleIdsFor('src/exports-module.js')).not.toContain('node/no-exports-assign')
       expect(ruleIdsFor('src/esm-js.js')).toContain('unicorn/prefer-module')
       expect(ruleIdsFor('src/esm-jsx.jsx')).toContain('unicorn/prefer-module')
       expect(ruleIdsFor('src/esm-mjs.mjs')).toContain('unicorn/prefer-module')
-      expect(diagnosticsFor('src/esm-negative.mjs')).toEqual([])
+      expect(diagnosticsFor('src/esm-negative.mjs')).toStrictEqual([])
     } finally {
       moduleFixture.remove()
     }
@@ -268,11 +275,13 @@ export default oxlint({ typescript: false })
         result.diagnostics.filter((diagnostic) => diagnostic.file === file).map((diagnostic) => diagnostic.ruleId)
 
       for (const file of ['src/cjs-js.js', 'src/cjs-jsx.jsx']) {
-        expect(ruleIdsFor(file), file).toEqual(expect.arrayContaining(['node/exports-style', 'node/no-exports-assign']))
+        expect(ruleIdsFor(file), file).toStrictEqual(
+          expect.arrayContaining(['node/exports-style', 'node/no-exports-assign']),
+        )
       }
-      expect(result.diagnostics.filter((diagnostic) => diagnostic.file === 'src/cjs-clean.js')).toEqual([])
-      expect(ruleIdsFor('src/cjs-mjs.mjs')).toEqual(['unicorn/prefer-module'])
-      expect(ruleIdsFor('src/exports-mjs.mjs')).toEqual(['unicorn/prefer-module'])
+      expect(result.diagnostics.filter((diagnostic) => diagnostic.file === 'src/cjs-clean.js')).toStrictEqual([])
+      expect(ruleIdsFor('src/cjs-mjs.mjs')).toStrictEqual(['unicorn/prefer-module'])
+      expect(ruleIdsFor('src/exports-mjs.mjs')).toStrictEqual(['unicorn/prefer-module'])
     } finally {
       commonjsFixture.remove()
     }
@@ -295,7 +304,7 @@ export default oxlint({ node: false, javascript: false, typescript: false })
     try {
       const result = lintNativeProject(fixture.directory, ['src'])
       expect(result.status).toBe(1)
-      expect(result.diagnostics).toEqual([
+      expect(result.diagnostics).toStrictEqual([
         {
           file: 'src/debug.js',
           ruleId: 'no-debugger',
@@ -323,7 +332,7 @@ export default oxlint({ typescript: false })
     try {
       const result = lintNativeProject(enabled.directory, ['src'])
       expect(result.status).toBe(1)
-      expect(result.diagnostics).toEqual([
+      expect(result.diagnostics).toStrictEqual([
         {
           file: 'src/path.cjs',
           ruleId: 'node/no-path-concat',
@@ -375,7 +384,7 @@ export default oxlint({
       const diagnosticsFor = (file: string) => result.diagnostics.filter((diagnostic) => diagnostic.file === file)
       const ruleIdsFor = (file: string) => diagnosticsFor(file).map((diagnostic) => diagnostic.ruleId)
 
-      expect(diagnosticsFor('src/options.js')).toEqual([
+      expect(diagnosticsFor('src/options.js')).toStrictEqual([
         {
           file: 'src/options.js',
           ruleId: 'no-console',
@@ -384,13 +393,13 @@ export default oxlint({
           column: 3,
         },
       ])
-      expect(diagnosticsFor('src/options-negative.js')).toEqual([])
+      expect(diagnosticsFor('src/options-negative.js')).toStrictEqual([])
       expect(ruleIdsFor('src/cond.js')).toContain('no-cond-assign')
       expect(ruleIdsFor('src/cond-negative.js')).not.toContain('no-cond-assign')
-      expect(diagnosticsFor('src/args.js')).toEqual([])
+      expect(diagnosticsFor('src/args.js')).toStrictEqual([])
       expect(ruleIdsFor('src/nested.js')).toContain('max-nested-callbacks')
       expect(ruleIdsFor('src/nested.test.js')).not.toContain('max-nested-callbacks')
-      expect(diagnosticsFor('src/debug.js').map(({ ruleId, severity }) => ({ ruleId, severity }))).toEqual([
+      expect(diagnosticsFor('src/debug.js').map(({ ruleId, severity }) => ({ ruleId, severity }))).toStrictEqual([
         { ruleId: 'no-debugger', severity: 'warning' },
         { ruleId: 'no-console', severity: 'error' },
       ])

@@ -55,6 +55,7 @@ describe('native JavaScript baseline inventory', () => {
     )
     expect(effectiveRules(offConfig, 'src/app.js')).toMatchObject({
       'no-throw-literal': 'error',
+      'prefer-object-spread': 'off',
       'prefer-promise-reject-errors': 'error',
     })
 

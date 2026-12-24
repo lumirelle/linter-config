@@ -59,6 +59,7 @@ describe('typescript rule inventory', () => {
 
     expect(TYPESCRIPT_RULES['typescript/no-redeclare']).toStrictEqual(['error', { builtinGlobals: false }])
     expect(TYPESCRIPT_RULES['typescript/no-misused-promises']).toStrictEqual(['error', { checksVoidReturn: false }])
+    expect(TYPESCRIPT_RULES['prefer-object-spread']).toBe('off')
     expect(TYPESCRIPT_RULES['typescript/strict-boolean-expressions']).toStrictEqual([
       'error',
       { allowNullableBoolean: true, allowNullableObject: true },

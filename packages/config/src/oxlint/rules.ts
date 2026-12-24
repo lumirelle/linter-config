@@ -149,7 +149,8 @@ export const rules = {
     'prefer-named-capture-group': 'error',
     'prefer-numeric-literals': 'error',
     'prefer-object-has-own': 'error',
-    'prefer-object-spread': 'error',
+    // Conflicts with oxc/no-map-spread.
+    'prefer-object-spread': 'off',
     'prefer-regex-literals': ['error', { disallowRedundantWrapping: true }],
     'prefer-rest-params': 'error',
     'prefer-spread': 'error',
@@ -481,7 +482,8 @@ export const rules = {
     'prefer-named-capture-group': 'error',
     'prefer-numeric-literals': 'error',
     'prefer-object-has-own': 'error',
-    'prefer-object-spread': 'error',
+    // Conflicts with oxc/no-map-spread.
+    'prefer-object-spread': 'off',
     'prefer-regex-literals': ['error', { disallowRedundantWrapping: true }],
     'prefer-rest-params': 'error',
     'prefer-spread': 'error',

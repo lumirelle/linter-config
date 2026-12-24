@@ -1,6 +1,6 @@
 import type { PackageManifest } from './project'
-import type { BlockName, ModuleOptions, OxlintOptions, TargetOptions } from './types'
 import { hasDirectDependency } from './project'
+import type { BlockName, ModuleOptions, OxlintOptions, TargetOptions } from './types'
 
 function resolvedToggle(value: boolean | object | undefined, detected: boolean): boolean {
   return value === undefined ? detected : value !== false
@@ -11,23 +11,14 @@ function resolvedToggle(value: boolean | object | undefined, detected: boolean):
  *
  * Semantic backends and TypeScript project settings do not participate here.
  */
-export function resolveActivation(
-  options: OxlintOptions,
-  manifest: PackageManifest,
-): Record<BlockName, boolean> {
+export function resolveActivation(options: OxlintOptions, manifest: PackageManifest): Record<BlockName, boolean> {
   const declared = (name: string): boolean => hasDirectDependency(manifest, name)
   const react = resolvedToggle(options.react, declared('react') || declared('react-dom'))
   const vue = resolvedToggle(options.vue, declared('vue'))
   return {
     javascript: true,
-    typescript: resolvedToggle(
-      options.typescript,
-      declared('typescript') || declared('@typescript/native-preview'),
-    ),
-    jsx:
-      typeof options.jsx === 'boolean'
-        ? options.jsx
-        : resolvedToggle(options.jsx?.a11y, react || vue),
+    typescript: resolvedToggle(options.typescript, declared('typescript') || declared('@typescript/native-preview')),
+    jsx: typeof options.jsx === 'boolean' ? options.jsx : resolvedToggle(options.jsx?.a11y, react || vue),
     react,
     nextjs: resolvedToggle(options.nextjs, declared('next')),
     vue,
@@ -38,9 +29,7 @@ export function resolveActivation(
 }
 
 /** Returns the block options object, if the toggle is an object. */
-export function moduleOptions<T extends ModuleOptions>(
-  value: boolean | T | undefined,
-): T | undefined {
+export function moduleOptions<T extends ModuleOptions>(value: boolean | T | undefined): T | undefined {
   return typeof value === 'object' && value !== null ? value : undefined
 }
 

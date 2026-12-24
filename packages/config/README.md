@@ -7,7 +7,7 @@
 [![Codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.
+Lumirelle's shared Oxlint and Oxfmt configurations.
 
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default rules may change.
@@ -16,12 +16,15 @@ Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.
 
 ## Install
 
+Both `oxlint >=1.98.0` and `oxfmt >=0.64.0` are required peers. The package exports its
+factories by name only.
+
 ```sh
-nub add -D @lumirelle/linter-config oxlint@^1.98.0
+nub add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/linter-config oxlint@^1.98.0
+pnpm add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 # Or use npm
-npm install -D @lumirelle/linter-config oxlint@^1.98.0
+npm install -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 ```
 
 ## Usage
@@ -30,7 +33,7 @@ Create `oxlint.config.ts` in your project root:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint()
 ```
@@ -40,7 +43,7 @@ or `oxlint-tsgolint` and enable `typeAware` in the root config:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,
@@ -48,7 +51,18 @@ export default oxlint({
 })
 ```
 
-## Configuration
+Create `oxfmt.config.ts` alongside `oxlint.config.ts`:
+
+```ts
+import { oxfmt } from '@lumirelle/linter-config'
+
+export default oxfmt()
+```
+
+Run `oxlint --fix` before `oxfmt --write`. The two factories share default exclusions.
+Use `ignorePatterns` in `oxfmt()` to append patterns or pass a callback to replace the list.
+
+## Oxlint Configuration
 
 The factory looks for the nearest `package.json` starting in the directory that contains
 `oxlint.config.ts`. It enables rules based on the packages listed in `dependencies` and
@@ -92,7 +106,7 @@ so you can edit a named block or append rules for specific files:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   ignores: ['generated/**'],

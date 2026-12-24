@@ -33,10 +33,8 @@ export function resolveProject(configLocation: string | undefined): PackageManif
 
 /** Whether `name` is a direct dependency or devDependency of the manifest. */
 export function hasDirectDependency(manifest: PackageManifest, name: string): boolean {
-  return DEPENDENCY_FIELDS.some(field => {
+  return DEPENDENCY_FIELDS.some((field) => {
     const dependencies = manifest[field]
-    return (
-      typeof dependencies === 'object' && dependencies !== null && Object.hasOwn(dependencies, name)
-    )
+    return typeof dependencies === 'object' && dependencies !== null && Object.hasOwn(dependencies, name)
   })
 }

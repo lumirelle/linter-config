@@ -1,28 +1,28 @@
 # Getting Started
 
-Lumirelle's opinionated Oxlint configuration works with Oxfmt and picks up the frameworks and
-test runners you already use.
+Lumirelle's Oxlint and Oxfmt configurations share file exclusions. Oxlint detects the frameworks
+and test runners you already use.
 
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default rules may change.
 
 ## Quick Start
 
-Install the package and Oxlint as development dependencies:
+Install the package, Oxlint, and Oxfmt as development dependencies:
 
 ```sh
-nub add -D @lumirelle/linter-config oxlint@^1.98.0
+nub add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/linter-config oxlint@^1.98.0
+pnpm add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 # Or use npm
-npm install -D @lumirelle/linter-config oxlint@^1.98.0
+npm install -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 ```
 
 Create `oxlint.config.ts` in your project root:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint()
 ```
@@ -30,6 +30,14 @@ export default oxlint()
 Run `oxlint .` from the project root. The factory reads the nearest `package.json` to decide
 which rules to enable. For example, if your project lists `react` and `vitest` as dependencies,
 Oxlint checks React components and Vitest tests without any extra configuration.
+
+Create `oxfmt.config.ts` alongside it and run `oxfmt --check`:
+
+```ts
+import { oxfmt } from '@lumirelle/linter-config'
+
+export default oxfmt()
+```
 
 ## Next Steps
 

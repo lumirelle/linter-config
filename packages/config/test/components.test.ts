@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import oxlint from '../src'
+import { oxlint } from '../src'
 import { configSource, effectiveGlobals, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject } from './helpers/native-oxlint'
 
@@ -7,14 +7,14 @@ function diagnosticsFor(
   result: { diagnostics: { file: string; ruleId: string; line: number }[] },
   file: string,
 ): { file: string; ruleId: string; line: number }[] {
-  return result.diagnostics.filter(diagnostic => diagnostic.file === file)
+  return result.diagnostics.filter((diagnostic) => diagnostic.file === file)
 }
 
 function descriptions(
   result: { diagnostics: { file: string; ruleId: string; line: number }[] },
   file: string,
 ): string[] {
-  return diagnosticsFor(result, file).map(diagnostic => `${diagnostic.line}:${diagnostic.ruleId}`)
+  return diagnosticsFor(result, file).map((diagnostic) => `${diagnostic.line}:${diagnostic.ruleId}`)
 }
 
 const SVELTE_FILES = {
@@ -69,7 +69,7 @@ describe('native component properties', () => {
     })
     for (const file of ['src/Card.svelte', 'src/Card.astro']) {
       const rules = effectiveRules(config, file)
-      expect(Object.keys(rules).filter(rule => rule.startsWith('vue/'))).toEqual([])
+      expect(Object.keys(rules).filter((rule) => rule.startsWith('vue/'))).toEqual([])
       expect(rules['typescript/no-explicit-any']).toBe('error')
       expect(rules['no-debugger']).toBe('error')
       expect(rules['no-undef']).toBeUndefined()
@@ -103,19 +103,14 @@ describe('svelte and Astro diagnostics in real Oxlint 1.98 fixtures', () => {
       expect(diagnosticsFor(result, 'src/Clean.svelte')).toEqual([])
       expect(diagnosticsFor(result, 'src/Clean.astro')).toEqual([])
       expect(descriptions(result, 'src/Plain.svelte')).toEqual(['2:no-debugger'])
-      expect(descriptions(result, 'src/Typed.svelte')).toEqual([
-        '2:typescript/no-explicit-any',
-        '3:no-debugger',
-      ])
+      expect(descriptions(result, 'src/Typed.svelte')).toEqual(['2:typescript/no-explicit-any', '3:no-debugger'])
       expect(descriptions(result, 'src/Typed.astro')).toEqual([
         '2:typescript/no-explicit-any',
         '3:no-debugger',
         '7:no-debugger',
       ])
       for (const file of ['src/Clean.svelte', 'src/Plain.svelte', 'src/Typed.svelte']) {
-        expect(
-          result.diagnostics.filter(item => item.file === file && item.ruleId.startsWith('vue/')),
-        ).toEqual([])
+        expect(result.diagnostics.filter((item) => item.file === file && item.ruleId.startsWith('vue/'))).toEqual([])
       }
     } finally {
       fixture.remove()
@@ -144,16 +139,10 @@ describe('svelte and Astro diagnostics in real Oxlint 1.98 fixtures', () => {
       expect(descriptions(result, 'src/Typed.svelte')).toEqual(['3:no-debugger', '4:no-undef'])
       for (const file of ['src/Plain.svelte', 'src/Typed.svelte', 'src/Typed.astro']) {
         expect(
-          result.diagnostics.filter(
-            item => item.file === file && item.ruleId === 'typescript/no-explicit-any',
-          ),
+          result.diagnostics.filter((item) => item.file === file && item.ruleId === 'typescript/no-explicit-any'),
         ).toEqual([])
       }
-      expect(descriptions(result, 'src/Typed.astro')).toEqual([
-        '3:no-debugger',
-        '7:no-debugger',
-        '8:no-undef',
-      ])
+      expect(descriptions(result, 'src/Typed.astro')).toEqual(['3:no-debugger', '7:no-debugger', '8:no-undef'])
     } finally {
       fixture.remove()
     }

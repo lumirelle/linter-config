@@ -1,4 +1,4 @@
-import type { OxlintOptions } from './types'
+export type IgnorePatterns = string[] | ((originals: string[]) => string[])
 
 /**
  * Local default global ignores adapted from `@antfu/eslint-config` v9.5.1 `GLOB_EXCLUDE`.
@@ -50,7 +50,7 @@ const DEFAULT_IGNORES: readonly string[] = [
 ]
 
 /** Extends the default ignores with an array, or replaces them with a callback result. */
-export function resolveIgnores(ignores: OxlintOptions['ignores']): string[] {
+export function resolveIgnores(ignores?: IgnorePatterns): string[] {
   const originals = [...DEFAULT_IGNORES]
   if (typeof ignores === 'function') {
     return [...ignores(originals)]

@@ -1,26 +1,30 @@
 {
   "name": "@lumirelle/linter-config",
-  "type": "module",
   "version": "0.2.0-beta.1",
-  "description": "Lumirelle's opinionated Oxlint configuration, designed for use with Oxfmt.",
-  "author": "Lumirelle <lumirelle@outlook.com>",
-  "license": "MIT",
-  "funding": "https://github.com/sponsors/lumirelle",
+  "description": "Lumirelle's shared Oxlint and Oxfmt configurations.",
+  "keywords": [
+    "configuration",
+    "lint",
+    "linter",
+    "oxfmt",
+    "oxlint",
+    "oxlint-config",
+    "typescript"
+  ],
   "homepage": "https://github.com/lumirelle/linter-config#readme",
+  "bugs": "https://github.com/lumirelle/linter-config/issues",
+  "license": "MIT",
+  "author": "Lumirelle <lumirelle@outlook.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lumirelle/linter-config.git"
   },
-  "bugs": "https://github.com/lumirelle/linter-config/issues",
-  "keywords": [
-    "oxlint",
-    "oxlint-config",
-    "linter",
-    "lint",
-    "oxfmt",
-    "configuration",
-    "typescript"
+  "funding": "https://github.com/sponsors/lumirelle",
+  "files": [
+    "LICENSE.md",
+    "dist"
   ],
+  "type": "module",
   "sideEffects": false,
   "exports": {
     ".": {
@@ -31,19 +35,8 @@
     },
     "./package.json": "./package.json"
   },
-  "files": [
-    "LICENSE.md",
-    "dist"
-  ],
-  "engines": {
-    "node": "^22 || ^24 || >=26",
-    "bun": ">1"
-  },
   "publishConfig": {
     "access": "public"
-  },
-  "peerDependencies": {
-    "oxlint": ">=1.98.0"
   },
   "dependencies": {
     "@oxlint-flat-config/composer": "catalog:lint",
@@ -52,11 +45,20 @@
   "devDependencies": {
     "@lumirelle/tsconfig": "catalog:types",
     "minimatch": "catalog:test",
+    "oxfmt": "catalog:check",
     "oxlint": "catalog:check",
     "oxlint-tsgolint": "catalog:check",
     "tsdown": "catalog:build",
     "tsrs": "catalog:check",
     "typescript": "catalog:types",
     "vitest": "catalog:test"
+  },
+  "peerDependencies": {
+    "oxfmt": ">=0.64.0",
+    "oxlint": ">=1.98.0"
+  },
+  "engines": {
+    "bun": ">1",
+    "node": "^22 || ^24 || >=26"
   }
 }

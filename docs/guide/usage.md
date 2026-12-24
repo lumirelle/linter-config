@@ -62,7 +62,7 @@ type-aware linting. Otherwise, the backend may report missing declarations. See 
 
 ## Formatting Handoff
 
-Apply lint fixes before formatting so Oxfmt also formats the code that Oxlint changes:
+Set up the [Oxfmt factory](./configuration.md#formatting). Apply lint fixes before formatting so Oxfmt also formats the code that Oxlint changes:
 
 ```sh
 oxlint --fix
@@ -77,4 +77,6 @@ oxfmt --check
 ```
 
 For an example of how to configure Oxfmt, see the repository's
-[`.oxfmtrc.json`](https://github.com/lumirelle/linter-config/blob/main/.oxfmtrc.json).
+[`oxfmt.config.ts`](https://github.com/lumirelle/linter-config/blob/main/oxfmt.config.ts).
+When contributing to this repository, run `mise run build` after checkout before using editor
+formatting or Git hooks. Both repository configs import the built package.

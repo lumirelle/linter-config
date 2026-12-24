@@ -1,14 +1,11 @@
-import type { Rules } from '../src'
 import { describe, expect, it } from 'vitest'
-import { base, conditions, rules as inventory } from '../src/rules'
+import type { Rules } from '../src'
+import { base, conditions, rules as inventory } from '../src/oxlint/rules'
 import { effectiveRules, resolveConsumerConfig } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
 const COMMONJS_MANIFEST = { name: 'native-consumer', private: true, type: 'commonjs' }
-const PATH_CONCAT_SOURCE = [
-  'const base = `$',
-  '{__dirname}/file`\nmodule.exports = { base }\n',
-].join('')
+const PATH_CONCAT_SOURCE = ['const base = `$', '{__dirname}/file`\nmodule.exports = { base }\n'].join('')
 
 function mergeRules(...sources: object[]): Rules {
   return Object.assign({}, ...sources) as Rules
@@ -23,16 +20,8 @@ interface ExpectedOptions {
 }
 
 /** Independently composes the approved JavaScript, Node, module-kind and test selections. */
-function expectedJavaScriptRules(
-  file: string,
-  manifestKind: ManifestKind,
-  options: ExpectedOptions = {},
-): Rules {
-  const {
-    node = true,
-    test = file.includes('.test.') || file.includes('__tests__'),
-    typeAware = 'off',
-  } = options
+function expectedJavaScriptRules(file: string, manifestKind: ManifestKind, options: ExpectedOptions = {}): Rules {
+  const { node = true, test = file.includes('.test.') || file.includes('__tests__'), typeAware = 'off' } = options
   const extension = file.split('.').at(-1)
   const ambiguous = extension === 'js' || extension === 'jsx'
   const sources: object[] = [inventory.javascript, conditions.javascript.typeAware[typeAware]]
@@ -85,9 +74,7 @@ describe('native JavaScript baseline inventory', () => {
       'src/app.test.js',
       'src/__tests__/app.js',
     ]) {
-      expect(effectiveRules(config, file), file).toEqual(
-        expectedJavaScriptRules(file, 'module', { node: false }),
-      )
+      expect(effectiveRules(config, file), file).toEqual(expectedJavaScriptRules(file, 'module', { node: false }))
     }
   })
 
@@ -95,37 +82,19 @@ describe('native JavaScript baseline inventory', () => {
     const config = resolveConsumerConfig({ node: false, typescript: false })
     expect(config.categories).toEqual(base.categories)
     expect(new Set(config.plugins)).toEqual(new Set(base.plugins))
-    const baseEnv = (config.overrides ?? []).find(override =>
-      (override.files ?? []).includes('**/*'),
-    )?.env
+    const baseEnv = (config.overrides ?? []).find((override) => (override.files ?? []).includes('**/*'))?.env
     expect(baseEnv).toEqual(base.env)
   })
 
   it('applies Node rules by default and scopes CommonJS-only Node rules by kind', () => {
     const moduleConfig = resolveConsumerConfig({ typescript: false })
-    for (const file of [
-      'src/app.js',
-      'src/app.jsx',
-      'src/app.mjs',
-      'src/app.cjs',
-      'src/app.test.js',
-    ]) {
-      expect(effectiveRules(moduleConfig, file), file).toEqual(
-        expectedJavaScriptRules(file, 'module'),
-      )
+    for (const file of ['src/app.js', 'src/app.jsx', 'src/app.mjs', 'src/app.cjs', 'src/app.test.js']) {
+      expect(effectiveRules(moduleConfig, file), file).toEqual(expectedJavaScriptRules(file, 'module'))
     }
 
     const commonjsConfig = resolveConsumerConfig({ typescript: false }, COMMONJS_MANIFEST)
-    for (const file of [
-      'src/app.js',
-      'src/app.jsx',
-      'src/app.mjs',
-      'src/app.cjs',
-      'src/app.test.js',
-    ]) {
-      expect(effectiveRules(commonjsConfig, file), file).toEqual(
-        expectedJavaScriptRules(file, 'commonjs'),
-      )
+    for (const file of ['src/app.js', 'src/app.jsx', 'src/app.mjs', 'src/app.cjs', 'src/app.test.js']) {
+      expect(effectiveRules(commonjsConfig, file), file).toEqual(expectedJavaScriptRules(file, 'commonjs'))
     }
 
     const disabled = resolveConsumerConfig({ node: false, typescript: false })
@@ -144,20 +113,11 @@ describe('native JavaScript baseline inventory', () => {
     expect(effectiveRules(moduleConfig, 'src/app.mjs')).toMatchObject(conditions.javascript.esmOnly)
     expect(effectiveRules(moduleConfig, 'src/app.cjs')).not.toHaveProperty('unicorn/prefer-module')
 
-    const commonjsConfig = resolveConsumerConfig(
-      { node: false, typescript: false },
-      COMMONJS_MANIFEST,
-    )
+    const commonjsConfig = resolveConsumerConfig({ node: false, typescript: false }, COMMONJS_MANIFEST)
     expect(effectiveRules(commonjsConfig, 'src/app.js')).not.toHaveProperty('unicorn/prefer-module')
-    expect(effectiveRules(commonjsConfig, 'src/app.jsx')).not.toHaveProperty(
-      'unicorn/prefer-module',
-    )
-    expect(effectiveRules(commonjsConfig, 'src/app.mjs')).toMatchObject(
-      conditions.javascript.esmOnly,
-    )
-    expect(effectiveRules(commonjsConfig, 'src/app.cjs')).not.toHaveProperty(
-      'unicorn/prefer-module',
-    )
+    expect(effectiveRules(commonjsConfig, 'src/app.jsx')).not.toHaveProperty('unicorn/prefer-module')
+    expect(effectiveRules(commonjsConfig, 'src/app.mjs')).toMatchObject(conditions.javascript.esmOnly)
+    expect(effectiveRules(commonjsConfig, 'src/app.cjs')).not.toHaveProperty('unicorn/prefer-module')
   })
 
   it('applies block, module and global override precedence to JavaScript and Node rules', () => {
@@ -181,7 +141,7 @@ describe('native JavaScript and Node diagnostics in Oxlint 1.98', () => {
   it('reports positive and negative fixtures across every JavaScript plugin', () => {
     const fixture = createNativeProject(
       'lumirelle-native-js-plugins-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: false })
 `,
@@ -195,12 +155,9 @@ export default oxlint({ typescript: false })
         'src/helper.js': 'export const helper = 1\n',
         'src/import-positive.js': "export const value = 1\nimport './helper.js'\n",
         'src/import-negative.js': "import './helper.js'\n\nexport const value = 1\n",
-        'src/promise-positive.js':
-          'export const promise = new Promise((res, rej) => {\n  res(rej)\n})\n',
-        'src/promise-negative.js':
-          'export const promise = new Promise((resolve) => {\n  resolve(1)\n})\n',
-        'src/jsdoc-positive.js':
-          '/**\n * @bogus\n */\nexport function identity(value) {\n  return value\n}\n',
+        'src/promise-positive.js': 'export const promise = new Promise((res, rej) => {\n  res(rej)\n})\n',
+        'src/promise-negative.js': 'export const promise = new Promise((resolve) => {\n  resolve(1)\n})\n',
+        'src/jsdoc-positive.js': '/**\n * @bogus\n */\nexport function identity(value) {\n  return value\n}\n',
         'src/jsdoc-negative.js':
           '/**\n * Return the same value.\n */\nexport function identity(value) {\n  return value\n}\n',
       },
@@ -209,8 +166,7 @@ export default oxlint({ typescript: false })
     try {
       const result = lintNativeProject(fixture.directory, ['src'])
       expect(result.status).toBe(1)
-      const byFile = (file: string) =>
-        result.diagnostics.filter(diagnostic => diagnostic.file === file)
+      const byFile = (file: string) => result.diagnostics.filter((diagnostic) => diagnostic.file === file)
 
       for (const [file, ruleId] of [
         ['src/eslint-positive.js', 'no-debugger'],
@@ -222,7 +178,7 @@ export default oxlint({ typescript: false })
       ] as const) {
         expect(byFile(file).length, file).toBeGreaterThan(0)
         expect(
-          byFile(file).map(diagnostic => diagnostic.ruleId),
+          byFile(file).map((diagnostic) => diagnostic.ruleId),
           file,
         ).toEqual(expect.arrayContaining([ruleId]))
       }
@@ -245,18 +201,16 @@ export default oxlint({ typescript: false })
   it('reports Node plugin fixtures and honors the CommonJS-only condition', () => {
     const moduleFixture = createNativeProject(
       'lumirelle-native-node-module-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: false })
 `,
       {
         'src/node-path.cjs': PATH_CONCAT_SOURCE,
-        'src/node-require.cjs':
-          "const path = new require('node:path')\nmodule.exports = { path }\n",
+        'src/node-require.cjs': "const path = new require('node:path')\nmodule.exports = { path }\n",
         'src/node-callback.js':
           "import { readFile } from 'node:fs'\n\nexport function load(file, next) {\n  readFile(file, 'utf8', (err, data) => {\n    next(null, data)\n  })\n}\n",
-        'src/node-negative.js':
-          "import { join } from 'node:path'\n\nexport const file = join('a', 'b')\n",
+        'src/node-negative.js': "import { join } from 'node:path'\n\nexport const file = join('a', 'b')\n",
         'src/exports.cjs': 'exports = { value: 1 }\n',
         'src/cjs-negative.cjs': 'module.exports = { value: 1 }\n',
         'src/esm-js.js': 'module.exports = { value: 1 }\n',
@@ -270,9 +224,8 @@ export default oxlint({ typescript: false })
     try {
       const result = lintNativeProject(moduleFixture.directory, ['src'])
       expect(result.status).toBe(1)
-      const diagnosticsFor = (file: string) =>
-        result.diagnostics.filter(diagnostic => diagnostic.file === file)
-      const ruleIdsFor = (file: string) => diagnosticsFor(file).map(diagnostic => diagnostic.ruleId)
+      const diagnosticsFor = (file: string) => result.diagnostics.filter((diagnostic) => diagnostic.file === file)
+      const ruleIdsFor = (file: string) => diagnosticsFor(file).map((diagnostic) => diagnostic.ruleId)
 
       expect(ruleIdsFor('src/node-path.cjs')).toContain('node/no-path-concat')
       expect(ruleIdsFor('src/node-require.cjs')).toContain('node/no-new-require')
@@ -294,7 +247,7 @@ export default oxlint({ typescript: false })
 
     const commonjsFixture = createNativeProject(
       'lumirelle-native-node-commonjs-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: false })
 `,
@@ -312,18 +265,12 @@ export default oxlint({ typescript: false })
       const result = lintNativeProject(commonjsFixture.directory, ['src'])
       expect(result.status).toBe(1)
       const ruleIdsFor = (file: string) =>
-        result.diagnostics
-          .filter(diagnostic => diagnostic.file === file)
-          .map(diagnostic => diagnostic.ruleId)
+        result.diagnostics.filter((diagnostic) => diagnostic.file === file).map((diagnostic) => diagnostic.ruleId)
 
       for (const file of ['src/cjs-js.js', 'src/cjs-jsx.jsx']) {
-        expect(ruleIdsFor(file), file).toEqual(
-          expect.arrayContaining(['node/exports-style', 'node/no-exports-assign']),
-        )
+        expect(ruleIdsFor(file), file).toEqual(expect.arrayContaining(['node/exports-style', 'node/no-exports-assign']))
       }
-      expect(
-        result.diagnostics.filter(diagnostic => diagnostic.file === 'src/cjs-clean.js'),
-      ).toEqual([])
+      expect(result.diagnostics.filter((diagnostic) => diagnostic.file === 'src/cjs-clean.js')).toEqual([])
       expect(ruleIdsFor('src/cjs-mjs.mjs')).toEqual(['unicorn/prefer-module'])
       expect(ruleIdsFor('src/exports-mjs.mjs')).toEqual(['unicorn/prefer-module'])
     } finally {
@@ -334,7 +281,7 @@ export default oxlint({ typescript: false })
   it('keeps browser and Node globals with node disabled and cannot disable JavaScript', () => {
     const fixture = createNativeProject(
       'lumirelle-native-node-toggle-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ node: false, javascript: false, typescript: false })
 `,
@@ -363,7 +310,7 @@ export default oxlint({ node: false, javascript: false, typescript: false })
 
     const enabled = createNativeProject(
       'lumirelle-native-node-enabled-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: false })
 `,
@@ -393,7 +340,7 @@ export default oxlint({ typescript: false })
   it('exercises custom options, test exceptions and explicit overrides', () => {
     const fixture = createNativeProject(
       'lumirelle-native-js-options-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   typescript: false,
@@ -407,11 +354,9 @@ export default oxlint({
       {
         'src/options.js':
           'export function log(value) {\n  console.log(value)\n  console.warn(value)\n  console.error(value)\n}\n',
-        'src/options-negative.js':
-          'export function log(value) {\n  console.warn(value)\n  console.error(value)\n}\n',
+        'src/options-negative.js': 'export function log(value) {\n  console.warn(value)\n  console.error(value)\n}\n',
         'src/cond.js': 'let value = 0\nif ((value = 1)) {\n  value += 1\n}\nconsole.warn(value)\n',
-        'src/cond-negative.js':
-          'let value = 0\nif (value === 1) {\n  value += 1\n}\nconsole.warn(value)\n',
+        'src/cond-negative.js': 'let value = 0\nif (value === 1) {\n  value += 1\n}\nconsole.warn(value)\n',
         'src/args.js': 'export function ignore(argument) {\n  return 1\n}\n',
         'src/nested.js':
           'function a(callback) {\n  return callback()\n}\nfunction b(callback) {\n  return callback()\n}\nfunction c(callback) {\n  return callback()\n}\nfunction d(callback) {\n  return callback()\n}\na(() => b(() => c(() => d(() => 1))))\n',
@@ -427,9 +372,8 @@ export default oxlint({
     try {
       const result = lintNativeProject(fixture.directory, ['src'])
       expect(result.status).toBe(1)
-      const diagnosticsFor = (file: string) =>
-        result.diagnostics.filter(diagnostic => diagnostic.file === file)
-      const ruleIdsFor = (file: string) => diagnosticsFor(file).map(diagnostic => diagnostic.ruleId)
+      const diagnosticsFor = (file: string) => result.diagnostics.filter((diagnostic) => diagnostic.file === file)
+      const ruleIdsFor = (file: string) => diagnosticsFor(file).map((diagnostic) => diagnostic.ruleId)
 
       expect(diagnosticsFor('src/options.js')).toEqual([
         {
@@ -446,9 +390,7 @@ export default oxlint({
       expect(diagnosticsFor('src/args.js')).toEqual([])
       expect(ruleIdsFor('src/nested.js')).toContain('max-nested-callbacks')
       expect(ruleIdsFor('src/nested.test.js')).not.toContain('max-nested-callbacks')
-      expect(
-        diagnosticsFor('src/debug.js').map(({ ruleId, severity }) => ({ ruleId, severity })),
-      ).toEqual([
+      expect(diagnosticsFor('src/debug.js').map(({ ruleId, severity }) => ({ ruleId, severity }))).toEqual([
         { ruleId: 'no-debugger', severity: 'warning' },
         { ruleId: 'no-console', severity: 'error' },
       ])

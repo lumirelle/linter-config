@@ -1,7 +1,7 @@
 # Migrating to Oxlint
 
-The previous major version shared a config between ESLint and Oxlint. This version supports
-Oxlint only. There is no compatibility layer or codemod, so update your dependencies, imports,
+The previous major version shared a config between ESLint and Oxlint. This version uses
+Oxlint for linting and Oxfmt for formatting. There is no compatibility layer or codemod, so update your dependencies, imports,
 and config together.
 
 If you used the defaults, start with [Dependency Changes](#dependency-changes) and
@@ -28,12 +28,12 @@ each one locally.
 
 ## Dependency Changes
 
-Remove the old plugin bundles and install `@lumirelle/linter-config` with its required peer,
-`oxlint >=1.98.0`. Remove ESLint only if no other part of your project uses it.
+Remove the old plugin bundles and install `@lumirelle/linter-config` with its required peers,
+`oxlint >=1.98.0` and `oxfmt >=0.64.0`. Remove ESLint only if no other part of your project uses it.
 
 ```sh
 nub remove -D @lumirelle/linter-plugins-eslint @lumirelle/linter-plugins-oxlint eslint
-nub add -D @lumirelle/linter-config oxlint@^1.98.0
+nub add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 
 # For type-aware linting, install one backend.
 nub add -D tsrs
@@ -56,7 +56,8 @@ and `devDependencies` from the nearest `package.json` to
 ## Root Entry Imports
 
 Replace imports from `./eslint` and `./oxlint` with an import from the package root.
-Both `import oxlint` and `import { oxlint }` give you the same factory. Import types such as
+**Breaking change:** The package no longer has a default export. Change `import oxlint` to
+`import { oxlint }` and keep `export default oxlint()` in your config file. Import types such as
 `OxlintOptions`, `Rules`, and `TargetOptions` from `@lumirelle/linter-config` as well.
 
 For example, this root config enables type-aware linting and compiler diagnostics, ignores
@@ -64,7 +65,7 @@ test fixtures, and disables one TypeScript rule:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,
@@ -78,7 +79,7 @@ In a nested package, call the same factory without the root options:
 
 ```ts
 // packages/web/oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint()
 ```
@@ -109,7 +110,7 @@ You can drop `type` and `tsconfigPath`:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,
@@ -200,7 +201,7 @@ configured two TypeScript rules:
 // Before
 export default oxlint({
   overrides: {
-    'typescript': { rules: { 'ts/no-explicit-any': 'warn' } },
+    typescript: { rules: { 'ts/no-explicit-any': 'warn' } },
     'lumirelle/typescript/rules-type-aware': {
       rules: { 'ts/no-floating-promises': 'off' },
     },
@@ -213,7 +214,7 @@ type-aware rule:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   overrides: { typescript: { 'typescript/no-explicit-any': 'warn' } },
@@ -233,7 +234,7 @@ an extra config after the factory options:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint(
   {
@@ -252,7 +253,7 @@ the same chain:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   ignores: ['generated/**'],
@@ -273,10 +274,10 @@ To remove a default pattern, pass a callback that returns the list you want to u
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
-  ignores: originals => originals.filter(pattern => pattern !== '**/dist'),
+  ignores: (originals) => originals.filter((pattern) => pattern !== '**/dist'),
 })
 ```
 
@@ -297,7 +298,7 @@ Use `typescript.overridesTypeAware` to customize type-aware rules:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,
@@ -382,7 +383,7 @@ even components written entirely in JavaScript use TypeScript rules. If you reli
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint(
   {},
@@ -399,7 +400,7 @@ for other components. See [Components](./components.md) for Vue, Svelte, and Ast
 ## Oxfmt Pairing
 
 Move formatting preferences from the old `stylistic` and `formatters` options to
-[`.oxfmtrc.json`][oxfmt-config]. Apply lint fixes before formatting:
+[`oxfmt.config.ts`][oxfmt-config]. Apply lint fixes before formatting:
 
 ```sh
 oxlint --fix
@@ -426,4 +427,4 @@ oxfmt --check
 [oxlint-ignores]: https://oxc.rs/docs/guide/usage/linter/ignore-files.html#default-ignores
 [oxlint-editors]: https://oxc.rs/docs/guide/usage/linter/editors.html
 [oxlint-lsp-config]: https://oxc.rs/docs/guide/usage/linter/lsp-config-reference.html
-[oxfmt-config]: https://github.com/lumirelle/linter-config/blob/main/.oxfmtrc.json
+[oxfmt-config]: https://github.com/lumirelle/linter-config/blob/main/oxfmt.config.ts

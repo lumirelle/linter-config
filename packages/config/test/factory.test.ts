@@ -1,11 +1,11 @@
-import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { OxlintConfig } from 'oxlint'
 import { describe, expect, it } from 'vitest'
-import oxlint, { oxlint as namedOxlint } from '../src'
+import type { Rules } from '../src'
+import { oxlint } from '../src'
 import { effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
@@ -21,11 +21,8 @@ function rulesOf(config: OxlintConfig): Rules {
 }
 
 /** The resolved override carrying `ruleId`; a missing override fails loudly. */
-function overrideWith(
-  config: OxlintConfig,
-  ruleId: string,
-): NonNullable<OxlintConfig['overrides']>[number] {
-  const override = (config.overrides ?? []).find(item => ruleId in (item.rules ?? {}))
+function overrideWith(config: OxlintConfig, ruleId: string): NonNullable<OxlintConfig['overrides']>[number] {
+  const override = (config.overrides ?? []).find((item) => ruleId in (item.rules ?? {}))
   if (!override) {
     throw new Error(`No resolved Oxlint override carries "${ruleId}".`)
   }
@@ -33,18 +30,13 @@ function overrideWith(
 }
 
 describe('native Oxlint factory', () => {
-  it('exports the factory as both default and named export', () => {
-    expect(typeof oxlint).toBe('function')
-    expect(namedOxlint).toBe(oxlint)
-  })
-
   it('resolves the JavaScript fallback baseline with correctness disabled and conditional rules', async () => {
     const config = await oxlint({ typescript: false })
 
     expect(Array.isArray(config)).toBe(false)
     expect(config.categories).toEqual({ correctness: 'off' })
     expect(rulesOf(config)).toMatchObject({
-      'eqeqeq': ['error', 'smart'],
+      eqeqeq: ['error', 'smart'],
       'max-nested-callbacks': 'off',
       'no-console': ['error', { allow: ['warn', 'error'] }],
       'no-debugger': 'error',
@@ -97,7 +89,7 @@ describe('native Oxlint factory', () => {
 
     const received: string[][] = []
     const replaced = await oxlint({
-      ignores: originals => {
+      ignores: (originals) => {
         received.push([...originals])
         originals.push('mutated/**')
         return ['custom-only/**']
@@ -108,7 +100,7 @@ describe('native Oxlint factory', () => {
     expect(received[0]).not.toContain('mutated/**')
 
     const second = await oxlint({
-      ignores: originals => {
+      ignores: (originals) => {
         expect(originals).not.toContain('mutated/**')
         return originals
       },
@@ -171,7 +163,7 @@ describe('native Oxlint factory', () => {
       node: { overrides: { 'no-console': 'warn', 'node/no-path-concat': 'warn' } },
       vitest: { overrides: { 'no-debugger': 'error', 'no-console': 'warn' } },
     })
-      .override('lumirelle/javascript', block => ({
+      .override('lumirelle/javascript', (block) => ({
         ...block,
         rules: { ...block.rules, 'no-alert': 'error' },
       }))
@@ -207,8 +199,7 @@ describe('native Oxlint factory', () => {
     expect(rules['no-call']).toBe('error')
 
     const overrides = config.overrides ?? []
-    const indexOfRule = (ruleId: string) =>
-      overrides.findIndex(override => ruleId in (override.rules ?? {}))
+    const indexOfRule = (ruleId: string) => overrides.findIndex((override) => ruleId in (override.rules ?? {}))
     expect(indexOfRule('consumer/before-rule')).toBeLessThan(indexOfRule('node/no-path-concat'))
     expect(indexOfRule('consumer/after-rule')).toBeGreaterThan(indexOfRule('node/no-path-concat'))
     expect(indexOfRule('no-var')).toBe(0)
@@ -254,30 +245,17 @@ describe('native Oxlint factory', () => {
     })
 
     const jsFiles = overrideWith(config, 'no-alert').files
-    expect(jsFiles).toEqual(
-      expect.arrayContaining(['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.vue']),
-    )
+    expect(jsFiles).toEqual(expect.arrayContaining(['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.vue']))
     expect(jsFiles).not.toContain('**/*.tsx')
     const tsFiles = overrideWith(config, 'typescript/no-explicit-any').files
     expect(tsFiles).toEqual(
-      expect.arrayContaining([
-        '**/*.ts',
-        '**/*.tsx',
-        '**/*.mts',
-        '**/*.cts',
-        '**/*.svelte',
-        '**/*.astro',
-      ]),
+      expect.arrayContaining(['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts', '**/*.svelte', '**/*.astro']),
     )
     expect(tsFiles).not.toContain('**/*.vue')
     expect(overrideWith(config, 'jsx-a11y/alt-text').files).toEqual(['apps/web/**/*.tsx'])
     expect(overrideWith(config, 'react/rules-of-hooks').files).toEqual(['apps/web/**/*.tsx'])
-    expect(overrideWith(config, 'nextjs/no-assign-module-variable').files).toEqual([
-      'apps/site/**/*.tsx',
-    ])
-    expect(overrideWith(config, 'vue/no-arrow-functions-in-watch').files).toEqual([
-      'apps/web/**/*.vue',
-    ])
+    expect(overrideWith(config, 'nextjs/no-assign-module-variable').files).toEqual(['apps/site/**/*.tsx'])
+    expect(overrideWith(config, 'vue/no-arrow-functions-in-watch').files).toEqual(['apps/web/**/*.vue'])
     expect(overrideWith(config, 'jest/no-disabled-tests').files).toEqual(['legacy/**/*.test.js'])
     expect(overrideWith(config, 'vitest/no-disabled-tests').files).toEqual(['specs/**/*.test.ts'])
   })
@@ -433,22 +411,17 @@ describe('native Oxlint factory', () => {
       overrides: { jsx: { 'jsx-a11y/alt-text': 'error' } },
       jsx: { a11y: true },
     })
-    expect(overrideWith(forced, 'jsx-a11y/alt-text').files).toEqual(
-      expect.arrayContaining(['**/*.jsx', '**/*.tsx']),
-    )
+    expect(overrideWith(forced, 'jsx-a11y/alt-text').files).toEqual(expect.arrayContaining(['**/*.jsx', '**/*.tsx']))
   })
 
   it('emits declarations for the public exported contract', () => {
     const declarations = readFileSync(join(root, 'dist/index.d.mts'), 'utf8')
     expect(declarations).toContain('declare function oxlint')
-    expect(declarations).toContain('oxlint as default')
-    expect(declarations).toContain('export {')
+    expect(declarations).not.toContain('oxlint as default')
     expect(declarations).toContain('typeAware')
     expect(declarations).toContain('typeCheck')
     expect(
-      declarations.match(
-        /@see https:\/\/oxc\.rs\/docs\/guide\/usage\/linter\/nested-config\.html#what-to-expect/g,
-      ),
+      declarations.match(/@see https:\/\/oxc\.rs\/docs\/guide\/usage\/linter\/nested-config\.html#what-to-expect/g),
     ).toHaveLength(2)
     expect(declarations.match(/Root config only\./g)).toHaveLength(2)
     expect(declarations).toContain('in a nested config, even when set to `false`.')
@@ -462,11 +435,7 @@ describe('public native factory in a real Oxlint 1.98 consumer fixture', () => {
   it('appends a scoped rule and reports only the expected diagnostic', () => {
     const fixture = createNativeProject(
       'lumirelle-native-diagnostic-',
-      `import oxlint, { oxlint as namedOxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
-
-if (oxlint !== namedOxlint) {
-  throw new Error('The default and named exports must be the same factory.')
-}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint().append({
   files: ['src/scoped.js'],
@@ -501,7 +470,7 @@ export default oxlint().append({
   it('applies default, extended and native Git ignores during discovery', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ignores-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   ignores: ['generated/**'],
@@ -526,7 +495,7 @@ export default oxlint({
 
       const result = lintNativeProject(fixture.directory, ['.'])
       expect(result.status).toBe(1)
-      expect(result.diagnostics.map(diagnostic => diagnostic.file)).toEqual(['src/index.js'])
+      expect(result.diagnostics.map((diagnostic) => diagnostic.file)).toEqual(['src/index.js'])
     } finally {
       fixture.remove()
     }
@@ -535,7 +504,7 @@ export default oxlint({
   it('replaces default ignores with callback output during discovery', () => {
     const fixture = createNativeProject(
       'lumirelle-native-callback-ignores-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   ignores: originals => (originals.includes('**/dist') ? ['custom/**'] : []),
@@ -553,10 +522,7 @@ export default oxlint({
       const result = lintNativeProject(fixture.directory, ['src', 'dist', 'custom'])
       expect(result.status).toBe(1)
       expect(result.files).toBe(2)
-      expect(result.diagnostics.map(diagnostic => diagnostic.file)).toEqual([
-        'dist/bundle.js',
-        'src/index.js',
-      ])
+      expect(result.diagnostics.map((diagnostic) => diagnostic.file)).toEqual(['dist/bundle.js', 'src/index.js'])
     } finally {
       fixture.remove()
     }
@@ -565,7 +531,7 @@ export default oxlint({
   it('leaves unselected correctness diagnostics off in the baseline', () => {
     const fixture = createNativeProject(
       'lumirelle-native-baseline-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint()
 `,

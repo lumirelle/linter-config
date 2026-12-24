@@ -2,15 +2,15 @@
 
 ## Installation
 
-`@lumirelle/linter-config` requires `oxlint >=1.98.0` as a peer dependency. Install both
-packages in the project you want to lint:
+`@lumirelle/linter-config` requires both `oxlint >=1.98.0` and `oxfmt >=0.64.0` as peer
+dependencies, even if you use only one factory:
 
 ```sh
-nub add -D @lumirelle/linter-config oxlint@^1.98.0
+nub add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/linter-config oxlint@^1.98.0
+pnpm add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 # Or use npm
-npm install -D @lumirelle/linter-config oxlint@^1.98.0
+npm install -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
 ```
 
 If you want [type-aware linting](./type-aware.md), also install `tsrs` (recommended) or
@@ -18,12 +18,12 @@ If you want [type-aware linting](./type-aware.md), also install `tsrs` (recommen
 
 ## Root Entry and Factory
 
-Import `oxlint` from the package root, either as the default export or as a named export.
+Import `oxlint` and `oxfmt` by name from the package root.
 Call it without arguments to use the defaults:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint()
 ```
@@ -36,6 +36,33 @@ You can also import these types from the package root: `BlockName`, `Composer`, 
 `JsxOptions`, `ModuleOptions`, `OxlintOptions`, `RuleConfig`, `Rules`, `TargetOptions`, and
 `TypeScriptOptions`. The package doesn't re-export helpers from `oxlint-flat-config` or
 `@oxlint-flat-config/composer`.
+
+## Formatting
+
+Create `oxfmt.config.ts` alongside `oxlint.config.ts`. The `oxfmt` factory accepts `OxfmtOptions`
+and returns a native `OxfmtConfig` synchronously. Both types are available from the package root.
+
+```ts
+// oxfmt.config.ts
+import { oxfmt } from '@lumirelle/linter-config'
+
+export default oxfmt({
+  printWidth: 100,
+  sortImports: { newlinesBetween: true },
+  ignorePatterns: ['generated/**'],
+})
+```
+
+By default, `oxfmt()` uses a print width of 120, omits semicolons, prefers single quotes,
+places wrapped operators at the start of the line, and sorts Tailwind CSS classes.
+It sorts imports within blank-line partitions (`partitionByNewline: true`) without adding
+blank lines between groups (`newlinesBetween: false`). The example changes the spacing
+while keeping the partitions. Set `sortImports` to `true` for Oxfmt's own sorting defaults
+or `false` to disable sorting.
+
+Arrays replace the corresponding settings, except for `ignorePatterns`. Like Oxlint's `ignores`,
+an array appends to the shared exclusions and a callback replaces them. Use
+`oxfmt({ ignorePatterns: () => [] })` to clear the shared list. Oxfmt still applies its own ignores.
 
 ## Activation and Detection
 
@@ -70,7 +97,7 @@ object to enable the corresponding rules. Set it to `false` to disable them.
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   typescript: { overrides: { 'typescript/no-explicit-any': 'warn' } },
@@ -170,7 +197,7 @@ removes `**/dist` and keeps the other patterns:
 
 ```ts
 export default oxlint({
-  ignores: originals => originals.filter(pattern => pattern !== '**/dist'),
+  ignores: (originals) => originals.filter((pattern) => pattern !== '**/dist'),
 })
 ```
 
@@ -196,7 +223,7 @@ In this example, `typescript.overrides` takes precedence over `overrides.typescr
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   overrides: {
@@ -241,7 +268,7 @@ changes a TypeScript rule and allows `console` calls in `legacy/`:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   ignores: ['generated/**'],

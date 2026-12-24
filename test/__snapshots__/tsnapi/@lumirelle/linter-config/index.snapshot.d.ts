@@ -20,7 +20,7 @@ export interface OxlintOptions {
   vitest?: boolean | TargetOptions;
   typeAware?: boolean;
   typeCheck?: boolean;
-  ignores?: string[] | ((_: string[]) => string[]);
+  ignores?: IgnorePatterns;
   overrides?: Partial<Record<BlockName, Rules>>;
 }
 export interface TargetOptions extends ModuleOptions {
@@ -33,24 +33,25 @@ export interface TypeScriptOptions extends ModuleOptions {
 
 // #region Types
 export type BlockName = "javascript" | "typescript" | "jsx" | "react" | "nextjs" | "vue" | "node" | "jest" | "vitest";
+export type OxfmtOptions = { [K in keyof OxfmtConfig$1 as K extends "ignorePatterns" ? never : K]: OxfmtConfig$1[K]; } & {
+  ignorePatterns?: IgnorePatterns;
+};
 export type RuleConfig = NonNullable<OxlintConfig["rules"]>[string];
 export type Rules = Record<string, RuleConfig>;
 // #endregion
 
 // #region Functions
+export declare function oxfmt({ ignorePatterns, ...options }?: OxfmtOptions): OxfmtConfig$1;
 export declare function oxlint(_?: OxlintOptions, ..._: Awaitable<ConfigInput$1>[]): Composer$1;
-// #endregion
-
-// #region Default Export
-declare function _default(_?: OxlintOptions, ..._: Awaitable<ConfigInput$1>[]): Composer$1;
-export default _default
 // #endregion
 
 // #region Referenced (internal)
 type Awaitable<T> = T | Promise<T>;
+type IgnorePatterns = string[] | ((_: string[]) => string[]);
 // #endregion
 
 // #region Other
 export { Composer }
 export { ConfigInput }
+export { OxfmtConfig }
 // #endregion

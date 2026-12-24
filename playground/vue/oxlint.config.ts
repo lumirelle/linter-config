@@ -1,5 +1,5 @@
 // @ts-check
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 // Vue, TypeScript and Vitest are detected from this example's manifest. The Vue option narrows
 // Vue-specific checks, script-setup globals and typed checks while the language baselines remain

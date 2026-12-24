@@ -1,5 +1,5 @@
 // @ts-check
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint({
   typeAware: true,

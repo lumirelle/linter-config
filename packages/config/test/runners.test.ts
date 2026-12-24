@@ -1,8 +1,8 @@
-import type { RuleConfig, Rules } from '../src'
-import type { NormalizedDiagnostic as Diagnostic } from '../../../scripts/oxlint-report'
 import { describe, expect, it } from 'vitest'
-import oxlint from '../src'
-import { conditions, rules as inventory } from '../src/rules'
+import type { NormalizedDiagnostic as Diagnostic } from '../../../scripts/oxlint-report'
+import type { RuleConfig, Rules } from '../src'
+import { oxlint } from '../src'
+import { conditions, rules as inventory } from '../src/oxlint/rules'
 import { configSource, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject } from './helpers/native-oxlint'
 
@@ -16,9 +16,7 @@ const NESTED_BASELINE: RuleConfig = ['error', { max: 2 }]
 /** Only the rule IDs owned by the Jest and Vitest runner modules. */
 function runnerRulesOf(rules: Rules): Rules {
   return Object.fromEntries(
-    Object.entries(rules).filter(
-      ([ruleId]) => ruleId.startsWith('jest/') || ruleId.startsWith('vitest/'),
-    ),
+    Object.entries(rules).filter(([ruleId]) => ruleId.startsWith('jest/') || ruleId.startsWith('vitest/')),
   )
 }
 
@@ -44,9 +42,7 @@ describe('native runner rule inventory', () => {
     for (const file of ['src/example.js', 'src/example.ts', 'scripts/config.ts']) {
       const rules = effectiveRules(config, file)
       expect(runnerRulesOf(rules), file).toEqual({})
-      expect(rules['max-nested-callbacks'], file).toEqual(
-        inventory.javascript['max-nested-callbacks'],
-      )
+      expect(rules['max-nested-callbacks'], file).toEqual(inventory.javascript['max-nested-callbacks'])
     }
 
     for (const [options, expectedRunner] of [
@@ -85,9 +81,7 @@ describe('native runner rule inventory', () => {
     for (const file of ['legacy/a.js', 'legacy/nested/a.ts', 'specs/a.js', 'specs/nested/a.ts']) {
       const rules = effectiveRules(config, file)
       expect(runnerRulesOf(rules), file).toEqual(
-        file.startsWith('legacy/')
-          ? { ...JEST_RULES, ...jestOverrides }
-          : { ...VITEST_RULES, ...vitestOverrides },
+        file.startsWith('legacy/') ? { ...JEST_RULES, ...jestOverrides } : { ...VITEST_RULES, ...vitestOverrides },
       )
       expect(rules['max-nested-callbacks'], file).toBe('off')
     }
@@ -189,22 +183,21 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
       for (const file of ['src/enabled.test.js', 'src/enabled.test.ts']) {
         const diagnostics = runnerDiagnostics(result, file)
         expect(
-          diagnostics.filter(entry => entry.includes('/no-disabled-tests:')),
+          diagnostics.filter((entry) => entry.includes('/no-disabled-tests:')),
           file,
         ).toEqual([])
         expect(
-          diagnostics.some(entry => entry.startsWith('jest/')),
+          diagnostics.some((entry) => entry.startsWith('jest/')),
           file,
         ).toBe(true)
         expect(
-          diagnostics.some(entry => entry.startsWith('vitest/')),
+          diagnostics.some((entry) => entry.startsWith('vitest/')),
           file,
         ).toBe(true)
       }
 
       const todo = result.diagnostics.find(
-        diagnostic =>
-          diagnostic.file === 'src/todo.test.js' && diagnostic.ruleId === 'vitest/warn-todo',
+        (diagnostic) => diagnostic.file === 'src/todo.test.js' && diagnostic.ruleId === 'vitest/warn-todo',
       )
       expect(todo?.severity).toBe('warning')
     } finally {
@@ -294,19 +287,14 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
     )
 
     try {
-      const result = lintNativeProject(fixture.directory, [
-        'legacy',
-        'legacy-other',
-        'specs',
-        'src',
-      ])
+      const result = lintNativeProject(fixture.directory, ['legacy', 'legacy-other', 'specs', 'src'])
       expect(result.status).toBe(1)
 
       for (const file of ['legacy/disabled.js', 'legacy/nested/disabled.ts']) {
         const diagnostics = runnerDiagnostics(result, file)
         expect(diagnostics, file).toContain('jest/require-top-level-describe:warning')
         expect(
-          diagnostics.some(entry => entry.startsWith('vitest/')),
+          diagnostics.some((entry) => entry.startsWith('vitest/')),
           file,
         ).toBe(false)
         expect(ruleCount(result, file, 'max-nested-callbacks'), file).toBe(0)
@@ -316,7 +304,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
         const diagnostics = runnerDiagnostics(result, file)
         expect(diagnostics, file).toContain('vitest/require-top-level-describe:error')
         expect(
-          diagnostics.some(entry => entry.startsWith('jest/')),
+          diagnostics.some((entry) => entry.startsWith('jest/')),
           file,
         ).toBe(false)
         expect(ruleCount(result, file, 'max-nested-callbacks'), file).toBe(0)
@@ -401,7 +389,7 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
 
       const specs = runnerDiagnostics(result, 'specs/unconventional.js')
       expect(specs).toContain('vitest/require-top-level-describe:warning')
-      expect(specs.some(entry => entry.startsWith('jest/'))).toBe(false)
+      expect(specs.some((entry) => entry.startsWith('jest/'))).toBe(false)
       expect(ruleCount(result, 'specs/unconventional.js', 'max-nested-callbacks')).toBe(0)
 
       const conventional = 'src/conventional.test.js'
@@ -517,11 +505,11 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
         for (const [file, expectation] of Object.entries(scenario.expected)) {
           const diagnostics = runnerDiagnostics(result, file)
           expect(
-            diagnostics.some(entry => entry.startsWith('jest/')),
+            diagnostics.some((entry) => entry.startsWith('jest/')),
             `${scenario.prefix} ${file} jest`,
           ).toBe(expectation.jest)
           expect(
-            diagnostics.some(entry => entry.startsWith('vitest/')),
+            diagnostics.some((entry) => entry.startsWith('vitest/')),
             `${scenario.prefix} ${file} vitest`,
           ).toBe(expectation.vitest)
           if ('maxNested' in expectation) {
@@ -540,17 +528,14 @@ describe('native runner diagnostics in Oxlint 1.98', () => {
 function runnerDiagnostics(result: { diagnostics: Diagnostic[] }, file: string): string[] {
   return result.diagnostics
     .filter(
-      diagnostic =>
-        diagnostic.file === file
-        && (diagnostic.ruleId.startsWith('jest/') || diagnostic.ruleId.startsWith('vitest/')),
+      (diagnostic) =>
+        diagnostic.file === file && (diagnostic.ruleId.startsWith('jest/') || diagnostic.ruleId.startsWith('vitest/')),
     )
-    .map(diagnostic => `${diagnostic.ruleId}:${diagnostic.severity}`)
+    .map((diagnostic) => `${diagnostic.ruleId}:${diagnostic.severity}`)
 }
 
 function ruleCount(result: { diagnostics: Diagnostic[] }, file: string, ruleId: string): number {
-  return result.diagnostics.filter(
-    diagnostic => diagnostic.file === file && diagnostic.ruleId === ruleId,
-  ).length
+  return result.diagnostics.filter((diagnostic) => diagnostic.file === file && diagnostic.ruleId === ruleId).length
 }
 
 function nestedCallbacks(): string {

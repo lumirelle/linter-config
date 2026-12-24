@@ -1,10 +1,10 @@
 import type { FlatConfigItem } from 'oxlint-flat-config'
-import type { PackageManifest } from './project'
-import type { BlockName, ModuleOptions, OxlintOptions, RuleConfig, Rules } from './types'
 import { globalIgnores } from 'oxlint-flat-config'
+import { resolveIgnores } from '../ignores'
 import { jsxA11yOptions, moduleOptions, resolveActivation } from './activation'
-import { resolveIgnores } from './ignores'
+import type { PackageManifest } from './project'
 import { base, conditions, rules as inventory } from './rules'
+import type { BlockName, ModuleOptions, OxlintOptions, RuleConfig, Rules } from './types'
 
 const PROGRAM_FILES = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}']
 const JS_FILES = ['**/*.{js,jsx,mjs,cjs}']
@@ -60,8 +60,8 @@ function intersectScopes(...scopes: readonly string[][]): string[][] {
 function retiredRules(source: Rules, replacement: object): Rules {
   return Object.fromEntries(
     Object.keys(source)
-      .filter(rule => !(rule in replacement))
-      .map(rule => [rule, 'off']),
+      .filter((rule) => !(rule in replacement))
+      .map((rule) => [rule, 'off']),
   )
 }
 
@@ -74,9 +74,7 @@ export function createBlocks(
   const targets = resolveActivation(options, manifest)
   const commonjs = manifest.type === 'commonjs'
   const mode = typeAwareMode ? 'on' : 'off'
-  const blocks: FlatConfigItem[] = [
-    globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores'),
-  ]
+  const blocks: FlatConfigItem[] = [globalIgnores(resolveIgnores(options.ignores), 'lumirelle/ignores')]
 
   const rootOptions: Record<string, boolean> = {}
   if (options.typeAware !== undefined) {
@@ -137,13 +135,7 @@ export function createBlocks(
       scopedBlock(
         'lumirelle/typescript/esm',
         tsEsmFiles,
-        mergedRules(
-          options,
-          'typescript',
-          typescriptOptions,
-          conditions.typescript.esmOnly,
-          tsOverrides,
-        ),
+        mergedRules(options, 'typescript', typescriptOptions, conditions.typescript.esmOnly, tsOverrides),
       ),
     )
   }
@@ -151,11 +143,7 @@ export function createBlocks(
   if (targets.node) {
     const nodeOptions = moduleOptions(options.node)
     blocks.push(
-      scopedBlock(
-        'lumirelle/node',
-        PROGRAM_FILES,
-        mergedRules(options, 'node', nodeOptions, inventory.node),
-      ),
+      scopedBlock('lumirelle/node', PROGRAM_FILES, mergedRules(options, 'node', nodeOptions, inventory.node)),
       scopedBlock(
         'lumirelle/node/commonjs',
         commonjs ? ['**/*.{cjs,cts,js,jsx,ts,tsx}'] : ['**/*.{cjs,cts}'],
@@ -179,11 +167,7 @@ export function createBlocks(
   const reactFiles = reactOptions?.files ?? JSX_FILES
   if (targets.react) {
     blocks.push(
-      scopedBlock(
-        'lumirelle/react',
-        reactFiles,
-        mergedRules(options, 'react', reactOptions, inventory.react),
-      ),
+      scopedBlock('lumirelle/react', reactFiles, mergedRules(options, 'react', reactOptions, inventory.react)),
     )
   }
 
@@ -191,11 +175,7 @@ export function createBlocks(
   const nextjsFiles = nextjsOptions?.files ?? NEXT_FILES
   if (targets.nextjs) {
     blocks.push(
-      scopedBlock(
-        'lumirelle/nextjs',
-        nextjsFiles,
-        mergedRules(options, 'nextjs', nextjsOptions, inventory.nextjs),
-      ),
+      scopedBlock('lumirelle/nextjs', nextjsFiles, mergedRules(options, 'nextjs', nextjsOptions, inventory.nextjs)),
     )
   }
 
@@ -223,22 +203,16 @@ export function createBlocks(
   }
 
   const activeRunners = (['jest', 'vitest'] as const)
-    .filter(key => targets[key])
-    .map(key => {
+    .filter((key) => targets[key])
+    .map((key) => {
       const runnerOptions = moduleOptions(options[key])
       return { key, runnerOptions, files: runnerOptions?.files ?? TEST_FILES }
     })
-  const testFiles = [...new Set([...TEST_FILES, ...activeRunners.flatMap(runner => runner.files)])]
+  const testFiles = [...new Set([...TEST_FILES, ...activeRunners.flatMap((runner) => runner.files)])]
   blocks.push(scopedBlock('lumirelle/tests', testFiles, { ...conditions.tests.rules }))
 
   for (const { key, runnerOptions, files } of activeRunners) {
-    blocks.push(
-      scopedBlock(
-        `lumirelle/${key}`,
-        files,
-        mergedRules(options, key, runnerOptions, inventory[key]),
-      ),
-    )
+    blocks.push(scopedBlock(`lumirelle/${key}`, files, mergedRules(options, key, runnerOptions, inventory[key])))
   }
 
   return blocks

@@ -1,28 +1,14 @@
-import type { OxlintConfig } from 'oxlint'
-import type { BlockName, Rules } from '../src'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import type { OxlintConfig } from 'oxlint'
 import { describe, expect, it } from 'vitest'
-import {
-  lintNativeWorkspace,
-  PACKAGE_ENTRY_URL,
-  writeWorkspaceFile as writeFixtureFile,
-} from './helpers/native-oxlint'
+import type { BlockName, Rules } from '../src'
+import { lintNativeWorkspace, PACKAGE_ENTRY_URL, writeWorkspaceFile as writeFixtureFile } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
-const BLOCK_ORDER: BlockName[] = [
-  'javascript',
-  'typescript',
-  'jsx',
-  'react',
-  'nextjs',
-  'vue',
-  'node',
-  'jest',
-  'vitest',
-]
+const BLOCK_ORDER: BlockName[] = ['javascript', 'typescript', 'jsx', 'react', 'nextjs', 'vue', 'node', 'jest', 'vitest']
 
 /** One valid rule per named block, injected as scoped overrides to observe activation. */
 const BLOCK_PROBES: Record<BlockName, string> = {
@@ -38,7 +24,7 @@ const BLOCK_PROBES: Record<BlockName, string> = {
 }
 
 const PROBE_OVERRIDES = Object.fromEntries(
-  BLOCK_ORDER.map(block => [block, { [BLOCK_PROBES[block]]: 'error' }]),
+  BLOCK_ORDER.map((block) => [block, { [BLOCK_PROBES[block]]: 'error' }]),
 ) as Partial<Record<BlockName, Rules>>
 
 function manifest(fields: Record<string, unknown> = {}): Record<string, unknown> {
@@ -72,7 +58,7 @@ async function resolveConfig(
         ...(options.overrides as Partial<Record<BlockName, Rules>> | undefined),
       },
     }
-    const source = `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+    const source = `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${JSON.stringify(mergedOptions)})
 `
@@ -102,12 +88,10 @@ function activeBlocks(config: OxlintConfig): BlockName[] {
       rules.add(rule)
     }
   }
-  return BLOCK_ORDER.filter(block => rules.has(BLOCK_PROBES[block]))
+  return BLOCK_ORDER.filter((block) => rules.has(BLOCK_PROBES[block]))
 }
 
-function summaries(result: {
-  diagnostics: { file: string; ruleId: string; severity: string; line: number }[]
-}): {
+function summaries(result: { diagnostics: { file: string; ruleId: string; severity: string; line: number }[] }): {
   file: string
   ruleId: string
   severity: string
@@ -125,13 +109,13 @@ describe('project-relative target detection', () => {
   it('uses the nearest manifest and walks up to it', async () => {
     const outerManifest = manifest({
       dependencies: {
-        'typescript': '*',
-        'react': '*',
+        typescript: '*',
+        react: '*',
         '@typescript/native-preview': '*',
-        'next': '*',
-        'vue': '*',
-        'jest': '*',
-        'vitest': '*',
+        next: '*',
+        vue: '*',
+        jest: '*',
+        vitest: '*',
       },
       devDependencies: { 'react-dom': '*' },
     })
@@ -166,9 +150,7 @@ describe('project-relative target detection', () => {
       {
         manifest: manifest(),
         files: {
-          'packages/sibling/package.json': JSON.stringify(
-            manifest({ devDependencies: { typescript: '*' } }),
-          ),
+          'packages/sibling/package.json': JSON.stringify(manifest({ devDependencies: { typescript: '*' } })),
         },
       },
     )
@@ -194,10 +176,7 @@ describe('project-relative target detection', () => {
     expect(activeBlocks(optionalOnly)).toEqual(['javascript', 'node'])
 
     for (const field of ['dependencies', 'devDependencies'] as const) {
-      const config = await resolveConfig(
-        {},
-        { manifest: manifest({ [field]: { typescript: '*' } }) },
-      )
+      const config = await resolveConfig({}, { manifest: manifest({ [field]: { typescript: '*' } }) })
       expect(activeBlocks(config)).toEqual(['javascript', 'typescript', 'node'])
     }
   })
@@ -219,13 +198,13 @@ describe('project-relative target detection', () => {
   it('lets explicit booleans beat detection and enables targets from option objects', async () => {
     const allSignals = manifest({
       dependencies: {
-        'typescript': '*',
-        'react': '*',
+        typescript: '*',
+        react: '*',
         'react-dom': '*',
-        'next': '*',
-        'vue': '*',
-        'jest': '*',
-        'vitest': '*',
+        next: '*',
+        vue: '*',
+        jest: '*',
+        vitest: '*',
       },
     })
     const disabled = await resolveConfig(
@@ -305,7 +284,7 @@ describe('project-relative target detection', () => {
 
   it.each(['tsrs', 'oxlint-tsgolint'] as const)(
     'lets neither %s nor tsconfig activate TypeScript or semantic options',
-    async backend => {
+    async (backend) => {
       const config = await resolveConfig(
         {},
         {
@@ -321,10 +300,7 @@ describe('project-relative target detection', () => {
   )
 
   it('does not infer semantic activation from a backend next to TypeScript', async () => {
-    const config = await resolveConfig(
-      {},
-      { manifest: manifest({ devDependencies: { typescript: '*', tsrs: '*' } }) },
-    )
+    const config = await resolveConfig({}, { manifest: manifest({ devDependencies: { typescript: '*', tsrs: '*' } }) })
     expect(activeBlocks(config)).toEqual(['javascript', 'typescript', 'node'])
     expect(config.options).toBeUndefined()
   })
@@ -332,7 +308,7 @@ describe('project-relative target detection', () => {
 
 describe('configuration-relative activation in a real Oxlint 1.98 workspace', () => {
   const rootConfigSource = (options: string): string =>
-    `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+    `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${options})
 `
@@ -405,22 +381,16 @@ export const anyChild: any = 1
 `,
       )
 
-      writeFixtureFile(
-        external.directory,
-        'package.json',
-        JSON.stringify(manifest({ name: 'external' })),
-      )
+      writeFixtureFile(external.directory, 'package.json', JSON.stringify(manifest({ name: 'external' })))
 
       const probeRuleIds = new Set([
         'react/jsx-no-duplicate-props',
         'typescript/no-explicit-any',
         'vue/no-import-compiler-macros',
       ])
-      const probes = (result: {
-        diagnostics: { file: string; ruleId: string; severity: string; line: number }[]
-      }) =>
+      const probes = (result: { diagnostics: { file: string; ruleId: string; severity: string; line: number }[] }) =>
         summaries({
-          diagnostics: result.diagnostics.filter(diagnostic => probeRuleIds.has(diagnostic.ruleId)),
+          diagnostics: result.diagnostics.filter((diagnostic) => probeRuleIds.has(diagnostic.ruleId)),
         })
 
       const fromWorkspace = lintNativeWorkspace(workspace.directory, ['src', 'child/src'])
@@ -458,12 +428,7 @@ export const anyChild: any = 1
         },
       ])
 
-      const explicitChild = lintNativeWorkspace(workspace.directory, [
-        '-c',
-        childConfig,
-        'src',
-        'child/src',
-      ])
+      const explicitChild = lintNativeWorkspace(workspace.directory, ['-c', childConfig, 'src', 'child/src'])
       expect(explicitChild.files).toBe(3)
       expect(probes(explicitChild)).toEqual([
         {
@@ -482,7 +447,7 @@ export const anyChild: any = 1
       expect(fromExternalRoot.files).toBe(1)
       expect(
         fromExternalRoot.diagnostics
-          .filter(diagnostic => probeRuleIds.has(diagnostic.ruleId))
+          .filter((diagnostic) => probeRuleIds.has(diagnostic.ruleId))
           .map(({ file, ruleId, severity, line }) => ({
             matchesRootFile: file.endsWith('src/root.tsx'),
             ruleId,
@@ -512,7 +477,7 @@ export const anyChild: any = 1
       expect(fromExternalChild.files).toBe(2)
       expect(
         fromExternalChild.diagnostics
-          .filter(diagnostic => probeRuleIds.has(diagnostic.ruleId))
+          .filter((diagnostic) => probeRuleIds.has(diagnostic.ruleId))
           .map(({ ruleId, severity, line }) => ({
             ruleId,
             severity,

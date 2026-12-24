@@ -1,27 +1,35 @@
 # Glossary
 
-Lumirelle's shared native Oxlint configuration: one package that turns flat options into a reviewed
-Oxlint configuration and composes it with consumer configuration.
+Lumirelle's shared Oxlint and Oxfmt configurations give projects a common starting point for
+linting and formatting.
 
 ## Language
 
 **Root entry**:
-The package's `.` specifier, which exports the default and named `oxlint` factory and the public
-option and type declarations. The package ships no linter subpaths.
+The package's single public configuration entry point, which exposes both **Factories** and
+their public types through named exports only.
 _Avoid_: index, main, subpath
 
 **Factory**:
-The `oxlint(options?, ...userConfigs)` function from the Root entry. It resolves the calling
-configuration's project, builds named blocks and returns a thenable Composer.
+An entry point for creating a tool configuration from shared defaults and project-specific options.
 _Avoid_: preset, generator, adapter
 
-**Options**:
-The flat `OxlintOptions` object passed to the factory. Top-level block keys toggle or configure
-targets, while `ignores` and `overrides` customize the shared defaults.
+**Oxlint factory**:
+The `oxlint` **Factory** that detects project **Targets** and returns a **Composer** of **Named blocks**.
+
+**Oxfmt factory**:
+The `oxfmt` **Factory** that applies shared formatting defaults and returns a native Oxfmt configuration.
+
+**Oxlint options**:
+The flat options that select **Targets** and customize the **Oxlint factory**'s shared defaults.
 _Avoid_: Source options, shared config
 
+**Oxfmt options**:
+The native formatting and file selection settings a project supplies to the **Oxfmt factory**,
+with additional support for an **Ignore list** callback.
+
 **Named block**:
-One named native Oxlint configuration object emitted by the factory, such as `lumirelle/javascript`,
+One named native Oxlint configuration object emitted by the **Oxlint factory**, such as `lumirelle/javascript`,
 `lumirelle/typescript` or `lumirelle/vitest`. Composer operations address blocks by this stable
 name.
 _Avoid_: Module, Config object, section
@@ -33,7 +41,7 @@ Vitest. JavaScript is always active; other targets can be toggled explicitly.
 _Avoid_: Domain, linter mode
 
 **Composer**:
-The thenable object returned by the factory. It resolves to the native Oxlint configuration and
+The thenable object returned by the **Oxlint factory**. It resolves to the native Oxlint configuration and
 supports named insertion, replacement, removal, override and rule editing.
 _Avoid_: Emission, builder
 
@@ -43,14 +51,12 @@ configuration. Explicit options override detection; semantic activation never do
 _Avoid_: auto-activation, workspace crawl
 
 **Inventory**:
-The single reviewed rule selection in [`packages/config/src/rules.ts`](packages/config/src/rules.ts),
-including conditional selections and their severities and options.
+The reviewed Oxlint rule selection, including conditional rules, severities and options.
 _Avoid_: generated table, rule map, coverage report
 
 **Ignore list**:
-The local default global ignores adapted from `@antfu/eslint-config` v9.5.1 `GLOB_EXCLUDE`. The
-`ignores` option extends the list or replaces it with a callback result; Oxlint owns repository
-`.gitignore` discovery.
+The default file exclusions shared by the **Oxlint factory** and **Oxfmt factory**.
+In both tools, an array extends the list and a callback replaces it with its return value.
 _Avoid_: gitignore module, exclude globs
 
 **Semantic linting**:

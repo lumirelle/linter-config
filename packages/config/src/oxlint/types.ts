@@ -1,16 +1,8 @@
 import type { OxlintConfig } from 'oxlint'
+import type { IgnorePatterns } from '../ignores'
 
 /** Short names of the built-in named blocks. */
-export type BlockName =
-  | 'javascript'
-  | 'typescript'
-  | 'jsx'
-  | 'react'
-  | 'nextjs'
-  | 'vue'
-  | 'node'
-  | 'jest'
-  | 'vitest'
+export type BlockName = 'javascript' | 'typescript' | 'jsx' | 'react' | 'nextjs' | 'vue' | 'node' | 'jest' | 'vitest'
 
 /** One Oxlint rule entry, preserving severity tuples and options. */
 export type RuleConfig = NonNullable<OxlintConfig['rules']>[string]
@@ -96,7 +88,7 @@ export interface OxlintOptions {
    */
   typeCheck?: boolean
   /** Extend the default global ignores. A function receives the originals. */
-  ignores?: string[] | ((originals: string[]) => string[])
+  ignores?: IgnorePatterns
   /** Rule overrides keyed by built-in block name. */
   overrides?: Partial<Record<BlockName, Rules>>
 }

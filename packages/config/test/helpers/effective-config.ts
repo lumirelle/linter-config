@@ -1,8 +1,8 @@
-import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../../src'
 import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { minimatch } from 'minimatch'
+import type { OxlintConfig } from 'oxlint'
+import type { Rules } from '../../src'
 import { createNativeProject, DEFAULT_MANIFEST, PACKAGE_ENTRY_URL } from './native-oxlint'
 
 /** Copies a readonly inventory slice into the mutable rule map shape Oxlint accepts. */
@@ -14,12 +14,9 @@ function matches(pattern: string, file: string): boolean {
   return minimatch(file, pattern.replace(/^\.\//u, ''), { dot: true })
 }
 
-function appliesToFile(
-  override: NonNullable<OxlintConfig['overrides']>[number],
-  file: string,
-): boolean {
-  const included = (override.files ?? ['**/*']).some(pattern => matches(pattern, file))
-  const excluded = (override.excludeFiles ?? []).some(pattern => matches(pattern, file))
+function appliesToFile(override: NonNullable<OxlintConfig['overrides']>[number], file: string): boolean {
+  const included = (override.files ?? ['**/*']).some((pattern) => matches(pattern, file))
+  const excluded = (override.excludeFiles ?? []).some((pattern) => matches(pattern, file))
   return included && !excluded
 }
 
@@ -35,10 +32,7 @@ export function effectiveRules(config: OxlintConfig, file: string): Rules {
 }
 
 /** Effective globals for one file after applying every matching resolved override. */
-export function effectiveGlobals(
-  config: OxlintConfig,
-  file: string,
-): NonNullable<OxlintConfig['globals']> {
+export function effectiveGlobals(config: OxlintConfig, file: string): NonNullable<OxlintConfig['globals']> {
   const globals = { ...config.globals }
   for (const override of config.overrides ?? []) {
     if (appliesToFile(override, file)) {
@@ -49,7 +43,7 @@ export function effectiveGlobals(
 }
 
 export function configSource(options: string | Record<string, unknown> = ''): string {
-  return `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+  return `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint(${typeof options === 'string' ? options : JSON.stringify(options)})
 `
@@ -60,12 +54,7 @@ export function resolveConsumerConfig(
   options: Record<string, unknown>,
   manifest: Record<string, unknown> = DEFAULT_MANIFEST,
 ): OxlintConfig {
-  const fixture = createNativeProject(
-    'lumirelle-native-consumer-config-',
-    configSource(options),
-    {},
-    manifest,
-  )
+  const fixture = createNativeProject('lumirelle-native-consumer-config-', configSource(options), {}, manifest)
   try {
     const configPath = `${fixture.directory}/oxlint.config.mjs`
     const script = `const module = await import(${JSON.stringify(pathToFileURL(configPath).href)})

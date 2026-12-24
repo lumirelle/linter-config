@@ -1,5 +1,5 @@
 // @ts-check
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 // The root config owns the semantic option and splits the two installed runners explicitly.
 // Nested package configs inherit only semantic rule selection through the factory registry.

@@ -42,7 +42,7 @@ without changing how Oxlint checks the rest of the project:
 
 ```ts
 // oxlint.config.ts
-import oxlint from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint(
   {},

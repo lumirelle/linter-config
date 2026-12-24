@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import oxlint from '../src'
+import { oxlint } from '../src'
 import { effectiveGlobals, effectiveRules } from './helpers/effective-config'
 import { createNativeProject, lintNativeProject, PACKAGE_ENTRY_URL } from './helpers/native-oxlint'
 
@@ -74,7 +74,7 @@ describe('native file scopes', () => {
   it('reports Vue scoped rules and globals only inside the replacement scope', () => {
     const fixture = createNativeProject(
       'lumirelle-native-vue-scope-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: { overrides: { 'no-debugger': 'error', 'no-undef': 'error' } },
@@ -96,11 +96,9 @@ export default oxlint({
       expect(
         result.diagnostics
           .filter(
-            diagnostic =>
-              diagnostic.ruleId !== 'import/newline-after-import'
-              && diagnostic.ruleId !== 'vars-on-top',
+            (diagnostic) => diagnostic.ruleId !== 'import/newline-after-import' && diagnostic.ruleId !== 'vars-on-top',
           )
-          .map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+          .map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
         'admin/Card.vue:no-undef',
         'admin/Card.vue:no-var',
@@ -118,7 +116,7 @@ export default oxlint({
   it('applies the Next.js route exception only at the React and Next.js intersection', () => {
     const fixture = createNativeProject(
       'lumirelle-native-route-scope-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   react: { files: ['web/**/*.tsx'] },
@@ -139,9 +137,7 @@ export default oxlint({
     try {
       const result = lintNativeProject(fixture.directory, ['admin', 'web'])
       expect(result.status).toBe(1)
-      expect(
-        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
-      ).toEqual([
+      expect(result.diagnostics.map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`)).toEqual([
         'web/other/app/page.tsx:react/only-export-components',
         'web/site/app/layout.tsx:react/only-export-components',
         'web/site/app/nested/page.tsx:react/only-export-components',
@@ -156,7 +152,7 @@ export default oxlint({
   it('disables nested callbacks on conventional tests and each runner replacement scope', () => {
     const fixture = createNativeProject(
       'lumirelle-native-runner-scopes-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: { overrides: { 'max-nested-callbacks': ['error', { max: 3 }] } },
@@ -184,8 +180,8 @@ export default oxlint({
       expect(result.status).toBe(1)
       expect(
         result.diagnostics
-          .filter(diagnostic => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
-          .map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+          .filter((diagnostic) => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
+          .map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
         'legacy/a.js:no-debugger',
         'legacy/a.js:jest/require-hook',
@@ -203,7 +199,7 @@ export default oxlint({
   it('keeps both active runners on conventional tests until explicitly split', () => {
     const fixture = createNativeProject(
       'lumirelle-native-runner-overlap-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: { overrides: { 'max-nested-callbacks': ['error', { max: 3 }] } },
@@ -222,8 +218,8 @@ export default oxlint({
       expect(result.status).toBe(1)
       expect(
         result.diagnostics
-          .filter(diagnostic => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
-          .map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
+          .filter((diagnostic) => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
+          .map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`),
       ).toEqual([
         'src/a.js:max-nested-callbacks',
         'src/a.test.js:jest/require-hook',
@@ -264,7 +260,7 @@ export default oxlint({
 
     const fixture = createNativeProject(
       'lumirelle-native-a11y-scope-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   jsx: {
@@ -319,7 +315,7 @@ export default oxlint({
   it('keeps route exception and module rules inside custom React and Next.js scopes', () => {
     const fixture = createNativeProject(
       'lumirelle-native-route-controls-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   react: {
@@ -344,9 +340,7 @@ export default oxlint({
 
     try {
       const result = lintNativeProject(fixture.directory, ['admin', 'web'])
-      expect(
-        result.diagnostics.map(diagnostic => `${diagnostic.file}:${diagnostic.ruleId}`),
-      ).toEqual([
+      expect(result.diagnostics.map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`)).toEqual([
         'admin/site/app/page.tsx:no-bitwise',
         'web/Card.tsx:no-control-regex',
         'web/Card.tsx:react/only-export-components',

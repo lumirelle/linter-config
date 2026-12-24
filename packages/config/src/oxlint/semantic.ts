@@ -65,11 +65,7 @@ export function findCallerConfigLocation(): string | undefined {
   let fallback: string | undefined
   for (const { scriptName } of getCallSites()) {
     const location = extractConfigLocation(scriptName)
-    if (
-      !location
-      || location === INTERNAL_DIRECTORY
-      || location.startsWith(`${INTERNAL_DIRECTORY}/`)
-    ) {
+    if (!location || location === INTERNAL_DIRECTORY || location.startsWith(`${INTERNAL_DIRECTORY}/`)) {
       continue
     }
     if (isConfigFrame(scriptName, location)) {

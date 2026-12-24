@@ -20,6 +20,13 @@ interface ToolResult {
  * template and hex literal that previously oscillated between stylistic lint and Oxfmt.
  */
 const FORMATTER_FIXTURE_FILES: Readonly<Record<string, string>> = {
+  'src/imports.ts': `import { join, basename } from 'node:path'
+import { readFileSync } from 'node:fs'
+
+import { strictEqual } from 'node:assert'
+
+export const helpers = { basename, join, readFileSync, strictEqual }
+`,
   'src/example.js': `const color = 0xABCDEF
 let count = 1
 const label = "example"
@@ -45,20 +52,9 @@ const card = { color: color, title: title }
 `,
 }
 
-const OXFMT_CONFIG = {
-  printWidth: 100,
-  semi: false,
-  singleQuote: true,
-  arrowParens: 'avoid',
-  quoteProps: 'consistent',
-  objectWrap: 'preserve',
-  experimentalOperatorPosition: 'start',
-  sortPackageJson: false,
-}
-
 function differingFiles(first: Snapshot, candidate: Snapshot): string[] {
   const paths = [...new Set([...Object.keys(first), ...Object.keys(candidate)])].toSorted()
-  return paths.filter(path => {
+  return paths.filter((path) => {
     const expected = first[path]
     const actual = candidate[path]
     return expected === undefined || actual === undefined || !expected.equals(actual)
@@ -72,11 +68,7 @@ function differingFiles(first: Snapshot, candidate: Snapshot): string[] {
  * Call this after each repeated tool so a rewrite by Oxlint cannot be hidden when the following
  * Oxfmt write restores the original bytes.
  */
-function verifyRepeatedWrite(
-  firstFormatted: Snapshot,
-  candidate: Snapshot,
-  label = 'repeated write',
-): void {
+function verifyRepeatedWrite(firstFormatted: Snapshot, candidate: Snapshot, label = 'repeated write'): void {
   const changed = differingFiles(firstFormatted, candidate)
   if (changed.length > 0) {
     throw new Error(`${label} changed bytes in ${changed.join(', ')}.`)
@@ -102,15 +94,13 @@ function snapshot(projectDirectory: string): Snapshot {
   return Object.fromEntries(
     Object.keys(FORMATTER_FIXTURE_FILES)
       .toSorted()
-      .map(path => [path, readFileSync(join(projectDirectory, path))]),
+      .map((path) => [path, readFileSync(join(projectDirectory, path))]),
   )
 }
 
 function runFormatterHandoff() {
   if (!existsSync(PACKAGE_ENTRY_PATH)) {
-    throw new Error(
-      `The built package Root entry is missing at ${PACKAGE_ENTRY_PATH}; run the build first.`,
-    )
+    throw new Error(`The built package Root entry is missing at ${PACKAGE_ENTRY_PATH}; run the build first.`)
   }
   const projectDirectory = mkdtempSync(join(tmpdir(), 'lumirelle-formatter-handoff-'))
   try {
@@ -130,12 +120,18 @@ function runFormatterHandoff() {
     )
     writeFileSync(
       join(projectDirectory, 'oxlint.config.ts'),
-      `import oxlint from ${JSON.stringify(pathToFileURL(PACKAGE_ENTRY_PATH).href)}
+      `import { oxlint } from ${JSON.stringify(pathToFileURL(PACKAGE_ENTRY_PATH).href)}
 
 export default oxlint()
 `,
     )
-    writeFileSync(join(projectDirectory, '.oxfmtrc.json'), JSON.stringify(OXFMT_CONFIG, null, 2))
+    writeFileSync(
+      join(projectDirectory, 'oxfmt.config.ts'),
+      `import { oxfmt } from ${JSON.stringify(pathToFileURL(PACKAGE_ENTRY_PATH).href)}
+
+export default oxfmt()
+`,
+    )
     for (const [path, contents] of Object.entries(FORMATTER_FIXTURE_FILES)) {
       const file = join(projectDirectory, path)
       mkdirSync(dirname(file), { recursive: true })
@@ -187,13 +183,11 @@ export default oxlint()
 describe('the Oxlint and Oxfmt formatter handoff', () => {
   it('includes JS, TS and Vue fixtures with a hex literal and a Vue template', () => {
     const files = Object.keys(FORMATTER_FIXTURE_FILES)
-    expect(files.some(file => file.endsWith('.js'))).toBe(true)
-    expect(files.some(file => file.endsWith('.ts'))).toBe(true)
-    expect(files.some(file => file.endsWith('.vue'))).toBe(true)
-    expect(files.some(file => /\b0x[\da-f]+\b/iu.test(FORMATTER_FIXTURE_FILES[file] ?? ''))).toBe(
-      true,
-    )
-    const vue = files.find(file => file.endsWith('.vue'))
+    expect(files.some((file) => file.endsWith('.js'))).toBe(true)
+    expect(files.some((file) => file.endsWith('.ts'))).toBe(true)
+    expect(files.some((file) => file.endsWith('.vue'))).toBe(true)
+    expect(files.some((file) => /\b0x[\da-f]+\b/iu.test(FORMATTER_FIXTURE_FILES[file] ?? ''))).toBe(true)
+    const vue = files.find((file) => file.endsWith('.vue'))
     expect(FORMATTER_FIXTURE_FILES[vue!]).toContain('<template>')
   })
 
@@ -201,6 +195,12 @@ describe('the Oxlint and Oxfmt formatter handoff', () => {
     const result = runFormatterHandoff()
 
     expect(result.firstFormatted).not.toEqual(result.initial)
+    expect(result.firstFormatted['src/imports.ts']!.toString()).toContain(
+      `import { readFileSync } from 'node:fs'
+import { join, basename } from 'node:path'
+
+import { strictEqual } from 'node:assert'`,
+    )
     expect(result.lintFixSecond).toEqual(result.firstFormatted)
     expect(result.formatWriteSecond).toEqual(result.firstFormatted)
     expect(result.finalLint.status).toBe(0)

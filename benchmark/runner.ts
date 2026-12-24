@@ -4,14 +4,9 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { cpus, release, tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import process from 'node:process'
+import type { OxlintProcessResult } from '../scripts/oxlint-report'
 import { REPO_ROOT } from '../scripts/tooling'
-import {
-  CORPUS_BYTES,
-  CORPUS_FILES_PER_TYPE,
-  CORPUS_KINDS,
-  CORPUS_MANIFEST,
-  createCorpus,
-} from './corpus'
+import { CORPUS_BYTES, CORPUS_FILES_PER_TYPE, CORPUS_KINDS, CORPUS_MANIFEST, createCorpus } from './corpus'
 import {
   assertNoInheritedConfigs,
   createCorpusFixture,
@@ -19,18 +14,10 @@ import {
   resolveBuiltProject,
   resolveOxlint,
 } from './fixture'
-import {
-  ARM_NAMES,
-  FRESH_ROUNDS,
-  ORDERS,
-  PRIME_RUNS_PER_ARM,
-  WARM_ROUNDS,
-  orderForRound,
-} from './schedule'
+import { ARM_NAMES, FRESH_ROUNDS, ORDERS, PRIME_RUNS_PER_ARM, WARM_ROUNDS, orderForRound } from './schedule'
 import type { Arm } from './schedule'
 import type { SampleStats } from './stats'
 import { summarize, summarizePairedDelta } from './stats'
-import type { OxlintProcessResult } from '../scripts/oxlint-report'
 import { validateOxlintResult } from './validation'
 
 type Phase = 'fresh' | 'warm'
@@ -45,7 +32,7 @@ const SMOKE_WARM_ROUNDS = 1
 const ARM_CONFIGS: Readonly<Record<Arm, string | null>> = {
   default: null,
   empty: 'export default {}',
-  project: "import oxlint from '@lumirelle/linter-config'\nexport default oxlint()",
+  project: "import { oxlint } from '@lumirelle/linter-config'\nexport default oxlint()",
 }
 
 export interface BenchmarkRunOptions {
@@ -172,9 +159,7 @@ function oxlintCliVersion(binaryPath: string): string {
     timeout: 30_000,
   })
   if (result.error || result.status !== 0) {
-    throw new Error(
-      `Could not read the Oxlint CLI version: ${result.error?.message ?? result.stderr ?? result.stdout}`,
-    )
+    throw new Error(`Could not read the Oxlint CLI version: ${result.error?.message ?? result.stderr ?? result.stdout}`)
   }
   return (result.stdout ?? '').trim()
 }
@@ -224,10 +209,10 @@ function measureRun(
 }
 
 function summarizePhase(samples: readonly RawSample[], phase: Phase): PhaseSummary {
-  const filtered = samples.filter(sample => sample.phase === phase)
+  const filtered = samples.filter((sample) => sample.phase === phase)
   const arms = {} as Record<Arm, SampleStats>
   for (const arm of ARM_NAMES) {
-    const values = filtered.filter(sample => sample.arm === arm).map(sample => sample.ms)
+    const values = filtered.filter((sample) => sample.arm === arm).map((sample) => sample.ms)
     if (values.length === 0) {
       throw new Error(`No ${phase} samples were collected for arm "${arm}".`)
     }
@@ -241,14 +226,12 @@ function summarizePhase(samples: readonly RawSample[], phase: Phase): PhaseSumma
   }
   const rounds = [...byRound.keys()].toSorted((left, right) => left - right)
   const pairs = (valueArm: Arm, baselineArm: Arm): { value: number; baseline: number }[] =>
-    rounds.map(round => {
+    rounds.map((round) => {
       const entry = byRound.get(round)!
       const value = entry[valueArm]
       const baseline = entry[baselineArm]
       if (value === undefined || baseline === undefined) {
-        throw new Error(
-          `Missing ${phase} round ${round} sample for paired ${valueArm}/${baselineArm} delta.`,
-        )
+        throw new Error(`Missing ${phase} round ${round} sample for paired ${valueArm}/${baselineArm} delta.`)
       }
       return { value, baseline }
     })
@@ -274,25 +257,14 @@ export function runBenchmark(options: BenchmarkRunOptions = {}): BenchmarkEviden
     'filesPerType',
     options.filesPerType ?? (smoke ? SMOKE_FILES_PER_TYPE : CORPUS_FILES_PER_TYPE),
   )
-  const freshRounds = positiveInteger(
-    'freshRounds',
-    options.freshRounds ?? (smoke ? SMOKE_FRESH_ROUNDS : FRESH_ROUNDS),
-  )
-  const warmRounds = positiveInteger(
-    'warmRounds',
-    options.warmRounds ?? (smoke ? SMOKE_WARM_ROUNDS : WARM_ROUNDS),
-  )
+  const freshRounds = positiveInteger('freshRounds', options.freshRounds ?? (smoke ? SMOKE_FRESH_ROUNDS : FRESH_ROUNDS))
+  const warmRounds = positiveInteger('warmRounds', options.warmRounds ?? (smoke ? SMOKE_WARM_ROUNDS : WARM_ROUNDS))
 
   const sources = createCorpus(filesPerType)
   const expectedFiles = sources.size
-  const bytes = [...sources.values()].reduce(
-    (total, contents) => total + Buffer.byteLength(contents),
-    0,
-  )
+  const bytes = [...sources.values()].reduce((total, contents) => total + Buffer.byteLength(contents), 0)
   if (filesPerType === CORPUS_FILES_PER_TYPE && bytes !== CORPUS_BYTES) {
-    throw new Error(
-      `Full benchmark corpus drifted: expected ${CORPUS_BYTES} bytes, generated ${bytes}.`,
-    )
+    throw new Error(`Full benchmark corpus drifted: expected ${CORPUS_BYTES} bytes, generated ${bytes}.`)
   }
 
   const project = resolveBuiltProject()
@@ -306,21 +278,9 @@ export function runBenchmark(options: BenchmarkRunOptions = {}): BenchmarkEviden
     assertNoInheritedConfigs(scratch)
     for (let round = 0; round < freshRounds; round++) {
       for (const arm of orderForRound(round)) {
-        const fixture = createCorpusFixture(
-          scratch,
-          `fresh-${round}-${arm}`,
-          sources,
-          project.packageDirectory,
-        )
+        const fixture = createCorpusFixture(scratch, `fresh-${round}-${arm}`, sources, project.packageDirectory)
         try {
-          const measured = measureRun(
-            fixture.directory,
-            arm,
-            'fresh',
-            round,
-            oxlint.binaryPath,
-            expectedFiles,
-          )
+          const measured = measureRun(fixture.directory, arm, 'fresh', round, oxlint.binaryPath, expectedFiles)
           samples.push({ phase: 'fresh', round, arm, ...measured })
         } finally {
           fixture.remove()
@@ -337,14 +297,7 @@ export function runBenchmark(options: BenchmarkRunOptions = {}): BenchmarkEviden
       }
       for (let round = 0; round < warmRounds; round++) {
         for (const arm of orderForRound(round)) {
-          const measured = measureRun(
-            warmFixture.directory,
-            arm,
-            'warm',
-            round,
-            oxlint.binaryPath,
-            expectedFiles,
-          )
+          const measured = measureRun(warmFixture.directory, arm, 'warm', round, oxlint.binaryPath, expectedFiles)
           samples.push({ phase: 'warm', round, arm, ...measured })
         }
       }

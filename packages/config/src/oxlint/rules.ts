@@ -32,7 +32,7 @@ export const base = {
 } as const
 
 export const rules = {
-  'javascript': {
+  javascript: {
     'constructor-super': 'error',
     'for-direction': 'error',
     'getter-return': 'error',
@@ -60,10 +60,7 @@ export const rules = {
     'no-global-assign': 'error',
     'no-import-assign': 'error',
     'no-invalid-regexp': 'error',
-    'no-irregular-whitespace': [
-      'error',
-      { skipRegExps: false, skipTemplates: false, skipJSXText: false },
-    ],
+    'no-irregular-whitespace': ['error', { skipRegExps: false, skipTemplates: false, skipJSXText: false }],
     'no-iterator': 'error',
     'no-loss-of-precision': 'error',
     'no-misleading-character-class': 'error',
@@ -79,16 +76,10 @@ export const rules = {
     'no-unsafe-finally': 'error',
     'no-unsafe-negation': 'error',
     'no-unsafe-optional-chaining': 'error',
-    'no-unused-expressions': [
-      'error',
-      { allowShortCircuit: true, allowTaggedTemplates: true, allowTernary: true },
-    ],
+    'no-unused-expressions': ['error', { allowShortCircuit: true, allowTaggedTemplates: true, allowTernary: true }],
     'no-unused-labels': 'error',
     'no-unused-private-class-members': 'error',
-    'no-unused-vars': [
-      'error',
-      { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, vars: 'all' },
-    ],
+    'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, vars: 'all' }],
     'no-useless-backreference': 'error',
     'no-useless-catch': 'error',
     'no-useless-escape': 'error',
@@ -112,7 +103,7 @@ export const rules = {
     'preserve-caught-error': 'error',
     'accessor-pairs': 'error',
     'array-callback-return': 'error',
-    'eqeqeq': ['error', 'smart'],
+    eqeqeq: ['error', 'smart'],
     'max-depth': 'error',
     'max-nested-callbacks': ['error', { max: 3 }],
     'no-array-constructor': 'error',
@@ -132,14 +123,10 @@ export const rules = {
     'no-await-in-loop': 'error',
     'no-useless-call': 'error',
     'arrow-body-style': 'error',
-    'curly': ['error', 'multi-line', 'consistent'],
+    curly: ['error', 'multi-line', 'consistent'],
     'default-case-last': 'error',
     'default-param-last': 'error',
-    'func-style': [
-      'error',
-      'declaration',
-      { allowArrowFunctions: true, allowTypeAnnotation: true },
-    ],
+    'func-style': ['error', 'declaration', { allowArrowFunctions: true, allowTypeAnnotation: true }],
     'grouped-accessor-pairs': 'error',
     'logical-assignment-operators': 'error',
     'new-cap': ['error', { capIsNew: false, newIsCap: true, properties: true }],
@@ -168,7 +155,7 @@ export const rules = {
     'prefer-spread': 'error',
     'prefer-template': 'error',
     'vars-on-top': 'error',
-    'yoda': ['error', 'never'],
+    yoda: ['error', 'never'],
     'no-alert': 'error',
     'no-console': [
       'error',
@@ -394,7 +381,7 @@ export const rules = {
     'jsdoc/check-access': 'warn',
     'jsdoc/empty-tags': 'warn',
   },
-  'typescript': {
+  typescript: {
     'for-direction': 'error',
     'no-async-promise-executor': 'error',
     'no-caller': 'error',
@@ -415,10 +402,7 @@ export const rules = {
     'no-extra-boolean-cast': ['error', { enforceForInnerExpressions: true }],
     'no-global-assign': 'error',
     'no-invalid-regexp': 'error',
-    'no-irregular-whitespace': [
-      'error',
-      { skipRegExps: false, skipTemplates: false, skipJSXText: false },
-    ],
+    'no-irregular-whitespace': ['error', { skipRegExps: false, skipTemplates: false, skipJSXText: false }],
     'no-iterator': 'error',
     'no-loss-of-precision': 'error',
     'no-misleading-character-class': 'error',
@@ -429,10 +413,7 @@ export const rules = {
     'no-unassigned-vars': 'error',
     'no-unsafe-finally': 'error',
     'no-unsafe-optional-chaining': 'error',
-    'no-unused-expressions': [
-      'error',
-      { allowShortCircuit: true, allowTaggedTemplates: true, allowTernary: true },
-    ],
+    'no-unused-expressions': ['error', { allowShortCircuit: true, allowTaggedTemplates: true, allowTernary: true }],
     'no-unused-labels': 'error',
     'no-unused-private-class-members': 'error',
     'no-useless-backreference': 'error',
@@ -455,7 +436,7 @@ export const rules = {
     'preserve-caught-error': 'error',
     'accessor-pairs': 'error',
     'array-callback-return': 'error',
-    'eqeqeq': ['error', 'smart'],
+    eqeqeq: ['error', 'smart'],
     'max-depth': 'error',
     'max-nested-callbacks': ['error', { max: 3 }],
     'no-array-constructor': 'error',
@@ -474,14 +455,10 @@ export const rules = {
     'no-await-in-loop': 'error',
     'no-useless-call': 'error',
     'arrow-body-style': 'error',
-    'curly': ['error', 'multi-line', 'consistent'],
+    curly: ['error', 'multi-line', 'consistent'],
     'default-case-last': 'error',
     'default-param-last': 'error',
-    'func-style': [
-      'error',
-      'declaration',
-      { allowArrowFunctions: true, allowTypeAnnotation: true },
-    ],
+    'func-style': ['error', 'declaration', { allowArrowFunctions: true, allowTypeAnnotation: true }],
     'grouped-accessor-pairs': 'error',
     'logical-assignment-operators': 'error',
     'new-cap': ['error', { capIsNew: false, newIsCap: true, properties: true }],
@@ -510,7 +487,7 @@ export const rules = {
     'prefer-spread': 'error',
     'prefer-template': 'error',
     'vars-on-top': 'error',
-    'yoda': ['error', 'never'],
+    yoda: ['error', 'never'],
     'no-alert': 'error',
     'no-console': [
       'error',
@@ -789,10 +766,7 @@ export const rules = {
     'typescript/require-await': 'error',
     'typescript/restrict-plus-operands': 'error',
     'typescript/return-await': 'error',
-    'typescript/strict-boolean-expressions': [
-      'error',
-      { allowNullableBoolean: true, allowNullableObject: true },
-    ],
+    'typescript/strict-boolean-expressions': ['error', { allowNullableBoolean: true, allowNullableObject: true }],
     'typescript/strict-void-return': 'error',
     'typescript/switch-exhaustiveness-check': 'error',
     'typescript/adjacent-overload-signatures': 'error',
@@ -871,7 +845,7 @@ export const rules = {
     'jsx-a11y/scope': 'error',
     'jsx-a11y/tabindex-no-positive': 'error',
   },
-  'react': {
+  react: {
     'react/error-boundaries': 'error',
     'react/exhaustive-deps': 'error',
     'react/forward-ref-uses-ref': 'error',
@@ -951,7 +925,7 @@ export const rules = {
     'react-perf/jsx-no-new-function-as-prop': 'error',
     'react-perf/jsx-no-new-object-as-prop': 'error',
   },
-  'nextjs': {
+  nextjs: {
     'nextjs/google-font-display': 'error',
     'nextjs/google-font-preconnect': 'error',
     'nextjs/inline-script-id': 'error',
@@ -974,7 +948,7 @@ export const rules = {
     'nextjs/no-typos': 'error',
     'nextjs/no-unwanted-polyfillio': 'error',
   },
-  'vue': {
+  vue: {
     'vue/no-arrow-functions-in-watch': 'error',
     'vue/no-async-in-computed-properties': 'error',
     'vue/no-computed-properties-in-data': 'error',
@@ -1014,12 +988,12 @@ export const rules = {
     'vue/prop-name-casing': 'error',
     'vue/no-multiple-slot-args': 'error',
   },
-  'node': {
+  node: {
     'node/handle-callback-err': ['error', '^(err|error)$'],
     'node/no-new-require': 'error',
     'node/no-path-concat': 'error',
   },
-  'jest': {
+  jest: {
     'jest/expect-expect': 'error',
     'jest/no-conditional-expect': 'error',
     'jest/no-disabled-tests': 'error',
@@ -1074,7 +1048,7 @@ export const rules = {
     'jest/require-hook': 'error',
     'jest/require-top-level-describe': 'error',
   },
-  'vitest': {
+  vitest: {
     'vitest/expect-expect': 'error',
     'vitest/hoisted-apis-on-top': 'error',
     'vitest/no-conditional-expect': 'error',

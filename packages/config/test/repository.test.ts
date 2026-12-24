@@ -1,9 +1,9 @@
-import type { OxlintConfig } from 'oxlint'
-import type { Rules } from '../src'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import type { OxlintConfig } from 'oxlint'
 import { describe, expect, it } from 'vitest'
-import { conditions, rules as inventory } from '../src/rules'
+import type { Rules } from '../src'
+import { conditions, rules as inventory } from '../src/oxlint/rules'
 import { effectiveRules } from './helpers/effective-config'
 import { runNativeOxlint } from './helpers/native-oxlint'
 
@@ -97,9 +97,9 @@ function expectedRepositoryRules(file: string): Rules {
 
 describe('the repository native configuration', () => {
   it('resolves the full repository configuration from the public Root entry', async () => {
-    const { default: composer } = (await import(
-      pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href
-    )) as { default: PromiseLike<OxlintConfig> }
+    const { default: composer } = (await import(pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href)) as {
+      default: PromiseLike<OxlintConfig>
+    }
     const config = await composer
 
     expect(config.options).toEqual({ typeAware: true, typeCheck: true })
@@ -116,33 +116,31 @@ describe('the repository native configuration', () => {
   })
 
   it.each([
-    'packages/config/src/blocks.ts',
+    'packages/config/src/oxlint/blocks.ts',
     'oxlint.config.ts',
     'docs/.vitepress/config.ts',
     'taze.config.js',
     'packages/config/test/factory.test.ts',
-  ])('matches the approved draft for representative repository file %s', async file => {
-    const { default: composer } = (await import(
-      pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href
-    )) as { default: PromiseLike<OxlintConfig> }
+  ])('matches the approved draft for representative repository file %s', async (file) => {
+    const { default: composer } = (await import(pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href)) as {
+      default: PromiseLike<OxlintConfig>
+    }
     const config = await composer
 
-    expect(enabledRules(effectiveRules(config, file))).toEqual(
-      enabledRules(expectedRepositoryRules(file)),
-    )
+    expect(enabledRules(effectiveRules(config, file))).toEqual(enabledRules(expectedRepositoryRules(file)))
   })
 
   it('enables no rule outside the approved inventory and conditions', async () => {
-    const { default: composer } = (await import(
-      pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href
-    )) as { default: PromiseLike<OxlintConfig> }
+    const { default: composer } = (await import(pathToFileURL(join(repositoryRoot, 'oxlint.config.ts')).href)) as {
+      default: PromiseLike<OxlintConfig>
+    }
     const config = await composer
     const approved = new Set([
-      ...Object.values(inventory).flatMap(rules => Object.keys(rules)),
-      ...Object.values(conditions.javascript.typeAware).flatMap(rules => Object.keys(rules)),
+      ...Object.values(inventory).flatMap((rules) => Object.keys(rules)),
+      ...Object.values(conditions.javascript.typeAware).flatMap((rules) => Object.keys(rules)),
       ...Object.keys(conditions.javascript.esmOnly),
       ...Object.keys(conditions.typescript.esmOnly),
-      ...Object.values(conditions.typescript.typeAware).flatMap(rules => Object.keys(rules)),
+      ...Object.values(conditions.typescript.typeAware).flatMap((rules) => Object.keys(rules)),
       ...Object.keys(conditions.node.commonjsOnly),
       ...Object.keys(conditions.tests.rules),
       ...Object.keys(conditions.react.nextjsRouteFiles),
@@ -150,16 +148,13 @@ describe('the repository native configuration', () => {
       ...Object.keys(conditions.vue.typescriptScriptSetup),
     ])
     const configured = new Set<string>()
-    for (const entry of [
-      config.rules ?? {},
-      ...(config.overrides ?? []).map(item => item.rules ?? {}),
-    ]) {
+    for (const entry of [config.rules ?? {}, ...(config.overrides ?? []).map((item) => item.rules ?? {})]) {
       for (const rule of Object.keys(entry)) {
         configured.add(rule)
       }
     }
 
-    expect([...configured].filter(rule => !approved.has(rule))).toEqual([])
+    expect([...configured].filter((rule) => !approved.has(rule))).toEqual([])
   })
 
   it('lints the repository configuration itself without diagnostics', () => {

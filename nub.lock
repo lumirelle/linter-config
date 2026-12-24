@@ -261,6 +261,9 @@ importers:
       minimatch:
         specifier: catalog:test
         version: 11.0.21
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)

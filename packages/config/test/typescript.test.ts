@@ -1,14 +1,9 @@
-import type { Rules } from '../src'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import oxlint from '../src'
-import { conditions, rules as inventory } from '../src/rules'
-import {
-  asRules,
-  configSource,
-  effectiveRules,
-  resolveConsumerConfig,
-} from './helpers/effective-config'
+import type { Rules } from '../src'
+import { oxlint } from '../src'
+import { conditions, rules as inventory } from '../src/oxlint/rules'
+import { asRules, configSource, effectiveRules, resolveConsumerConfig } from './helpers/effective-config'
 import {
   createNativeProject,
   lintNativeProject,
@@ -35,28 +30,12 @@ describe('typescript rule inventory', () => {
   it('carries all 410 approved selections across every nonempty TypeScript plugin', () => {
     expect(Object.keys(TYPESCRIPT_RULES)).toHaveLength(410)
     const plugins = new Set(
-      Object.keys(TYPESCRIPT_RULES).map(rule =>
-        rule.includes('/') ? rule.slice(0, rule.indexOf('/')) : 'eslint',
-      ),
+      Object.keys(TYPESCRIPT_RULES).map((rule) => (rule.includes('/') ? rule.slice(0, rule.indexOf('/')) : 'eslint')),
     )
-    expect([...plugins].toSorted()).toEqual([
-      'eslint',
-      'import',
-      'jsdoc',
-      'oxc',
-      'promise',
-      'typescript',
-      'unicorn',
-    ])
+    expect([...plugins].toSorted()).toEqual(['eslint', 'import', 'jsdoc', 'oxc', 'promise', 'typescript', 'unicorn'])
 
-    expect(TYPESCRIPT_RULES['typescript/no-redeclare']).toEqual([
-      'error',
-      { builtinGlobals: false },
-    ])
-    expect(TYPESCRIPT_RULES['typescript/no-misused-promises']).toEqual([
-      'error',
-      { checksVoidReturn: false },
-    ])
+    expect(TYPESCRIPT_RULES['typescript/no-redeclare']).toEqual(['error', { builtinGlobals: false }])
+    expect(TYPESCRIPT_RULES['typescript/no-misused-promises']).toEqual(['error', { checksVoidReturn: false }])
     expect(TYPESCRIPT_RULES['typescript/strict-boolean-expressions']).toEqual([
       'error',
       { allowNullableBoolean: true, allowNullableObject: true },
@@ -242,10 +221,7 @@ describe('typescript rule inventory', () => {
       'typescript/only-throw-error': 'error',
       'typescript/prefer-promise-reject-errors': 'error',
       'typescript/require-await': 'error',
-      'typescript/strict-boolean-expressions': [
-        'error',
-        { allowNullableBoolean: true, allowNullableObject: true },
-      ],
+      'typescript/strict-boolean-expressions': ['error', { allowNullableBoolean: true, allowNullableObject: true }],
       'typescript/no-misused-promises': ['error', { checksVoidReturn: false }],
     })
 
@@ -303,7 +279,7 @@ describe('typescript rule inventory', () => {
   it('reports TypeScript baseline diagnostics instead of JavaScript fallback when detected', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-detected-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   typescript: {
@@ -318,7 +294,7 @@ export default oxlint({
     try {
       const result = lintNativeProject(fixture.directory)
       expect(result.status).toBe(1)
-      expect(result.diagnostics.map(item => [item.file, item.ruleId])).toContainEqual([
+      expect(result.diagnostics.map((item) => [item.file, item.ruleId])).toContainEqual([
         'src/typed.ts',
         'typescript/no-explicit-any',
       ])
@@ -341,11 +317,9 @@ describe('typescript diagnostics in real Oxlint 1.98 fixtures', () => {
         'src/dep.ts': 'export default 1\n',
         'src/jsdoc.ts': '/**\n * @bogus tag\n */\nexport const value = 1\n',
         'src/oxc.ts': 'export const enum Mode { On = 1 }\n',
-        'src/promise.ts':
-          'export const pending = new Promise((reject, resolve) => {\n  resolve(1)\n})\n',
+        'src/promise.ts': 'export const pending = new Promise((reject, resolve) => {\n  resolve(1)\n})\n',
         'src/typescript.ts': 'export const value: any = 1\n',
-        'src/component.tsx':
-          'export const value: any = 1\nexport default function Component() { return <div /> }\n',
+        'src/component.tsx': 'export const value: any = 1\nexport default function Component() { return <div /> }\n',
         'src/unicorn.ts': "export const found = 'abcdef'.indexOf('cd') !== -1\n",
       },
       {
@@ -389,12 +363,7 @@ describe('typescript diagnostics in real Oxlint 1.98 fixtures', () => {
     )
     try {
       const result = lintNativeProject(esm.directory)
-      for (const file of [
-        'src/module.ts',
-        'src/module.cts',
-        'src/module.mts',
-        'src/component.tsx',
-      ]) {
+      for (const file of ['src/module.ts', 'src/module.cts', 'src/module.mts', 'src/component.tsx']) {
         expect(ruleIdsFor(result, file)).toContain('no-debugger')
       }
       for (const file of ['src/module.ts', 'src/module.mts', 'src/component.tsx']) {
@@ -431,12 +400,7 @@ describe('typescript diagnostics in real Oxlint 1.98 fixtures', () => {
       }
       expect(ruleIdsFor(result, 'src/esm.mts')).toContain('typescript/no-require-imports')
       expect(ruleIdsFor(result, 'src/esm.mts')).toContain('unicorn/prefer-module')
-      for (const file of [
-        'src/ambiguous.ts',
-        'src/ambiguous.tsx',
-        'src/esm.mts',
-        'src/commonjs.cts',
-      ]) {
+      for (const file of ['src/ambiguous.ts', 'src/ambiguous.tsx', 'src/esm.mts', 'src/commonjs.cts']) {
         expect(ruleIdsFor(result, file)).toContain('no-debugger')
       }
     } finally {
@@ -447,7 +411,7 @@ describe('typescript diagnostics in real Oxlint 1.98 fixtures', () => {
   it('falls back to JavaScript rules on typed files when TypeScript is explicitly disabled', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-fallback-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   typescript: false,
@@ -471,12 +435,7 @@ export default oxlint({
     )
     try {
       const result = lintNativeProject(fixture.directory)
-      for (const file of [
-        'src/fallback.ts',
-        'src/fallback.tsx',
-        'src/fallback.mts',
-        'src/fallback.cts',
-      ]) {
+      for (const file of ['src/fallback.ts', 'src/fallback.tsx', 'src/fallback.mts', 'src/fallback.cts']) {
         expect(ruleIdsFor(result, file)).toContain('no-debugger')
         expect(ruleIdsFor(result, file)).not.toContain('typescript/no-explicit-any')
       }
@@ -490,7 +449,7 @@ export default oxlint({
   it('keeps JavaScript and TypeScript overrides isolated in real diagnostics', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-isolation-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: {
@@ -514,7 +473,7 @@ export default oxlint({
     )
     try {
       const result = lintNativeProject(fixture.directory)
-      expect(result.diagnostics.map(item => `${item.file}:${item.ruleId}`)).toEqual([
+      expect(result.diagnostics.map((item) => `${item.file}:${item.ruleId}`)).toEqual([
         'src/js.js:no-alert',
         'src/ts.ts:no-debugger',
       ])
@@ -525,7 +484,7 @@ export default oxlint({
 
   it('exercises the TypeScript no-redeclare builtinGlobals option', () => {
     const source = (overrides: Record<string, unknown>): string =>
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   typescript: {
@@ -540,12 +499,7 @@ export default oxlint({
       type: 'module',
       devDependencies: { typescript: '*' },
     }
-    const relaxed = createNativeProject(
-      'lumirelle-native-ts-redeclare-off-',
-      source({}),
-      files,
-      manifest,
-    )
+    const relaxed = createNativeProject('lumirelle-native-ts-redeclare-off-', source({}), files, manifest)
     try {
       const result = lintNativeProject(relaxed.directory)
       expect(result.status).toBe(0)
@@ -573,9 +527,7 @@ export default oxlint({
         diagnostics: { message: string }[]
       }
       expect(report.diagnostics).toHaveLength(1)
-      expect(report.diagnostics[0]?.message).toContain(
-        "'Object' is already defined as a built-in global variable",
-      )
+      expect(report.diagnostics[0]?.message).toContain("'Object' is already defined as a built-in global variable")
     } finally {
       strict.remove()
     }
@@ -583,7 +535,7 @@ export default oxlint({
 
   it('reports conditional TypeScript type-aware fallbacks in real diagnostics', () => {
     const source = (typeAware: boolean): string =>
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({ typescript: true, typeAware: ${typeAware} })
 `
@@ -597,12 +549,7 @@ export default oxlint({ typescript: true, typeAware: ${typeAware} })
       type: 'module',
       devDependencies: { typescript: '*' },
     }
-    const off = createNativeProject(
-      'lumirelle-native-ts-aware-off-',
-      source(false),
-      files,
-      manifest,
-    )
+    const off = createNativeProject('lumirelle-native-ts-aware-off-', source(false), files, manifest)
     try {
       const result = lintNativeProject(off.directory)
       expect(ruleIdsFor(result, 'src/fallback.ts')).toContain('require-await')
@@ -658,7 +605,7 @@ export default oxlint({ typescript: true, typeAware: ${typeAware} })
   it('layers TypeScript checks on typed Vue components and retires JavaScript-only rules', () => {
     const fixture = createNativeProject(
       'lumirelle-native-ts-vue-',
-      `import oxlint from ${JSON.stringify(PACKAGE_ENTRY_URL)}
+      `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
 
 export default oxlint({
   javascript: { overrides: { 'no-undef': 'error' } },

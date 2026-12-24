@@ -8,9 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../', import.meta.url))
-const OXLINT_VERSION = (
-  createRequire(import.meta.url)('oxlint/package.json') as { version: string }
-).version
+const OXLINT_VERSION = (createRequire(import.meta.url)('oxlint/package.json') as { version: string }).version
 
 const scratch = mkdtempSync(join(tmpdir(), 'lumirelle-packed-'))
 
@@ -19,9 +17,7 @@ afterAll(() => {
 })
 
 function runNub(args: string[], cwd: string): string {
-  const command = ['nub', ...args]
-    .map(part => `"${part.replaceAll('"', String.raw`\"`)}"`)
-    .join(' ')
+  const command = ['nub', ...args].map((part) => `"${part.replaceAll('"', String.raw`\"`)}"`).join(' ')
   const result = spawnSync(command, {
     cwd,
     encoding: 'utf8',
@@ -51,7 +47,7 @@ function packWithNub(): string {
 }
 
 describe('the packed package artifact', () => {
-  it('packs resolved runtime dependencies, installs from the tarball and lints from a consumer', () => {
+  it('installs the tarball and runs both tools from a consumer at the Oxfmt peer minimum', () => {
     const tarball = packWithNub()
     const packed = packedManifestFromTarball(tarball) as {
       name: string
@@ -61,11 +57,9 @@ describe('the packed package artifact', () => {
       devDependencies?: Record<string, string>
     }
 
-    const dependencyFields = [
-      packed.dependencies,
-      packed.peerDependencies,
-      packed.devDependencies,
-    ].filter((entries): entries is Record<string, string> => entries !== undefined)
+    const dependencyFields = [packed.dependencies, packed.peerDependencies, packed.devDependencies].filter(
+      (entries): entries is Record<string, string> => entries !== undefined,
+    )
     for (const entries of dependencyFields) {
       for (const [name, specifier] of Object.entries(entries)) {
         expect(specifier, name).not.toMatch(/^(?:catalog|workspace):/u)
@@ -89,6 +83,7 @@ describe('the packed package artifact', () => {
           type: 'module',
           dependencies: {
             [packed.name]: `file:${tarball.replaceAll('\\', '/')}`,
+            oxfmt: '0.64.0',
             oxlint: OXLINT_VERSION,
           },
         },
@@ -103,17 +98,26 @@ describe('the packed package artifact', () => {
     mkdirSync(join(consumer, 'src'), { recursive: true })
     writeFileSync(
       join(consumer, 'oxlint.config.ts'),
-      `import oxlint, { oxlint as named } from '@lumirelle/linter-config'
-
-if (oxlint !== named) {
-  throw new Error('default and named exports differ')
-}
+      `import { oxlint } from '@lumirelle/linter-config'
 
 export default oxlint()
 `,
     )
     writeFileSync(join(consumer, 'src/bad.js'), 'debugger\nexport const value = 1\n')
     writeFileSync(join(consumer, 'src/clean.js'), 'export const value = 1\n')
+    writeFileSync(
+      join(consumer, 'oxfmt.config.ts'),
+      `import { oxfmt } from '@lumirelle/linter-config'
+
+export default oxfmt()
+`,
+    )
+    const oxfmtBin = join(dirname(consumerRequire.resolve('oxfmt/package.json')), 'bin', 'oxfmt')
+    const formatted = spawnSync(process.execPath, [oxfmtBin, '--check', 'src'], {
+      cwd: consumer,
+      encoding: 'utf8',
+    })
+    expect(formatted.status, formatted.stderr + formatted.stdout).toBe(0)
 
     const result = spawnSync(process.execPath, [oxlintBin, '--format', 'json', 'src'], {
       cwd: consumer,
@@ -128,16 +132,13 @@ export default oxlint()
     }
     expect(report.number_of_files).toBe(2)
     expect(report.diagnostics).toHaveLength(1)
-    expect(report.diagnostics.map(diagnostic => [diagnostic.filename, diagnostic.code])).toEqual([
+    expect(report.diagnostics.map((diagnostic) => [diagnostic.filename, diagnostic.code])).toEqual([
       ['src/bad.js', 'eslint(no-debugger)'],
     ])
   }, 30_000)
 
   it('publishes the resolved manifest through nub publish --dry-run', () => {
-    const stdout = runNub(
-      ['publish', '--dry-run', '--no-git-checks', '--ignore-scripts', '--json'],
-      PACKAGE_ROOT,
-    )
+    const stdout = runNub(['publish', '--dry-run', '--no-git-checks', '--ignore-scripts', '--json'], PACKAGE_ROOT)
     const report = JSON.parse(stdout) as {
       name: string
       status: string
@@ -145,14 +146,8 @@ export default oxlint()
     }
     expect(report.name).toBe('@lumirelle/linter-config')
     expect(report.status).toBe('dry-run')
-    expect(report.files.map(file => file.path)).toEqual(
-      expect.arrayContaining([
-        'LICENSE.md',
-        'README.md',
-        'dist/index.d.mts',
-        'dist/index.mjs',
-        'package.json',
-      ]),
+    expect(report.files.map((file) => file.path)).toEqual(
+      expect.arrayContaining(['LICENSE.md', 'README.md', 'dist/index.d.mts', 'dist/index.mjs', 'package.json']),
     )
   }, 30_000)
 })

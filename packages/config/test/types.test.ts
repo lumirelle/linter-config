@@ -1,23 +1,31 @@
 import type { OxlintConfig } from 'oxlint'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import type {
   BlockName,
   Composer,
   ConfigInput,
   JsxOptions,
   ModuleOptions,
+  OxfmtConfig,
+  OxfmtOptions,
   OxlintOptions,
   RuleConfig,
   Rules,
   TargetOptions,
   TypeScriptOptions,
 } from '../src'
-import { describe, expect, expectTypeOf, it } from 'vitest'
-import oxlint from '../src'
+import { oxfmt, oxlint } from '../src'
 
 describe('native public option types', () => {
+  it('preserves native formatter types and accepts an ignore callback', () => {
+    expectTypeOf<OxfmtOptions['printWidth']>().toEqualTypeOf<number | undefined>()
+    expectTypeOf<OxfmtOptions['sortImports']>().toEqualTypeOf<OxfmtConfig['sortImports']>()
+    expectTypeOf(oxfmt({ ignorePatterns: (patterns) => patterns })).toEqualTypeOf<OxfmtConfig>()
+  })
+
   it('exports the amended flat option and module shapes', () => {
     const rule: RuleConfig = 'error'
-    const rules: Rules = { 'no-console': rule, 'eqeqeq': ['error', 'smart'] }
+    const rules: Rules = { 'no-console': rule, eqeqeq: ['error', 'smart'] }
     const moduleOptions: ModuleOptions = { overrides: rules }
     const targetOptions: TargetOptions = { ...moduleOptions, files: ['src/**/*.tsx'] }
     const typeScriptOptions: TypeScriptOptions = {
@@ -44,9 +52,7 @@ describe('native public option types', () => {
     }
 
     expectTypeOf(options).toExtend<OxlintOptions>()
-    expectTypeOf(options.ignores).toExtend<
-      string[] | ((originals: string[]) => string[]) | undefined
-    >()
+    expectTypeOf(options.ignores).toExtend<string[] | ((originals: string[]) => string[]) | undefined>()
   })
 
   it('omits legacy flags and files options on non-target modules', () => {
@@ -82,10 +88,7 @@ describe('native public option types', () => {
       Promise.resolve({ files: ['async/**'], rules: { 'no-with': 'error' } }),
     ]
 
-    const composer = oxlint(
-      { overrides: { typescript: { 'typescript/no-explicit-any': 'off' } } },
-      ...inputs,
-    )
+    const composer = oxlint({ overrides: { typescript: { 'typescript/no-explicit-any': 'off' } } }, ...inputs)
 
     expectTypeOf(composer).toEqualTypeOf<Composer>()
     expectTypeOf(composer).toExtend<PromiseLike<OxlintConfig>>()

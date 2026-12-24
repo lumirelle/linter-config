@@ -1,4 +1,3 @@
-import type { OxlintConfig } from 'oxlint'
 import { Buffer } from 'node:buffer'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -6,9 +5,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import type { OxlintConfig } from 'oxlint'
 import { describe, expect, it } from 'vitest'
 import { OXLINT_BIN } from '../../../scripts/tooling'
-import oxlint from '../src'
+import { oxlint } from '../src'
 import { effectiveRules } from './helpers/effective-config'
 import {
   lintNativeWorkspace,
@@ -32,10 +32,7 @@ async function withWorkspace(run: (directory: string) => Promise<void> | void): 
 
 let importSequence = 0
 
-async function importConfig(
-  file: string,
-  specifier: string = pathToFileURL(file).href,
-): Promise<OxlintConfig> {
+async function importConfig(file: string, specifier: string = pathToFileURL(file).href): Promise<OxlintConfig> {
   const module = (await import(/* @vite-ignore */ `${specifier}?cache=${++importSequence}`)) as {
     default: OxlintConfig | PromiseLike<OxlintConfig>
   }
@@ -44,7 +41,7 @@ async function importConfig(
 }
 
 function factoryConfig(options: string, specifier = JSON.stringify(PACKAGE_ENTRY_URL)): string {
-  return `import oxlint from ${specifier}
+  return `import { oxlint } from ${specifier}
 export default oxlint(${options})
 `
 }
@@ -63,8 +60,7 @@ const BARE_PACKAGE_SPECIFIER = JSON.stringify('@lumirelle/linter-config')
 
 const THROW_SOURCE = "export function fail(): never {\n  throw 'bad'\n}\n"
 const JS_THROW_SOURCE = "export function fail() {\n  throw 'bad'\n}\n"
-const TS_REJECT_SOURCE =
-  "export function reject(): Promise<never> {\n  return Promise.reject('bad')\n}\n"
+const TS_REJECT_SOURCE = "export function reject(): Promise<never> {\n  return Promise.reject('bad')\n}\n"
 const JS_REJECT_SOURCE = "export function reject() {\n  return Promise.reject('bad')\n}\n"
 const BACKENDS = ['tsrs', 'oxlint-tsgolint'] as const
 const THROW_REJECTION_RULES = new Set([
@@ -84,19 +80,10 @@ function installFactoryCopy(
   version: string,
   protocol?: string,
 ): void {
-  const packageDirectory = join(
-    workspace,
-    relativeRoot,
-    'node_modules',
-    '@lumirelle',
-    'linter-config',
-  )
+  const packageDirectory = join(workspace, relativeRoot, 'node_modules', '@lumirelle', 'linter-config')
   mkdirSync(join(packageDirectory, 'dist'), { recursive: true })
   const source = protocol
-    ? readFileSync(BUILT_FACTORY, 'utf8').replaceAll(
-        'lumirelle.linter-config.type-aware.v1',
-        protocol,
-      )
+    ? readFileSync(BUILT_FACTORY, 'utf8').replaceAll('lumirelle.linter-config.type-aware.v1', protocol)
     : readFileSync(BUILT_FACTORY, 'utf8')
   writeFileSync(join(packageDirectory, 'dist', 'index.mjs'), source)
   writeFileSync(
@@ -165,12 +152,8 @@ function createNestedWorkspace(
 
 describe('type-aware selection protocol', () => {
   it('rewrites and evicts ancestor settings shared by nested configs', async () => {
-    await withWorkspace(async directory => {
-      const root = writeFactoryConfig(
-        directory,
-        'oxlint.config.mjs',
-        '{ typescript: true, typeAware: false }',
-      )
+    await withWorkspace(async (directory) => {
+      const root = writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true, typeAware: false }')
       const child = writeFactoryConfig(directory, 'child/oxlint.config.mjs', '{ typescript: true }')
 
       expect(typeAwareRule(await importConfig(root))).toBe('error')
@@ -199,14 +182,10 @@ describe('type-aware selection protocol', () => {
   })
 
   it('keys the shared registry by normalized config location', async () => {
-    await withWorkspace(async directory => {
+    await withWorkspace(async (directory) => {
       const real = join(directory, 'real')
       mkdirSync(join(real, 'nested'), { recursive: true })
-      const root = writeFactoryConfig(
-        real,
-        'oxlint.config.mjs',
-        '{ typescript: true, typeAware: true }',
-      )
+      const root = writeFactoryConfig(real, 'oxlint.config.mjs', '{ typescript: true, typeAware: true }')
       const child = writeFactoryConfig(real, 'child/oxlint.config.mjs', '{ typescript: true }')
       const alias = join(directory, 'alias')
       symlinkSync(real, alias, process.platform === 'win32' ? 'junction' : 'dir')
@@ -217,21 +196,18 @@ describe('type-aware selection protocol', () => {
         ...(process.platform === 'win32' ? [root.replaceAll('/', '\\').toUpperCase()] : []),
       ]
       for (const [index, variant] of variants.entries()) {
-        expect(
-          typeAwareRule(await importConfig(root, pathToFileURL(variant).href)),
-          `variant ${index}`,
-        ).toBe('off')
+        expect(typeAwareRule(await importConfig(root, pathToFileURL(variant).href)), `variant ${index}`).toBe('off')
         expect(typeAwareRule(await importConfig(child)), `variant ${index}`).toBe('off')
       }
     })
   })
 
   it('prefers the calling configuration frame over a helper module', async () => {
-    await withWorkspace(async directory => {
+    await withWorkspace(async (directory) => {
       writeWorkspaceFile(
         directory,
         'shared/helper.mjs',
-        `import oxlint from ${SOURCE_SPECIFIER}
+        `import { oxlint } from ${SOURCE_SPECIFIER}
 
 export function createConfig() {
   return oxlint({ typescript: true, typeAware: true })
@@ -254,12 +230,8 @@ export default createConfig()
   })
 
   it('discards missing or revised cached ancestors when a nested config evaluates', async () => {
-    await withWorkspace(async directory => {
-      const root = writeFactoryConfig(
-        directory,
-        'oxlint.config.mjs',
-        '{ typescript: true, typeAware: true }',
-      )
+    await withWorkspace(async (directory) => {
+      const root = writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true, typeAware: true }')
       const child = writeFactoryConfig(directory, 'child/oxlint.config.mjs', '{ typescript: true }')
 
       expect(typeAwareRule(await importConfig(root))).toBe('off')
@@ -288,22 +260,14 @@ export default createConfig()
   })
 
   it('uses the nearest evaluated ancestor and keeps workspaces isolated', async () => {
-    await withWorkspace(async directory => {
-      const root = writeFactoryConfig(
-        directory,
-        'oxlint.config.mjs',
-        '{ typescript: true, typeAware: true }',
-      )
+    await withWorkspace(async (directory) => {
+      const root = writeFactoryConfig(directory, 'oxlint.config.mjs', '{ typescript: true, typeAware: true }')
       const middle = writeFactoryConfig(
         directory,
         'packages/middle/oxlint.config.mjs',
         '{ typescript: true, typeAware: false }',
       )
-      const child = writeFactoryConfig(
-        directory,
-        'packages/middle/child/oxlint.config.mjs',
-        '{ typescript: true }',
-      )
+      const child = writeFactoryConfig(directory, 'packages/middle/child/oxlint.config.mjs', '{ typescript: true }')
 
       expect(typeAwareRule(await importConfig(root))).toBe('off')
       expect(typeAwareRule(await importConfig(child))).toBe('off')
@@ -319,11 +283,7 @@ export default createConfig()
         'other/oxlint.config.mjs',
         '{ typescript: true, typeAware: false }',
       )
-      const otherChild = writeFactoryConfig(
-        directory,
-        'other/child/oxlint.config.mjs',
-        '{ typescript: true }',
-      )
+      const otherChild = writeFactoryConfig(directory, 'other/child/oxlint.config.mjs', '{ typescript: true }')
       expect(typeAwareRule(await importConfig(otherRoot))).toBe('error')
       expect(typeAwareRule(await importConfig(otherChild))).toBe('error')
       expect(typeAwareRule(await importConfig(child))).toBe('off')
@@ -388,7 +348,7 @@ describe('factory in real Oxlint CLI scenarios', () => {
       const result = lintNativeWorkspace(enabled.directory, ['src', 'child/src'])
       expect(result.status).toBe(1)
       expect(result.files).toBe(2)
-      expect(result.diagnostics.map(item => [item.file, item.ruleId])).toEqual([
+      expect(result.diagnostics.map((item) => [item.file, item.ruleId])).toEqual([
         ['child/src/throw.ts', 'typescript/only-throw-error'],
         ['src/throw.ts', 'typescript/only-throw-error'],
       ])
@@ -401,7 +361,7 @@ describe('factory in real Oxlint CLI scenarios', () => {
       try {
         const result = lintNativeWorkspace(disabled.directory, ['src', 'child/src'])
         expect(result.status).toBe(1)
-        expect(result.diagnostics.map(item => [item.file, item.ruleId])).toEqual([
+        expect(result.diagnostics.map((item) => [item.file, item.ruleId])).toEqual([
           ['child/src/throw.ts', 'no-throw-literal'],
           ['src/throw.ts', 'no-throw-literal'],
         ])
@@ -415,14 +375,14 @@ describe('factory in real Oxlint CLI scenarios', () => {
     const project = createNestedWorkspace('{ typescript: true, typeAware: false }')
     try {
       const forced = lintNativeWorkspace(project.directory, ['--type-aware', 'src', 'child/src'])
-      expect(forced.diagnostics.map(item => [item.file, item.ruleId])).toEqual([
+      expect(forced.diagnostics.map((item) => [item.file, item.ruleId])).toEqual([
         ['child/src/throw.ts', 'typescript/only-throw-error'],
         ['src/throw.ts', 'typescript/only-throw-error'],
       ])
 
       writeWorkspaceFile(project.directory, 'src/--type-aware/throw.ts', THROW_SOURCE)
       const separated = lintNativeWorkspace(project.directory, ['--', 'src/--type-aware'])
-      expect(separated.diagnostics.map(item => item.ruleId)).toEqual(['no-throw-literal'])
+      expect(separated.diagnostics.map((item) => item.ruleId)).toEqual(['no-throw-literal'])
 
       const explicit = lintNativeWorkspace(project.directory, [
         '-c',
@@ -431,7 +391,7 @@ describe('factory in real Oxlint CLI scenarios', () => {
         'src/throw.ts',
         'child/src/throw.ts',
       ])
-      expect(explicit.diagnostics.map(item => item.ruleId)).toEqual([
+      expect(explicit.diagnostics.map((item) => item.ruleId)).toEqual([
         'typescript/only-throw-error',
         'typescript/only-throw-error',
       ])
@@ -443,13 +403,8 @@ describe('factory in real Oxlint CLI scenarios', () => {
   it('uses explicit -c without nested discovery and runs a child independently', () => {
     const project = createNestedWorkspace('{ typescript: true, typeAware: true }')
     try {
-      const explicit = lintNativeWorkspace(project.directory, [
-        '-c',
-        'oxlint.config.ts',
-        'src',
-        'child/src',
-      ])
-      expect(explicit.diagnostics.map(item => [item.file, item.ruleId])).toEqual([
+      const explicit = lintNativeWorkspace(project.directory, ['-c', 'oxlint.config.ts', 'src', 'child/src'])
+      expect(explicit.diagnostics.map((item) => [item.file, item.ruleId])).toEqual([
         ['child/src/throw.ts', 'typescript/only-throw-error'],
         ['src/throw.ts', 'typescript/only-throw-error'],
       ])
@@ -457,7 +412,7 @@ describe('factory in real Oxlint CLI scenarios', () => {
       const childDirectory = join(project.directory, 'child')
       const independent = lintNativeWorkspace(childDirectory, ['src'], childDirectory)
       expect(independent.files).toBe(1)
-      expect(independent.diagnostics.map(item => [item.file, item.ruleId])).toEqual([
+      expect(independent.diagnostics.map((item) => [item.file, item.ruleId])).toEqual([
         ['src/throw.ts', 'no-throw-literal'],
       ])
     } finally {
@@ -473,10 +428,7 @@ describe('factory in real Oxlint CLI scenarios', () => {
       ['typeCheck', 'false'],
     ] as const
     for (const [option, value] of cases) {
-      const project = createNestedWorkspace(
-        '{ typescript: true }',
-        `{ typescript: true, ${option}: ${value} }`,
-      )
+      const project = createNestedWorkspace('{ typescript: true }', `{ typescript: true, ${option}: ${value} }`)
       try {
         const result = runNativeOxlint(project.directory, ['src', 'child/src'])
         expect(result.status).toBe(1)
@@ -495,10 +447,8 @@ describe('factory in real Oxlint CLI scenarios', () => {
     try {
       const firstResult = lintNativeWorkspace(first.directory, ['src'])
       const secondResult = lintNativeWorkspace(second.directory, ['src'])
-      expect(firstResult.diagnostics.map(item => item.ruleId)).toEqual([
-        'typescript/only-throw-error',
-      ])
-      expect(secondResult.diagnostics.map(item => item.ruleId)).toEqual(['no-throw-literal'])
+      expect(firstResult.diagnostics.map((item) => item.ruleId)).toEqual(['typescript/only-throw-error'])
+      expect(secondResult.diagnostics.map((item) => item.ruleId)).toEqual(['no-throw-literal'])
     } finally {
       first.remove()
       second.remove()
@@ -528,14 +478,14 @@ describe('factory in real Oxlint CLI scenarios', () => {
       writeWorkspaceFile(
         project.directory,
         'oxlint.config.ts',
-        `import oxlint from '@lumirelle/linter-config'
+        `import { oxlint } from '@lumirelle/linter-config'
 export default oxlint({ typescript: true, typeAware: true })
 `,
       )
       writeWorkspaceFile(
         project.directory,
         'child/oxlint.config.ts',
-        `import oxlint from '@lumirelle/linter-config'
+        `import { oxlint } from '@lumirelle/linter-config'
 export default oxlint({ typescript: true })
 `,
       )
@@ -556,8 +506,8 @@ export default oxlint({ typescript: true })
         expect(result.files).toBe(8)
         expect(
           result.diagnostics
-            .filter(diagnostic => THROW_REJECTION_RULES.has(diagnostic.ruleId))
-            .map(item => [item.file, item.ruleId]),
+            .filter((diagnostic) => THROW_REJECTION_RULES.has(diagnostic.ruleId))
+            .map((item) => [item.file, item.ruleId]),
         ).toEqual([
           ['child/src/reject.js', 'typescript/prefer-promise-reject-errors'],
           ['child/src/reject.ts', 'typescript/prefer-promise-reject-errors'],
@@ -584,24 +534,18 @@ export default oxlint({ typescript: true })
       const project = createNestedWorkspace('', '{ typescript: true }')
       try {
         installFactoryCopy(project.directory, '', 'root-copy', '2.0.0')
-        installFactoryCopy(
-          project.directory,
-          'child',
-          'child-copy',
-          '2.0.0',
-          'lumirelle.linter-config.type-aware.v2',
-        )
+        installFactoryCopy(project.directory, 'child', 'child-copy', '2.0.0', 'lumirelle.linter-config.type-aware.v2')
         writeWorkspaceFile(
           project.directory,
           'oxlint.config.ts',
-          `import oxlint from '@lumirelle/linter-config'
+          `import { oxlint } from '@lumirelle/linter-config'
 export default oxlint({ typescript: true, typeAware: true })
 `,
         )
         writeWorkspaceFile(
           project.directory,
           'child/oxlint.config.ts',
-          `import oxlint from '@lumirelle/linter-config'
+          `import { oxlint } from '@lumirelle/linter-config'
 export default oxlint({ typescript: true })
 `,
         )
@@ -613,7 +557,7 @@ export default oxlint({ typescript: true })
           nativeBackendEnvironment(backend),
         )
         expect(
-          result.diagnostics.map(item => [item.file, item.ruleId]),
+          result.diagnostics.map((item) => [item.file, item.ruleId]),
           backend,
         ).toEqual([
           ['child/src/throw.ts', 'no-throw-literal'],
@@ -668,9 +612,7 @@ function lspRuleId(code: unknown): string {
 }
 
 function sameCodes(actual: string[], expected: string[]): boolean {
-  return (
-    actual.length === expected.length && expected.every((code, index) => actual[index] === code)
-  )
+  return actual.length === expected.length && expected.every((code, index) => actual[index] === code)
 }
 
 /** Starts one real `oxlint --lsp` session and tracks published diagnostics per document URI. */
@@ -684,14 +626,12 @@ async function startLspSession(options: {
     cwd: options.cwd,
     env: options.env ? { ...process.env, ...options.env } : process.env,
   })
-  const folders = options.workspaceFolders ?? [
-    { directory: options.rootDirectory, name: 'workspace' },
-  ]
+  const folders = options.workspaceFolders ?? [{ directory: options.rootDirectory, name: 'workspace' }]
   const diagnostics = new Map<string, string[]>()
   let buffer = Buffer.alloc(0)
   let stderr = ''
   let resolveInitialized: (() => void) | undefined
-  const initialized = new Promise<void>(resolve => {
+  const initialized = new Promise<void>((resolve) => {
     resolveInitialized = resolve
   })
   const waiters = new Set<{
@@ -707,10 +647,10 @@ async function startLspSession(options: {
     server.stdin.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`)
   }
 
-  server.stderr.on('data', data => {
+  server.stderr.on('data', (data) => {
     stderr += String(data)
   })
-  server.stdout.on('data', data => {
+  server.stdout.on('data', (data) => {
     buffer = Buffer.concat([buffer, data])
     while (buffer.includes('\r\n\r\n')) {
       const index = buffer.indexOf('\r\n\r\n')
@@ -718,17 +658,12 @@ async function startLspSession(options: {
       if (buffer.length < index + 4 + size) {
         return
       }
-      const message = JSON.parse(
-        buffer.subarray(index + 4, index + 4 + size).toString(),
-      ) as LspMessage
+      const message = JSON.parse(buffer.subarray(index + 4, index + 4 + size).toString()) as LspMessage
       buffer = buffer.subarray(index + 4 + size)
       if (message.method && message.id !== null && message.id !== undefined) {
         send({
           id: message.id,
-          result:
-            message.method === 'workspace/configuration'
-              ? (message.params?.items ?? []).map(() => ({}))
-              : null,
+          result: message.method === 'workspace/configuration' ? (message.params?.items ?? []).map(() => ({})) : null,
         })
       } else if (message.id === 1) {
         resolveInitialized?.()
@@ -737,9 +672,7 @@ async function startLspSession(options: {
         if (!uri) {
           continue
         }
-        const codes = (message.params?.diagnostics ?? [])
-          .map(item => lspRuleId(item.code))
-          .toSorted()
+        const codes = (message.params?.diagnostics ?? []).map((item) => lspRuleId(item.code)).toSorted()
         diagnostics.set(uri, codes)
         for (const waiter of waiters) {
           if (waiter.uri === uri && sameCodes(codes, waiter.expected)) {
@@ -779,7 +712,7 @@ async function startLspSession(options: {
     params: {
       processId: process.pid,
       rootUri: pathToFileURL(options.rootDirectory).href,
-      workspaceFolders: folders.map(folder => ({
+      workspaceFolders: folders.map((folder) => ({
         uri: pathToFileURL(folder.directory).href,
         name: folder.name,
       })),
@@ -834,7 +767,7 @@ const LSP_LIFECYCLE_CASES = [
   { cwd: 'outside', copies: true },
 ] as const
 
-describe.each(BACKENDS)('factory in Oxlint LSP lifecycle with %s backend', backend => {
+describe.each(BACKENDS)('factory in Oxlint LSP lifecycle with %s backend', (backend) => {
   const env = nativeBackendEnvironment(backend)
 
   it.each(LSP_LIFECYCLE_CASES)(
@@ -873,9 +806,7 @@ describe.each(BACKENDS)('factory in Oxlint LSP lifecycle with %s backend', backe
         await initial
 
         if (copies) {
-          const trace = readFileSync(join(workspace.directory, 'trace.log'), 'utf8')
-            .trim()
-            .split('\n')
+          const trace = readFileSync(join(workspace.directory, 'trace.log'), 'utf8').trim().split('\n')
           expect(trace).toContain('root-copy')
           expect(trace).toContain('child-copy')
           expect(trace.indexOf('root-copy')).toBeLessThan(trace.indexOf('child-copy'))
@@ -934,7 +865,7 @@ describe.each(BACKENDS)('factory in Oxlint LSP lifecycle with %s backend', backe
   )
 })
 
-describe.each(BACKENDS)('factory workspace isolation in Oxlint LSP with %s backend', backend => {
+describe.each(BACKENDS)('factory workspace isolation in Oxlint LSP with %s backend', (backend) => {
   const env = nativeBackendEnvironment(backend)
 
   it('keeps workspace settings and nested registry state isolated', async () => {

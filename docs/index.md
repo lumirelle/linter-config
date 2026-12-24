@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: '@lumirelle/code-style'
-  text: Opinionated Oxlint and Oxfmt configurations
+  text: Opinionated code style configuration for Oxlint and Oxfmt
   tagline: Start with rules that match your dependencies, then customize them for each package or file.
   actions:
     - theme: brand

@@ -5,6 +5,7 @@
   "devDependencies": {
     "@lumirelle/linter-config": "workspace:*",
     "@lumirelle/tsconfig": "catalog:types",
+    "oxfmt": "catalog:check",
     "oxlint": "catalog:check",
     "typescript": "catalog:types",
     "vitest": "catalog:test"

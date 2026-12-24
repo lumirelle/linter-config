@@ -118,20 +118,13 @@ function runFormatterHandoff() {
         2,
       ),
     )
-    writeFileSync(
-      join(projectDirectory, 'oxlint.config.ts'),
-      `import { oxlint } from ${JSON.stringify(pathToFileURL(PACKAGE_ENTRY_PATH).href)}
-
-export default oxlint()
-`,
-    )
-    writeFileSync(
-      join(projectDirectory, 'oxfmt.config.ts'),
-      `import { oxfmt } from ${JSON.stringify(pathToFileURL(PACKAGE_ENTRY_PATH).href)}
-
-export default oxfmt()
-`,
-    )
+    const entry = JSON.stringify(pathToFileURL(PACKAGE_ENTRY_PATH).href)
+    for (const tool of ['oxlint', 'oxfmt']) {
+      writeFileSync(
+        join(projectDirectory, `${tool}.config.ts`),
+        `import { ${tool} } from ${entry}\n\nexport default ${tool}()\n`,
+      )
+    }
     for (const [path, contents] of Object.entries(FORMATTER_FIXTURE_FILES)) {
       const file = join(projectDirectory, path)
       mkdirSync(dirname(file), { recursive: true })

@@ -4,6 +4,7 @@
   "type": "module",
   "devDependencies": {
     "@lumirelle/linter-config": "workspace:*",
+    "oxfmt": "catalog:check",
     "oxlint": "catalog:check"
   }
 }

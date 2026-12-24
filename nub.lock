@@ -191,6 +191,9 @@ importers:
       '@lumirelle/linter-config':
         specifier: workspace:*
         version: link:../packages/config
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: 1.98.0
         version: 1.98.0(oxlint-tsgolint@7.1.2000)
@@ -288,6 +291,9 @@ importers:
       '@lumirelle/linter-config':
         specifier: workspace:*
         version: link:../../packages/config
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -297,6 +303,9 @@ importers:
       '@lumirelle/linter-config':
         specifier: workspace:*
         version: link:../../packages/config
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -314,6 +323,9 @@ importers:
       jest:
         specifier: catalog:test
         version: 30.5.2(@types/node@22.20.8)(supports-color@8.1.1)
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -372,6 +384,9 @@ importers:
       '@lumirelle/tsconfig':
         specifier: catalog:types
         version: 0.2.1(typescript@7.1.2)
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -393,6 +408,9 @@ importers:
       jest:
         specifier: catalog:test
         version: 30.5.2(@types/node@22.20.8)(supports-color@8.1.1)
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -405,6 +423,9 @@ importers:
       '@lumirelle/tsconfig':
         specifier: catalog:types
         version: 0.2.1(typescript@7.1.2)
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -417,6 +438,9 @@ importers:
       '@lumirelle/linter-config':
         specifier: workspace:*
         version: link:../../packages/config
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -429,6 +453,9 @@ importers:
       '@lumirelle/tsconfig':
         specifier: catalog:types
         version: 0.2.1(typescript@7.1.2)
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
@@ -454,6 +481,9 @@ importers:
       '@lumirelle/tsconfig':
         specifier: catalog:types
         version: 0.2.1(typescript@7.1.2)
+      oxfmt:
+        specifier: catalog:check
+        version: 0.84.0
       oxlint:
         specifier: catalog:check
         version: 1.99.0(oxlint-tsgolint@7.1.2000)

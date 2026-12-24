@@ -71,6 +71,8 @@ describe('the packed package artifact', () => {
       expect(specifier, name).toMatch(/^\^?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u)
     }
     expect(Object.keys(packed.exports ?? {}).toSorted()).toEqual(['.', './package.json'])
+    const minimumOxfmt = packed.peerDependencies?.oxfmt?.replace(/^>=/u, '')
+    expect(minimumOxfmt).toMatch(/^\d+\.\d+\.\d+$/u)
 
     const consumer = join(scratch, 'consumer')
     mkdirSync(consumer, { recursive: true })
@@ -83,7 +85,7 @@ describe('the packed package artifact', () => {
           type: 'module',
           dependencies: {
             [packed.name]: `file:${tarball.replaceAll('\\', '/')}`,
-            oxfmt: '0.64.0',
+            oxfmt: minimumOxfmt,
             oxlint: OXLINT_VERSION,
           },
         },
@@ -94,7 +96,8 @@ describe('the packed package artifact', () => {
     runNub(['install', '--prefer-offline', '--ignore-scripts', '--dir', consumer], consumer)
 
     const consumerRequire = createRequire(join(consumer, 'package.json'))
-    const oxlintBin = join(dirname(consumerRequire.resolve('oxlint/package.json')), 'bin', 'oxlint')
+    const consumerBin = (tool: 'oxlint' | 'oxfmt') =>
+      join(dirname(consumerRequire.resolve(`${tool}/package.json`)), 'bin', tool)
     mkdirSync(join(consumer, 'src'), { recursive: true })
     writeFileSync(
       join(consumer, 'oxlint.config.ts'),
@@ -112,14 +115,13 @@ export default oxlint()
 export default oxfmt()
 `,
     )
-    const oxfmtBin = join(dirname(consumerRequire.resolve('oxfmt/package.json')), 'bin', 'oxfmt')
-    const formatted = spawnSync(process.execPath, [oxfmtBin, '--check', 'src'], {
+    const formatted = spawnSync(process.execPath, [consumerBin('oxfmt'), '--check', 'src'], {
       cwd: consumer,
       encoding: 'utf8',
     })
     expect(formatted.status, formatted.stderr + formatted.stdout).toBe(0)
 
-    const result = spawnSync(process.execPath, [oxlintBin, '--format', 'json', 'src'], {
+    const result = spawnSync(process.execPath, [consumerBin('oxlint'), '--format', 'json', 'src'], {
       cwd: consumer,
       encoding: 'utf8',
     })

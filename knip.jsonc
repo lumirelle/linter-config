@@ -34,7 +34,7 @@
     },
     "benchmark": {
       "entry": ["index.ts", "*.test.ts"],
-      "ignoreDependencies": ["@lumirelle/linter-config", "oxlint"],
+      "ignoreDependencies": ["@lumirelle/linter-config", "oxfmt", "oxlint"],
     },
     "playground/*/*": {
       "entry": ["*.config.{js,ts,mts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],

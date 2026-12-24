@@ -9,6 +9,7 @@
     "@jest/globals": "catalog:test",
     "@lumirelle/linter-config": "workspace:*",
     "jest": "catalog:test",
+    "oxfmt": "catalog:check",
     "oxlint": "catalog:check",
     "tsrs": "catalog:check",
     "typescript": "catalog:types",

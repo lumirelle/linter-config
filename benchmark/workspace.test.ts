@@ -24,6 +24,7 @@ describe('the benchmark workspace wiring', () => {
     expect(manifest.publishConfig).toBeUndefined()
     expect(manifest.devDependencies).toEqual({
       '@lumirelle/linter-config': 'workspace:*',
+      oxfmt: 'catalog:check',
       oxlint: '1.98.0',
       tsrs: '7.1.0',
     })

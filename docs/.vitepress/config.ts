@@ -61,6 +61,7 @@ const unoConfig = fileURLToPath(new URL('uno.config.ts', import.meta.url))
 export default defineConfig({
   title: '@lumirelle/code-style',
   description: 'Opinionated code style configuration for Oxlint and Oxfmt.',
+  base: '/code-style/',
   head: [
     ['meta', { name: 'author', content: 'Lumirelle' }],
     ['meta', { name: 'viewport', content: 'width=device-width, initial-scale=1.0, viewport-fit=cover' }],

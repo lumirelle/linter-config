@@ -1137,6 +1137,10 @@ export const conditions = {
     },
   },
   typescript: {
+    app: {
+      'typescript/explicit-function-return-type': 'off',
+      'typescript/explicit-module-boundary-types': 'off',
+    },
     esmOnly: { 'unicorn/prefer-module': 'error', 'typescript/no-require-imports': 'error' },
     typeAware: {
       off: {

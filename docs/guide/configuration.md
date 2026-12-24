@@ -103,6 +103,8 @@ export default oxlint({
 Above example config enables TypeScript rules even if the project doesn't list `typescript`. It disables
 React and Node.js rules but still checks JSX accessibility in `apps/web/**/*.tsx`.
 
+- `type` accepts `'lib'` (default) or `'app'`. In app projects, `typescript/explicit-function-return-type` and
+  `typescript/explicit-module-boundary-types` are disabled by default. Explicit overrides can re-enable them.
 - `javascript` accepts only an object with `overrides`. You can't disable JavaScript rules
   as a group.
 - `node` accepts a boolean or `ModuleOptions` with `overrides`. Setting `node: false` leaves

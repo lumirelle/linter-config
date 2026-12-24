@@ -31,6 +31,12 @@ export interface JsxOptions {
 }
 
 export interface OxlintOptions {
+  /**
+   * Project type. Defaults to `'lib'`, which requires explicit function return types.
+   * `'app'` disables `typescript/explicit-function-return-type` and
+   * `typescript/explicit-module-boundary-types` by default.
+   */
+  type?: 'lib' | 'app'
   /** Baseline JavaScript rules; always active on program files and cannot be disabled. */
   javascript?: ModuleOptions
   /**

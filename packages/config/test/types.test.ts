@@ -36,6 +36,7 @@ describe('native public option types', () => {
     const block: BlockName = 'jsx'
 
     const options: OxlintOptions = {
+      type: 'app',
       javascript: moduleOptions,
       typescript: typeScriptOptions,
       jsx: jsxOptions,
@@ -52,6 +53,7 @@ describe('native public option types', () => {
     }
 
     expectTypeOf(options).toExtend<OxlintOptions>()
+    expectTypeOf<OxlintOptions['type']>().toEqualTypeOf<'lib' | 'app' | undefined>()
     expectTypeOf(options.ignores).toExtend<string[] | ((originals: string[]) => string[]) | undefined>()
   })
 
@@ -64,10 +66,7 @@ describe('native public option types', () => {
       // @ts-expect-error the root flag is gone
       root: true,
     }
-    const legacyLibrary: OxlintOptions = {
-      // @ts-expect-error the old library mode flag is gone
-      type: 'lib',
-    }
+    const libraryType: OxlintOptions = { type: 'lib' }
     const javascriptFiles: OxlintOptions = {
       // @ts-expect-error javascript does not accept replacement files
       javascript: { files: ['src/**'] },
@@ -77,7 +76,7 @@ describe('native public option types', () => {
       node: { files: ['src/**'] },
     }
 
-    expect([legacyNested, legacyRoot, legacyLibrary, javascriptFiles, nodeFiles]).toHaveLength(5)
+    expect([legacyNested, legacyRoot, libraryType, javascriptFiles, nodeFiles]).toHaveLength(5)
   })
 
   it('types the factory and variadic native inputs through the Composer', () => {

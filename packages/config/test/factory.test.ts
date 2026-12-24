@@ -429,7 +429,7 @@ describe('native Oxlint factory', () => {
     expect(declarations).toContain('in a nested config, even when set to `false`.')
     expect(declarations).toContain('The factory records this setting on `globalThis`')
     expect(declarations).not.toContain('nested?:')
-    expect(declarations).not.toContain("type: 'lib'")
+    expect(declarations).toContain('type?: "lib" | "app"')
   })
 })
 

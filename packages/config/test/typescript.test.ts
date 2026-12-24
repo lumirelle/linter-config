@@ -139,6 +139,28 @@ describe('typescript rule inventory', () => {
     }
   })
 
+  it('disables explicit return and boundary types for app projects by default', async () => {
+    const lib = await oxlint({ typescript: true })
+    expect(effectiveRules(lib, 'src/index.ts')['typescript/explicit-function-return-type']).toBe('error')
+    expect(effectiveRules(lib, 'src/index.ts')['typescript/explicit-module-boundary-types']).toBe('error')
+
+    const app = await oxlint({ typescript: true, type: 'app' })
+    expect(effectiveRules(app, 'src/index.ts')['typescript/explicit-function-return-type']).toBe('off')
+    expect(effectiveRules(app, 'src/index.ts')['typescript/explicit-module-boundary-types']).toBe('off')
+
+    const overridden = await oxlint({
+      type: 'app',
+      typescript: {
+        overrides: {
+          'typescript/explicit-function-return-type': 'warn',
+          'typescript/explicit-module-boundary-types': 'warn',
+        },
+      },
+    })
+    expect(effectiveRules(overridden, 'src/index.ts')['typescript/explicit-function-return-type']).toBe('warn')
+    expect(effectiveRules(overridden, 'src/index.ts')['typescript/explicit-module-boundary-types']).toBe('warn')
+  })
+
   it('disables no-process-exit in scripts and CLI files but not config files', async () => {
     for (const config of [await oxlint({ typescript: false }), await oxlint({ typescript: true })]) {
       for (const file of ['scripts/build.ts', 'packages/app/cli/init.ts', 'src/cli.ts', 'cli.js']) {

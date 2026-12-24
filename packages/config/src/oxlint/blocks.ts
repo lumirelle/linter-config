@@ -160,7 +160,11 @@ export function createBlocks(
 
   if (targets.typescript) {
     const typescriptOptions = moduleOptions(options.typescript)
-    const defaults = { ...inventory.typescript, ...conditions.typescript.typeAware[mode] }
+    const defaults = {
+      ...inventory.typescript,
+      ...conditions.typescript.typeAware[mode],
+      ...(options.type === 'app' ? conditions.typescript.app : {}),
+    }
     const tsOverrides = typescriptOptions?.overridesTypeAware
     const tsRules = mergedRules(options, 'typescript', typescriptOptions, defaults, tsOverrides)
     blocks.push(scopedBlock('lumirelle/typescript', tsFiles, tsRules))

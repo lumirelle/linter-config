@@ -1,6 +1,6 @@
 {
   "name": "@lumirelle/code-style",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "description": "Lumirelle's opinionated code style configuration for Oxlint and Oxfmt.",
   "keywords": [
     "configuration",

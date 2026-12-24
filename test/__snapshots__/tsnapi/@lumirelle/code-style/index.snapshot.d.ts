@@ -9,6 +9,7 @@ export interface ModuleOptions {
   overrides?: Rules;
 }
 export interface OxlintOptions {
+  type?: "lib" | "app";
   javascript?: ModuleOptions;
   typescript?: boolean | TypeScriptOptions;
   jsx?: boolean | JsxOptions;

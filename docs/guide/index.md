@@ -9,7 +9,8 @@ Lumirelle's Oxlint, Oxfmt and TypeScript configurations.
 
 ## Quick Start
 
-This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`.
+This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`. The TypeScript configs require
+optional `typescript >=6.0.2`.
 
 Install the package, Oxlint, and Oxfmt as development dependencies:
 

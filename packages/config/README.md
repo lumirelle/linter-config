@@ -17,7 +17,7 @@ Lumirelle's opinionated code style configuration for Oxlint, Oxfmt and TypeScrip
 ## Install
 
 This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`. The TypeScript configs require
-`typescript >=6.0.2`.
+optional `typescript >=6.0.2`.
 
 ```sh
 nub add -D @lumirelle/code-style oxlint oxfmt

@@ -25,5 +25,6 @@ features:
 > If you run into a problem, please [open an issue](https://github.com/lumirelle/code-style/issues/new/choose) or submit a pull request.
 
 Upgrading from `@lumirelle/linter-config`? Follow [Migrating from `@lumirelle/linter-config`](/guide/migrating-from-linter-config)
-to update your imports, options, and rule IDs. Upgrading from `@lumirelle/tsconfig`? See
-[Migrating from `@lumirelle/tsconfig`](/guide/migrating-from-tsconfig).
+to update your imports, options, and rule IDs.
+
+Upgrading from `@lumirelle/tsconfig`? See [Migrating from `@lumirelle/tsconfig`](/guide/migrating-from-tsconfig).

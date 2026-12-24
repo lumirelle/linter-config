@@ -1,22 +1,27 @@
 # Getting Started
 
-Lumirelle's Oxlint and Oxfmt configurations share file exclusions. Oxlint detects the frameworks
-and test runners you already use.
+Lumirelle's Oxlint and Oxfmt configurations.
 
 > [!CAUTION]
-> This major version is still in alpha testing. Its API and default rules may change.
+> This major version is still in alpha testing. Its API and default options may change.
+>
+> If you run into a problem, please [open an issue](https://github.com/lumirelle/code-style/issues/new/choose) or submit a pull request.
 
 ## Quick Start
+
+This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`.
 
 Install the package, Oxlint, and Oxfmt as development dependencies:
 
 ```sh
-nub add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+nub add -D @lumirelle/code-style oxlint oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+pnpm add -D @lumirelle/code-style oxlint oxfmt
 # Or use npm
-npm install -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+npm install -D @lumirelle/code-style oxlint oxfmt
 ```
+
+### Oxlint Setup
 
 Create `oxlint.config.ts` in your project root:
 
@@ -27,11 +32,14 @@ import { oxlint } from '@lumirelle/code-style'
 export default oxlint()
 ```
 
-Run `oxlint .` from the project root. The factory reads the nearest `package.json` to decide
-which rules to enable. For example, if your project lists `react` and `vitest` as dependencies,
-Oxlint checks React components and Vitest tests without any extra configuration.
+Run `oxlint` from the project root.
 
-Create `oxfmt.config.ts` alongside it and run `oxfmt --check`:
+The factory reads the nearest `package.json` to decide
+which rules to enable. For example, if your project lists `react` and `vitest` as `dependencies` or `devDependencies`, Oxlint will checks React components and Vitest tests without any extra configuration.
+
+### Oxfmt Setup
+
+Create `oxfmt.config.ts` in your project root:
 
 ```ts
 import { oxfmt } from '@lumirelle/code-style'

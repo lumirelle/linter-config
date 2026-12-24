@@ -10,24 +10,25 @@
 Lumirelle's opinionated code style configuration for Oxlint and Oxfmt.
 
 > [!CAUTION]
-> This major version is still in alpha testing. Its API and default rules may change.
+> This major version is still in alpha testing. Its API and default options may change.
 >
 > If you run into a problem, please open an issue or submit a pull request.
 
 ## Install
 
-Both `oxlint >=1.98.0` and `oxfmt >=0.64.0` are required peers. The package exports its
-factories by name only.
+This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`.
 
 ```sh
-nub add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+nub add -D @lumirelle/code-style oxlint oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+pnpm add -D @lumirelle/code-style oxlint oxfmt
 # Or use npm
-npm install -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+npm install -D @lumirelle/code-style oxlint oxfmt
 ```
 
 ## Usage
+
+### Oxlint
 
 Create `oxlint.config.ts` in your project root:
 
@@ -38,8 +39,18 @@ import { oxlint } from '@lumirelle/code-style'
 export default oxlint()
 ```
 
-Run `oxlint .` from the project root. To use type-aware linting, install `tsrs` (recommended)
-or `oxlint-tsgolint` and enable `typeAware` in the root config:
+Run `oxlint` or `oxlint --fix` from the project root.
+
+To use type-aware linting, install `tsrs` (recommended) or `oxlint-tsgolint`
+and enable `typeAware` in the root config:
+
+```sh
+nub add -D tsrs
+# Or use pnpm
+pnpm add -D tsrs
+# Or use npm
+npm install -D tsrs
+```
 
 ```ts
 // oxlint.config.ts
@@ -51,7 +62,9 @@ export default oxlint({
 })
 ```
 
-Create `oxfmt.config.ts` alongside `oxlint.config.ts`:
+### Oxfmt
+
+Create `oxfmt.config.ts` in your project root:
 
 ```ts
 import { oxfmt } from '@lumirelle/code-style'
@@ -59,8 +72,9 @@ import { oxfmt } from '@lumirelle/code-style'
 export default oxfmt()
 ```
 
-Run `oxlint --fix` before `oxfmt --write`. The two factories share default exclusions.
-Use `ignorePatterns` in `oxfmt()` to append patterns or pass a callback to replace the list.
+Run `oxfmt --check` or `oxfmt` from the project root.
+
+If you use both these two tools, it's highly recommended to run `oxlint --fix` before `oxfmt`.
 
 ## Oxlint Configuration
 
@@ -68,17 +82,18 @@ The factory looks for the nearest `package.json` starting in the directory that 
 `oxlint.config.ts`. It enables rules based on the packages listed in `dependencies` and
 `devDependencies`:
 
-| Rules      | Direct dependencies                          |
-| ---------- | -------------------------------------------- |
-| TypeScript | `typescript` or `@typescript/native-preview` |
-| React      | `react` or `react-dom`                       |
-| Next.js    | `next`                                       |
-| Vue        | `vue`                                        |
-| Jest       | `jest`                                       |
-| Vitest     | `vitest`                                     |
-
-The factory always enables JavaScript rules. It enables Node.js rules by default and JSX
-accessibility rules when either React or Vue is enabled.
+| Rules                       | Option       | When the Factory Enables the Rules                                     |
+| --------------------------- | ------------ | ---------------------------------------------------------------------- |
+| JavaScript                  | `javascript` | Always                                                                 |
+| TypeScript                  | `typescript` | When `package.json` lists `typescript` or `@typescript/native-preview` |
+| React and React performance | `react`      | When `package.json` lists `react` or `react-dom`                       |
+| Next.js                     | `nextjs`     | When `package.json` lists `next`                                       |
+| Vue                         | `vue`        | When `package.json` lists `vue`                                        |
+| JSX                         | `jsx`        | When either React or Vue is enabled                                    |
+| JSX accessibility           | `jsx.a11y`   | When JSX is enabled                                                    |
+| Node.js                     | `node`       | By default, unless you set `node: false`                               |
+| Jest                        | `jest`       | When `package.json` lists `jest`                                       |
+| Vitest                      | `vitest`     | When `package.json` lists `vitest`                                     |
 
 To override detection, set the corresponding option to `true` or pass an options object to enable
 the rules. Set it to `false` to disable them. You can customize JavaScript rules but cannot disable
@@ -87,20 +102,21 @@ the entire set.
 See the [configuration guide][docs-configuration] for file patterns, ignores, and overrides.
 The [components guide][docs-components] explains which parts of Vue, Svelte, and Astro files
 Oxlint checks. For workspace and editor setup, see [CLI and Editors][docs-usage].
-If you're upgrading from the previous major version, start with the [migration guide][docs-migration].
+If you're upgrading from the previous major version (`@lumirelle/linter-config@0.1.x`), start with the [migration guide][docs-migration].
 
 ### Type-Aware Linting
 
-`typeAware` and `typeCheck` are root-only options; [Oxlint reports an error][oxlint-nested] if either
+`typeAware` and `typeCheck` are root-only options. [Oxlint reports an error][oxlint-nested] if either
 is set in a nested config, even when set to `false`.
 
-If you use this package in a nested config, use it in the root config too. The factory
-records the type-aware setting on `globalThis` in Oxlint's JavaScript runtime. Oxlint must load
+If you use this package in a nested config, you must to use this package in the root config too: Some rules are
+dynamically enabled/disabled based on the type aware linting status, the config factor
+of this package records the type-aware setting on `globalThis` in Oxlint's JavaScript runtime. Oxlint must load
 the root config first so nested configs can select the same rules.
 
-## Composition and Overrides
+### Composition and Overrides
 
-Use `overrides` to change individual rules. The factory also returns a
+Use `overrides` to change individual rules. The factory returns a
 [Composer](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer)
 so you can edit a named block or append rules for specific files:
 
@@ -120,7 +136,7 @@ export default oxlint({
   })
 ```
 
-## Examples
+### Examples
 
 The [playground][playground] includes nine examples, from a JavaScript project to a monorepo
 that uses both Jest and Vitest. Run these commands from the repository root:
@@ -129,6 +145,14 @@ that uses both Jest and Vitest. Run these commands from the repository root:
 mise run play       # Lint all examples
 mise run play react # Lint the React example
 ```
+
+## Oxfmt Configuration
+
+The factory is just a wrapper with some default options setup for `defineConfig` of `oxfmt`.
+
+See the [configuration guide][docs-configuration] for file patterns, ignores, and overrides.
+The [components guide][docs-components] explains which parts of Vue, Svelte, and Astro files
+Oxlint checks. For workspace and editor setup, see [CLI and Editors][docs-usage].
 
 ## Credits
 

@@ -66,7 +66,7 @@ Set up the [Oxfmt factory](./configuration.md#formatting). Apply lint fixes befo
 
 ```sh
 oxlint --fix
-oxfmt --write
+oxfmt
 ```
 
 In CI, run the checks without rewriting files:
@@ -78,5 +78,3 @@ oxfmt --check
 
 For an example of how to configure Oxfmt, see the repository's
 [`oxfmt.config.ts`](https://github.com/lumirelle/code-style/blob/main/oxfmt.config.ts).
-When contributing to this repository, run `mise run build` after checkout before using editor
-formatting or Git hooks. Both repository configs import the built package.

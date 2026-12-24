@@ -50,7 +50,7 @@ const VERSIONS: (DefaultTheme.NavItemWithLink | DefaultTheme.NavItemChildren)[] 
   { text: `Release Notes`, link: 'https://github.com/lumirelle/code-style/releases' },
   {
     text: `Contributing`,
-    link: 'https://github.com/lumirelle/code-style/blob/main/AGENTS.md',
+    link: 'https://github.com/lumirelle/.github/blob/main/CONTRIBUTING.md',
   },
 ]
 
@@ -81,6 +81,9 @@ export default defineConfig({
         { text: 'Guide', items: GUIDE },
         { text: 'Reference', items: REFERENCE },
       ],
+    },
+    outline: {
+      level: [2, 3],
     },
     editLink: {
       pattern: 'https://github.com/lumirelle/code-style/edit/main/docs/:path',

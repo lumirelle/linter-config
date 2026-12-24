@@ -3,23 +3,30 @@
 ## Installation
 
 `@lumirelle/code-style` requires both `oxlint >=1.98.0` and `oxfmt >=0.64.0` as peer
-dependencies, even if you use only one factory:
+dependencies:
 
 ```sh
-nub add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+nub add -D @lumirelle/code-style oxlint oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+pnpm add -D @lumirelle/code-style oxlint oxfmt
 # Or use npm
-npm install -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+npm install -D @lumirelle/code-style oxlint oxfmt
 ```
 
-If you want [type-aware linting](./type-aware.md), also install `tsrs` (recommended) or
+If you want [type-aware linting](./type-aware.md), you should also install `tsrs` (recommended) or
 `oxlint-tsgolint`.
+
+```sh
+nub add -D tsrs
+# Or use pnpm
+pnpm add -D tsrs
+# Or use npm
+npm install -D tsrs
+```
 
 ## Root Entry and Factory
 
-Import `oxlint` and `oxfmt` by name from the package root.
-Call it without arguments to use the defaults:
+This package exports two config factory functions, you can import `oxlint` and `oxfmt` by name from the package root, then call them without arguments to use the defaults:
 
 ```ts
 // oxlint.config.ts
@@ -28,47 +35,32 @@ import { oxlint } from '@lumirelle/code-style'
 export default oxlint()
 ```
 
-`oxlint(options?, ...userConfigs)` returns a thenable [Composer](#composition). The factory
-applies `options` to the built-in blocks, then appends `userConfigs` in the order you pass
-them. You can pass native Oxlint configs, nested arrays, falsy values, or promises.
-
-You can also import these types from the package root: `BlockName`, `Composer`, `ConfigInput`,
-`JsxOptions`, `ModuleOptions`, `OxlintOptions`, `RuleConfig`, `Rules`, `TargetOptions`, and
-`TypeScriptOptions`. The package doesn't re-export helpers from `oxlint-flat-config` or
-`@oxlint-flat-config/composer`.
-
-## Formatting
-
-Create `oxfmt.config.ts` alongside `oxlint.config.ts`. The `oxfmt` factory accepts `OxfmtOptions`
-and returns a native `OxfmtConfig` synchronously. Both types are available from the package root.
-
 ```ts
 // oxfmt.config.ts
 import { oxfmt } from '@lumirelle/code-style'
 
-export default oxfmt({
-  printWidth: 100,
-  sortImports: { newlinesBetween: true },
-  ignorePatterns: ['generated/**'],
-})
+export default oxfmt()
 ```
 
-By default, `oxfmt()` uses a print width of 120, omits semicolons, prefers single quotes,
-places wrapped operators at the start of the line, and sorts Tailwind CSS classes.
-It sorts imports within blank-line partitions (`partitionByNewline: true`) without adding
-blank lines between groups (`newlinesBetween: false`). The example changes the spacing
-while keeping the partitions. Set `sortImports` to `true` for Oxfmt's own sorting defaults
-or `false` to disable sorting.
+`oxlint(options?, ...userConfigs)` returns a thenable [Composer](#composition). The factory
+applies `options` to the built-in blocks, then appends `userConfigs` in the order you pass
+them. You can pass native Oxlint configs, nested arrays, falsy values, or promises.
 
-Arrays replace the corresponding settings, except for `ignorePatterns`. Like Oxlint's `ignores`,
-an array appends to the shared exclusions and a callback replaces them. Use
-`oxfmt({ ignorePatterns: () => [] })` to clear the shared list. Oxfmt still applies its own ignores.
+You can also import these oxlint-related types from the package root: `BlockName`, `Composer`, `ConfigInput`,
+`JsxOptions`, `ModuleOptions`, `OxlintOptions`, `RuleConfig`, `Rules`, `TargetOptions`, and
+`TypeScriptOptions`. The package doesn't re-export helpers from `oxlint-flat-config` or
+`@oxlint-flat-config/composer`.
 
-## Activation and Detection
+`oxfmt(options?)` is just a wrapper with some default options setup for `defineConfig` of `oxfmt`.
+
+You can also import these oxfmt-related types from the package root: `OxfmtOptions`.
+
+## Oxlint Specific Configuration
+
+### Activation and Detection
 
 The factory looks for the nearest `package.json` starting in the directory that contains the
-calling config. It checks only `dependencies` and `devDependencies`. A package installed
-elsewhere in the workspace doesn't count unless that `package.json` lists it.
+calling config. It checks both `dependencies` and `devDependencies`.
 
 | Rules                       | Option       | When the Factory Enables the Rules                                     |
 | --------------------------- | ------------ | ---------------------------------------------------------------------- |
@@ -77,20 +69,21 @@ elsewhere in the workspace doesn't count unless that `package.json` lists it.
 | React and React performance | `react`      | When `package.json` lists `react` or `react-dom`                       |
 | Next.js                     | `nextjs`     | When `package.json` lists `next`                                       |
 | Vue                         | `vue`        | When `package.json` lists `vue`                                        |
-| JSX accessibility           | `jsx`        | When either React or Vue is enabled                                    |
+| JSX                         | `jsx`        | When either React or Vue is enabled                                    |
+| JSX accessibility           | `jsx.a11y`   | When JSX is enabled                                                    |
 | Node.js                     | `node`       | By default, unless you set `node: false`                               |
 | Jest                        | `jest`       | When `package.json` lists `jest`                                       |
 | Vitest                      | `vitest`     | When `package.json` lists `vitest`                                     |
 
 If the factory can't find a `package.json`, it enables only JavaScript and Node.js rules by
-default. A `tsconfig.json` file or a type-aware backend doesn't enable TypeScript rules.
+default.
 
 Each nested config detects dependencies independently. The factory looks for the calling config
 in the call stack, so changing your working directory doesn't change which `package.json` a
 given config uses. See [Scripts and Wrappers](./usage.md#scripts-and-wrappers) if you call
 `oxlint()` from a helper.
 
-## Explicit Toggles
+### Explicit Toggles
 
 Explicit options take precedence over detection. Set an option to `true` or pass an options
 object to enable the corresponding rules. Set it to `false` to disable them.
@@ -107,7 +100,7 @@ export default oxlint({
 })
 ```
 
-This config enables TypeScript rules even if the project doesn't list `typescript`. It disables
+Above example config enables TypeScript rules even if the project doesn't list `typescript`. It disables
 React and Node.js rules but still checks JSX accessibility in `apps/web/**/*.tsx`.
 
 - `javascript` accepts only an object with `overrides`. You can't disable JavaScript rules
@@ -115,25 +108,23 @@ React and Node.js rules but still checks JSX accessibility in `apps/web/**/*.tsx
 - `node` accepts a boolean or `ModuleOptions` with `overrides`. Setting `node: false` leaves
   browser and Node.js globals available.
 - `typescript` accepts a boolean or `TypeScriptOptions` with `overrides` and
-  `overridesTypeAware`. JavaScript overrides don't carry over to TypeScript.
+  `overridesTypeAware`.
 - `react`, `nextjs`, `vue`, `jest`, and `vitest` each accept a boolean or `TargetOptions`
   with `files` and `overrides`.
-- `jsx` accepts a boolean or `JsxOptions`. Use `jsx.a11y` to pass a boolean or `TargetOptions`.
-  Passing `true` or an option object enables accessibility rules unless `jsx.a11y` is `false`;
-  both `jsx: false` and `jsx: { a11y: false }` disable them.
+- `jsx` accepts a boolean or `JsxOptions`.
+  - `jsx.a11y` accepts a boolean or `TargetOptions`. Passing `true` or an option object enables accessibility rules unless `jsx.a11y` is `false`. Both `jsx: false` and `jsx: { a11y: false }` disable the a11y rules.
 
-## Type-Aware Options
+### Type-Aware Options
 
 Set `typeAware: true` to enable type-aware linting. Add `typeCheck: true` if you also want
 TypeScript compiler diagnostics. [Oxlint rejects either option in a nested config](https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect),
 even if you set it to `false`.
 
-For nested configs, use this package in the root config and set `typeAware` on the factory.
-Oxlint must load the root config first. The root and nested configs need a compatible registry
+If you use this package in a nested config, you must use this package in the root config too: some rules are dynamically enabled/disabled based on the type aware linting status, and the root and nested configs need a compatible registry
 protocol and a shared JavaScript context to select the same rules.
 See [Type-Aware Linting](./type-aware.md) for backend setup and known limits.
 
-## Scopes and File Replacement
+### Scopes and File Replacement
 
 The `files` option replaces the default scope for a set of rules. It also changes where the
 factory applies the associated globals, overrides, and exceptions. Only `jsx.a11y`, `react`,
@@ -163,27 +154,23 @@ Oxlint treats `.mjs` and `.mts` as ES modules and `.cjs` and `.cts` as CommonJS.
 
 ### Scripts, Command-Line Tools, and Configuration Files
 
-The factory allows `console` calls and top-level `await` in JavaScript and TypeScript files
+The factory disables `no-console` & `node/no-top-level-await` in JavaScript and TypeScript files
 under any `scripts/` or `cli/` directory, and in files named `cli` with a source extension
-such as `cli.js` or `cli.mts`. The same exceptions apply to `*.config.<ext>` and
-`*.config.*.<ext>` files, including `vite.config.ts` and `vite.config.preview.mts`.
-Scripts and configuration files can also infer local TypeScript function return types.
-Exported functions still follow `typescript/explicit-module-boundary-types`.
-A file named `scripts.ts` outside those directories follows the regular language rules.
+such as `cli.js` or `cli.mts`.
 
-Bin wrappers such as `bin/start.js` and `bin.ts` can import relative paths into `dist/` and
-`node_modules/`. The native rules allow these paths by default.
+The same exceptions apply to `*.config.<ext>` and `*.config.*.<ext>` files, including `vite.config.ts` and `vite.config.preview.mts`.
+
+The factory also disables `typescript/explicit-function-return-type` for scripts and configuration files.
 
 ### Declaration and CommonJS Files
 
-Declaration files (`.d.ts`, `.d.mts`, `.d.cts`) skip `no-unused-vars` even when TypeScript
-is disabled and the JavaScript baseline applies. `typescript/no-require-imports` only applies
-to TypeScript ES modules, so `.js`, `.cjs`, and `.cts` files can use `require()`.
+Declaration files (`.d.ts`, `.d.mts`, `.d.cts`) always skip `no-unused-vars`. `typescript/no-require-imports` only applies to TypeScript ES modules, so `.js`, `.cjs`, and `.cts` files can use `require()`.
 
 ### Next.js Route Exports
 
 The factory allows exports such as `metadata` and `revalidate` only in files that match all
 three patterns: the React scope, the Next.js scope, and `**/app/**/{page,layout,route}.{jsx,tsx}`.
+
 For example, `app/page.tsx` can export `metadata`, but `app/components/Card.tsx` still has to
 follow `react/only-export-components`.
 
@@ -199,12 +186,11 @@ export default oxlint({
 })
 ```
 
-The factory allows nested callbacks, unused expressions such as property assertions,
-top-level `await`, and inferred local TypeScript function return types in test files.
-These exceptions apply to the default test patterns and any enabled runner's custom patterns.
-Changing a runner's `files` keeps the exceptions on conventional test files.
+The factory disables `max-nested-callbacks`, `no-unused-expressions`, `node/no-top-level-await` & `typescript/explicit-function-return-type` in test files.
 
-## Ignores
+These exceptions apply to the default test file patterns and any enabled runner's custom file patterns. Changing a runner's `files` keeps the exceptions on conventional test files, even if they are not included in any runner's file patterns.
+
+### Ignores
 
 Pass an array to extend the [default ignore list](https://github.com/antfu/eslint-config/blob/v9.5.1/src/globs.ts),
 which the package adapts from `GLOB_EXCLUDE` in `@antfu/eslint-config` v9.5.1:
@@ -226,7 +212,7 @@ Oxlint also reads `.gitignore` when it selects files. Removing a pattern from `i
 doesn't cancel a matching entry in `.gitignore`. See
 [Oxlint's ignore file reference](https://oxc.rs/docs/guide/usage/linter/ignore-files.html#default-ignores).
 
-## Override Precedence
+### Override Precedence
 
 When two settings change the same rule, the factory applies them in this order:
 
@@ -264,7 +250,7 @@ export default oxlint({
 })
 ```
 
-## Named Blocks
+### Named Blocks
 
 Use the full block name when you call a Composer method:
 
@@ -286,7 +272,7 @@ Use the full block name when you call a Composer method:
 The factory includes `lumirelle/type-aware` only when you explicitly set `typeAware` or
 `typeCheck`, including when you set either option to `false`.
 
-## Composition
+### Composition
 
 Use `.override()` to edit an existing block and `.append()` to add a new one. This example
 changes a TypeScript rule and allows `console` calls in `legacy/`:
@@ -309,5 +295,38 @@ export default oxlint({
 
 The [Composer](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer)
 also supports `prepend`, `insertBefore`, `insertAfter`, `replace`, `remove`, `overrideRules`,
-and `removeRules`. Composer edits don't change the `typeAware` setting that the factory
-records for nested configs.
+and `removeRules`.
+
+The factory records `typeAware` when `oxlint()` runs and shares that value with nested configs
+in the same process. Composer edits happen afterward and change only the emitted Oxlint
+configuration, not the recorded value. For example, removing `lumirelle/type-aware` with
+`.remove('lumirelle/type-aware')` or appending a block with `options: { typeAware: false }`
+does not change which type-aware rules nested configs select. Pass the desired value
+to `oxlint({ typeAware: ... })` if nested configs should use a different type-aware mode.
+
+## Oxfmt Specific Configuration
+
+### Customize Formatting Behavior
+
+Compared to the default value of oxfmt, `oxfmt()` uses a **print width of 120, omits semicolons, prefers single quotes, places wrapped operators at the start of the line, and sorts Tailwind CSS classes. It also sorts imports within blank-line partitions (`partitionByNewline: true`) without adding blank lines between groups (`newlinesBetween: false`).**
+
+Below example changes the spacing while keeping the sorting blank-line partitions.
+
+> [!Note]
+> Set `sortImports` to `true` for Oxfmt's own sorting defaults or `false` to disable sorting.
+
+```ts
+// oxfmt.config.ts
+import { oxfmt } from '@lumirelle/code-style'
+
+export default oxfmt({
+  printWidth: 100,
+  sortImports: { newlinesBetween: true },
+  ignorePatterns: ['generated/**'],
+})
+```
+
+Like [Oxlint's `ignores`](#ignores), custom `ignorePatterns` array appends to a default global exclusions. You can use the function form `oxfmt({ ignorePatterns: () => [] })` to clear the shared list or do something esle fun.
+
+> [!Note]
+> Oxfmt has it's built-in ignore list, please refer to [the official documentation](https://oxc.rs/docs/guide/usage/formatter/ignore-files.html).

@@ -25,9 +25,8 @@ Set these options only in the root config. [Oxlint rejects either option in a ne
 even if you set it to `false`. The factory includes only the options you specify. If you omit
 both, it leaves out the `lumirelle/type-aware` block.
 
-For a single run, use `oxlint --type-aware .` or `oxlint --type-aware --type-check .`.
-The factory recognizes `--type-aware` as a separate argument before the first `--`, even if
-the config sets `typeAware: false`. The flag doesn't change the configured default.
+For a single run, use `oxlint --type-aware .` or `oxlint --type-aware --type-check .`. The factory can recognizes `--type-aware` as a separate argument before the first `--`, even if the config sets `typeAware: false`.
+
 Oxlint rejects `--type-check` or `typeCheck: true` unless you also enable type-aware linting.
 
 ## Rule Selection
@@ -53,8 +52,8 @@ factory selects.
 
 ## Backend Selection
 
-Use `tsrs` 7.1.0 or later, or `oxlint-tsgolint` 7.1.2000. If you install both, Oxlint prefers
-`tsrs-lint`. To try a specific backend, set `OXLINT_TSGOLINT_PATH` to its executable.
+The version of `oxlint` this package used requires `tsrs` 7.1.0 or later, or `oxlint-tsgolint` 7.1.2000. If you install both, Oxlint prefers `tsrs-lint` (which is bundled with `tsrs` package). To try a specific backend, set `OXLINT_TSGOLINT_PATH` to its executable.
+
 Oxlint needs a backend only for type-aware runs and reports an error if it can't find one.
 
 Installing a backend or adding `tsconfig.json` doesn't enable TypeScript rules or type-aware
@@ -66,8 +65,11 @@ linting. Missing declaration files can cause `typescript/TS2307` and prevent the
 checking imported types.
 
 Oxlint still checks the syntax of files outside your `tsconfig.json` include patterns.
-The backend can use a fallback program for some type-aware checks, but it may lack the type
-information it needs to resolve imports.
+The backend can use an inferred fallback program for some type-aware checks, but it may lack
+the project's compiler options, ambient declarations, and type information needed to resolve
+imports. See [Type-Aware Linting](https://oxc.rs/docs/guide/usage/linter/type-aware.html),
+[tsgolint #1605](https://github.com/oxc-project/tsgolint/issues/1605), and
+[tsgolint #1242](https://github.com/oxc-project/tsgolint/issues/1242).
 
 ## Nested Configs and the Shared Registry
 
@@ -97,8 +99,7 @@ pass `--type-aware`. Check the following if your results differ between runs:
 - **Evaluation order:** If Oxlint loads a child config first, the root setting isn't available yet.
   Running Oxlint from a child directory can skip the root config entirely.
 - **Isolated contexts:** Workers and separate JavaScript runtimes can't read each other's settings.
-- **Protocol mismatch:** Package copies that use different registry protocols can't share settings.
-  The protocol version, rather than the package version, determines compatibility.
+- **Protocol mismatch:** Package copies that use different registry protocols can't share settings. The protocol version determines compatibility.
 - **Wrappers:** A script can hide the calling config's location or drop CLI flags. Call the factory
   in the root config and [forward the flags](./usage.md#scripts-and-wrappers).
 - **Editors and Composer:** The factory records the options you pass to `oxlint()`. Later Composer

@@ -1,6 +1,6 @@
 # Migrating to Oxlint
 
-The previous major version shared a config between ESLint and Oxlint. This version uses
+The previous major version (`@lumirelle/linter-config@0.1.x`) shared a config between ESLint and Oxlint. This version uses
 Oxlint for linting and Oxfmt for formatting. There is no compatibility layer or codemod, so update your dependencies, imports,
 and config together.
 
@@ -33,7 +33,7 @@ Remove the old plugin bundles and install `@lumirelle/code-style` with its requi
 
 ```sh
 nub remove -D @lumirelle/linter-plugins-eslint @lumirelle/linter-plugins-oxlint eslint
-nub add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
+nub add -D @lumirelle/code-style oxlint oxfmt
 
 # For type-aware linting, install one backend.
 nub add -D tsrs
@@ -56,6 +56,7 @@ and `devDependencies` from the nearest `package.json` to
 ## Root Entry Imports
 
 Replace imports from `./eslint` and `./oxlint` with an import from the package root.
+
 **Breaking change:** The package no longer has a default export. Change `import oxlint` to
 `import { oxlint }` and keep `export default oxlint()` in your config file. Import types such as
 `OxlintOptions`, `Rules`, and `TargetOptions` from `@lumirelle/code-style` as well.
@@ -91,7 +92,7 @@ you still need into `oxlint.config.ts`. For example, your old config might have 
 
 ```ts
 // Before: linter.config.ts
-import type { Options } from '@lumirelle/code-style'
+import type { Options } from '@lumirelle/linter-config'
 
 export const options = {
   type: 'lib',
@@ -129,18 +130,18 @@ for each file without merging in the parent config.
 
 ### Languages, Frameworks, and Test Runners
 
-| Previous option                                      | How to migrate                                                                                                                                                                          |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type: 'lib' \| 'app'`                               | Remove `type`. If your app doesn't require explicit return types, disable `typescript/explicit-function-return-type` in `overrides.typescript`.                                         |
-| `javascript`                                         | Use `javascript.overrides` to customize individual rules. You can't disable JavaScript rules as a group.                                                                                |
-| `typescript: true \| false`                          | Keep the boolean. With `false`, the factory applies JavaScript rules to TypeScript and component files.                                                                                 |
-| `typescript.tsconfigPath`, `typescript.erasableOnly` | Remove both options. Keep your `tsconfig.json` and project references. The backend resolves the project automatically.                                                                  |
-| `node`                                               | Keep the boolean or pass `{ overrides }`. The factory enables Node.js rules by default. Setting `node: false` leaves browser and Node.js globals available.                             |
-| `react`, `nextjs`                                    | Keep the booleans or pass `{ files, overrides }`. The factory detects React from `react` or `react-dom` and Next.js from `next`.                                                        |
-| `jsx`                                                | Use `jsx.a11y` for accessibility rules. The factory enables them when either React or Vue is enabled. Set `jsx: false` to disable them.                                                 |
-| `vue.a11y`, `vue.vueVersion`, `vue.sfcBlocks`        | Remove `vueVersion` and `sfcBlocks`. Move accessibility settings to `jsx.a11y`. Include `.vue` in `jsx.a11y.files` if needed, since the default pattern matches only JSX and TSX files. |
-| `test`                                               | Use `jest` and `vitest` separately. Each accepts a boolean or `{ files, overrides }`. If you use both runners, [split their file patterns](./configuration.md#jest-and-vitest).         |
-| `svelte`, `astro`, `componentExts`                   | Remove these options. Oxlint extracts scripts from Svelte and Astro files and frontmatter from Astro pages. See [Component Paths](#known-limits-and-component-paths).                   |
+| Previous option                                      | How to migrate                                                                                                                                                                            |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type: 'lib' \| 'app'`                               | Remove `type`. If your app doesn't require explicit return types, disable `typescript/explicit-function-return-type` in `overrides.typescript`.                                           |
+| `javascript`                                         | Use `javascript.overrides` to customize individual rules. You can't disable JavaScript rules as a group.                                                                                  |
+| `typescript: true \| false`                          | Keep the boolean. With `false`, the factory applies JavaScript rules to TypeScript and component files.                                                                                   |
+| `typescript.tsconfigPath`, `typescript.erasableOnly` | Remove both options. Keep your `tsconfig.json` and project references. The backend resolves the project automatically.                                                                    |
+| `node`                                               | Keep the boolean or pass `{ overrides }`. The factory enables Node.js rules by default. Setting `node: false` leaves browser and Node.js globals available.                               |
+| `react`, `nextjs`                                    | Keep the booleans or pass `{ files, overrides }`. The factory detects React from `react` or `react-dom` and Next.js from `next`.                                                          |
+| `jsx`                                                | Use `jsx.a11y` for accessibility rules. The factory enables them when either React or Vue is enabled. Set `jsx: false` to disable them.                                                   |
+| `vue.a11y`, `vue.vueVersion`, `vue.sfcBlocks`        | Remove or comment them, because the support for vue template linting is still in progress now.                                                                                            |
+| `test`                                               | Use `jest` and `vitest` separately. Each accepts a boolean or `{ files, overrides }`. If you use both runners, [split their file patterns](./configuration.md#jest-and-vitest).           |
+| `svelte`, `astro`, `componentExts`                   | Remove or comment these options. Oxlint extracts scripts from Svelte and Astro files and frontmatter from Astro pages, and the support for the template linting is still in progress now. |
 
 ### Project Settings
 
@@ -404,7 +405,7 @@ Move formatting preferences from the old `stylistic` and `formatters` options to
 
 ```sh
 oxlint --fix
-oxfmt --write
+oxfmt
 ```
 
 In CI, replace the old ESLint and formatting checks with:

@@ -4,7 +4,7 @@ layout: home
 hero:
   name: '@lumirelle/code-style'
   text: Opinionated code style configuration for Oxlint and Oxfmt
-  tagline: Start with rules that match your dependencies, then customize them for each package or file.
+  tagline: Opnionated, but out-of-box.
   actions:
     - theme: brand
       text: Get Started
@@ -13,16 +13,16 @@ hero:
       text: Configuration
       link: /guide/configuration
 features:
-  - title: Automatic Detection
-    details: Each config uses the nearest package.json to enable rules for TypeScript, React, Next.js, Vue, Jest, and Vitest.
-  - title: File-Specific Rules
-    details: Apply different rules to Jest and Vitest suites, or make an exception for legacy code without changing the rest of your project.
-  - title: Optional Type-Aware Linting
-    details: Enable type-aware rules for the whole workspace and choose whether Oxlint also reports TypeScript compiler errors.
+  - title: Modern & high performance toolchains
+    details: Based on oxlint & oxfmt, the modern high performance linting & formatting tools built in Rust, which are produced by the OXC team.
+  - title: Out-of-box
+    details: Based on oxlint & oxfmt, we support all languages that they natively supports, with strict and as reasonable as possible default options.
 ---
 
 > [!CAUTION]
-> This major version is still in alpha testing. Its API and default rules may change.
+> This major version is still in alpha testing. Its API and default options may change.
+>
+> If you run into a problem, please [open an issue](https://github.com/lumirelle/code-style/issues/new/choose) or submit a pull request.
 
-Upgrading from the previous major version? Follow the [migration guide](/guide/migration)
+Upgrading from the previous major version (`@lumirelle/linter-config`)? Follow the [migration guide](/guide/migration)
 to update your imports, options, and rule IDs.

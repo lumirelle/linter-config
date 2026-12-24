@@ -22,15 +22,7 @@ run = 'nub install'
 auto = true
 
 [monorepo]
-config_roots = [
-  "benchmark",
-  "docs",
-  "packages/*",
-  # Stack examples and their nested packages
-  "playground",
-  "playground/*",
-  "playground/monorepo/packages/*",
-]
+config_roots = ["benchmark", "docs", "packages/*", "playground", "playground/*", "playground/monorepo/packages/*"]
 lockfile = true
 
 [env]

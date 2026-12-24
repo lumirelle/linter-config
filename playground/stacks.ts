@@ -1,8 +1,8 @@
-import type { OxlintConfig } from 'oxlint'
 import { existsSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import type { OxlintConfig } from 'oxlint'
 
 const PLAYGROUND_DIRECTORY = import.meta.dirname
 
@@ -55,12 +55,12 @@ export function createStackCatalog(directory = PLAYGROUND_DIRECTORY): StackCatal
   return {
     directory,
     list: async () => discoverStacks(directory),
-    resolve: async name => {
+    resolve: async (name) => {
       const examples = await discoverStacks(directory)
-      const match = examples.find(example => example.name === name)
+      const match = examples.find((example) => example.name === name)
       if (!match) {
         const registered = examples
-          .map(example => example.name)
+          .map((example) => example.name)
           .toSorted()
           .join(', ')
         throw new Error(`Unknown example stack "${name}". Registered stacks: ${registered}`)

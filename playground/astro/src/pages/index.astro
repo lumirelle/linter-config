@@ -2,12 +2,17 @@
 const title = 'Astro Stack example'
 const entries = ['frontmatter', 'eligible script']
 ---
+
 <main>
   <h1>{title}</h1>
   <ul>
-    {entries.map(entry => <li>{entry}</li>)}
+    {entries.map((entry) => (
+      <li>{entry}</li>
+    ))}
   </ul>
-  <button type="button" data-action="increment">Increment</button>
+  <button type="button" data-action="increment">
+    Increment
+  </button>
 </main>
 <script>
   const button = document.querySelector('[data-action="increment"]')

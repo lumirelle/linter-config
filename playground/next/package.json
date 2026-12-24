@@ -1,7 +1,7 @@
 {
   "name": "@lumirelle/example-next",
-  "type": "module",
   "private": true,
+  "type": "module",
   "devDependencies": {
     "@lumirelle/linter-config": "workspace:*",
     "@lumirelle/tsconfig": "catalog:types",

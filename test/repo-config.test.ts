@@ -1,9 +1,9 @@
-import type { OxlintConfig } from 'oxlint'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import type { OxlintConfig } from 'oxlint'
 import { describe, expect, it } from 'vitest'
 import { OXLINT_BIN as oxlintBin, REPO_ROOT as root } from '../scripts/tooling'
 
@@ -37,14 +37,7 @@ describe("the repository's native self-hosting configuration", () => {
   it('lints the repository cleanly with warnings denied', () => {
     const result = spawnSync(
       process.execPath,
-      [
-        oxlintBin,
-        '--config',
-        join(root, 'oxlint.config.ts'),
-        '--type-aware',
-        '--deny-warnings',
-        '.',
-      ],
+      [oxlintBin, '--config', join(root, 'oxlint.config.ts'), '--type-aware', '--deny-warnings', '.'],
       {
         cwd: root,
         encoding: 'utf8',

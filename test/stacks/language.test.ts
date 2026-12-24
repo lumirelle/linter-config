@@ -1,12 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { lintNativeWorkspace, nativeBackendEnvironment } from '../../packages/config/test/helpers/native-oxlint'
 import { lintStackExample } from '../../playground/stack-harness'
 import { loadStackConfig, resolveStackExample } from '../../playground/stacks'
-import {
-  lintNativeWorkspace,
-  nativeBackendEnvironment,
-} from '../../packages/config/test/helpers/native-oxlint'
 
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'stacks')
 const TSRS_ENV = nativeBackendEnvironment('tsrs')
@@ -16,13 +13,8 @@ function lintFixture(name: string, patterns: string[] = ['.']) {
   return lintNativeWorkspace(directory, patterns, directory, TSRS_ENV)
 }
 
-function diagnosticsFor(
-  result: { diagnostics: { file: string; ruleId: string }[] },
-  file: string,
-): string[] {
-  return result.diagnostics
-    .filter(diagnostic => diagnostic.file === file)
-    .map(diagnostic => diagnostic.ruleId)
+function diagnosticsFor(result: { diagnostics: { file: string; ruleId: string }[] }, file: string): string[] {
+  return result.diagnostics.filter((diagnostic) => diagnostic.file === file).map((diagnostic) => diagnostic.ruleId)
 }
 
 describe('the vanilla JavaScript Stack example', () => {
@@ -36,9 +28,9 @@ describe('the vanilla JavaScript Stack example', () => {
     for (const file of ['src/index.js', 'src/format.js', 'src/legacy.cjs', 'src/constants.mjs']) {
       expect(existsSync(join(example.directory, file)), file).toBe(true)
     }
-    const nestedManifest = JSON.parse(
-      readFileSync(join(example.directory, 'commonjs', 'package.json'), 'utf8'),
-    ) as { type?: string }
+    const nestedManifest = JSON.parse(readFileSync(join(example.directory, 'commonjs', 'package.json'), 'utf8')) as {
+      type?: string
+    }
     expect(nestedManifest.type).toBe('commonjs')
     expect(existsSync(join(example.directory, 'commonjs', 'oxlint.config.mts'))).toBe(true)
     expect(existsSync(join(example.directory, 'commonjs', 'src', 'index.js'))).toBe(true)
@@ -65,9 +57,7 @@ describe('the vanilla JavaScript Stack example', () => {
     expect(diagnosticsFor(result, 'commonjs/src/exports-assign.js')).toEqual(
       expect.arrayContaining(['node/exports-style', 'node/no-exports-assign']),
     )
-    expect(diagnosticsFor(result, 'commonjs/src/exports-assign.js')).not.toContain(
-      'unicorn/prefer-module',
-    )
+    expect(diagnosticsFor(result, 'commonjs/src/exports-assign.js')).not.toContain('unicorn/prefer-module')
     expect(diagnosticsFor(result, 'commonjs/src/clean.js')).toEqual([])
   })
 })
@@ -88,9 +78,7 @@ describe('the TypeScript Stack example', () => {
       include?: string[]
       exclude?: string[]
     }
-    const test = JSON.parse(
-      readFileSync(join(example.directory, 'tsconfig.test.json'), 'utf8'),
-    ) as {
+    const test = JSON.parse(readFileSync(join(example.directory, 'tsconfig.test.json'), 'utf8')) as {
       include?: string[]
     }
 
@@ -98,12 +86,8 @@ describe('the TypeScript Stack example', () => {
     expect(manifest.devDependencies?.tsrs).toBeDefined()
     expect(config).toMatch(/typeAware:\s*true/u)
     expect(tsconfig.files).toEqual([])
-    expect(tsconfig.references?.map(reference => reference.path)).toEqual(
-      expect.arrayContaining([
-        './tsconfig.lib.json',
-        './tsconfig.test.json',
-        './tsconfig.node.json',
-      ]),
+    expect(tsconfig.references?.map((reference) => reference.path)).toEqual(
+      expect.arrayContaining(['./tsconfig.lib.json', './tsconfig.test.json', './tsconfig.node.json']),
     )
     expect(lib.extends).toBe('@lumirelle/tsconfig/ts')
     expect(lib.include).toContain('src/**/*')
@@ -216,12 +200,10 @@ describe('the monorepo Stack example', () => {
       expect(existsSync(join(example.directory, file)), file).toBe(true)
     }
 
-    const core = JSON.parse(
-      readFileSync(join(example.directory, 'packages/core/package.json'), 'utf8'),
-    ) as { devDependencies?: Record<string, string> }
-    const cli = JSON.parse(
-      readFileSync(join(example.directory, 'packages/cli/package.json'), 'utf8'),
-    ) as {
+    const core = JSON.parse(readFileSync(join(example.directory, 'packages/core/package.json'), 'utf8')) as {
+      devDependencies?: Record<string, string>
+    }
+    const cli = JSON.parse(readFileSync(join(example.directory, 'packages/cli/package.json'), 'utf8')) as {
       dependencies?: Record<string, string>
       devDependencies?: Record<string, string>
     }
@@ -236,14 +218,12 @@ describe('the monorepo Stack example', () => {
       expect(readFileSync(join(example.directory, config), 'utf8')).not.toMatch(/typeAware/u)
     }
 
-    const rootTsconfig = JSON.parse(
-      readFileSync(join(example.directory, 'tsconfig.json'), 'utf8'),
-    ) as {
+    const rootTsconfig = JSON.parse(readFileSync(join(example.directory, 'tsconfig.json'), 'utf8')) as {
       files?: string[]
       references?: { path: string }[]
     }
     expect(rootTsconfig.files).toEqual([])
-    expect(rootTsconfig.references?.map(reference => reference.path)).toEqual(
+    expect(rootTsconfig.references?.map((reference) => reference.path)).toEqual(
       expect.arrayContaining([
         './packages/core/tsconfig.lib.json',
         './packages/core/tsconfig.test.json',
@@ -306,29 +286,13 @@ describe('the monorepo Stack example', () => {
 
     expect(result.status).toBe(1)
     expect(diagnosticsFor(result, 'tests/jest/basic.test.js')).toContain('jest/no-disabled-tests')
-    expect(diagnosticsFor(result, 'tests/jest/basic.test.js')).not.toContain(
-      'vitest/no-disabled-tests',
-    )
-    expect(diagnosticsFor(result, 'tests/vitest/basic.test.js')).toContain(
-      'vitest/no-disabled-tests',
-    )
-    expect(diagnosticsFor(result, 'tests/vitest/basic.test.js')).not.toContain(
-      'jest/no-disabled-tests',
-    )
-    expect(diagnosticsFor(result, 'packages/core/src/core.test.ts')).toContain(
-      'vitest/no-disabled-tests',
-    )
-    expect(diagnosticsFor(result, 'packages/core/src/core.test.ts')).not.toContain(
-      'jest/no-disabled-tests',
-    )
-    expect(diagnosticsFor(result, 'packages/core/src/types.ts')).toContain(
-      'typescript/no-explicit-any',
-    )
-    expect(diagnosticsFor(result, 'packages/cli/src/cli.test.js')).toContain(
-      'jest/no-disabled-tests',
-    )
-    expect(diagnosticsFor(result, 'packages/cli/src/cli.test.js')).not.toContain(
-      'vitest/no-disabled-tests',
-    )
+    expect(diagnosticsFor(result, 'tests/jest/basic.test.js')).not.toContain('vitest/no-disabled-tests')
+    expect(diagnosticsFor(result, 'tests/vitest/basic.test.js')).toContain('vitest/no-disabled-tests')
+    expect(diagnosticsFor(result, 'tests/vitest/basic.test.js')).not.toContain('jest/no-disabled-tests')
+    expect(diagnosticsFor(result, 'packages/core/src/core.test.ts')).toContain('vitest/no-disabled-tests')
+    expect(diagnosticsFor(result, 'packages/core/src/core.test.ts')).not.toContain('jest/no-disabled-tests')
+    expect(diagnosticsFor(result, 'packages/core/src/types.ts')).toContain('typescript/no-explicit-any')
+    expect(diagnosticsFor(result, 'packages/cli/src/cli.test.js')).toContain('jest/no-disabled-tests')
+    expect(diagnosticsFor(result, 'packages/cli/src/cli.test.js')).not.toContain('vitest/no-disabled-tests')
   })
 })

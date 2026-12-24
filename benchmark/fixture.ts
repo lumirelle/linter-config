@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
@@ -87,9 +79,7 @@ export function findInheritedConfig(directory: string): string | undefined {
 export function assertNoInheritedConfigs(directory: string): void {
   const inherited = findInheritedConfig(directory)
   if (inherited) {
-    throw new Error(
-      `Inherited Oxlint configuration would affect the benchmark fixture: ${inherited}`,
-    )
+    throw new Error(`Inherited Oxlint configuration would affect the benchmark fixture: ${inherited}`)
   }
 }
 
@@ -98,9 +88,7 @@ export function resolveBuiltProject(): BuiltProject {
   const { directory, manifest } = packageLocation('@lumirelle/linter-config')
   const entryPath = join(directory, 'dist', 'index.mjs')
   if (!existsSync(entryPath)) {
-    throw new Error(
-      `Missing built public Root entry at ${entryPath}; run \`mise run build\` before the benchmark.`,
-    )
+    throw new Error(`Missing built public Root entry at ${entryPath}; run \`mise run build\` before the benchmark.`)
   }
   return {
     packageDirectory: directory,

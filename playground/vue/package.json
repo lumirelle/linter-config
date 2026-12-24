@@ -1,7 +1,7 @@
 {
   "name": "@lumirelle/example-vue",
-  "type": "module",
   "private": true,
+  "type": "module",
   "dependencies": {
     "vue": "catalog:docs"
   },

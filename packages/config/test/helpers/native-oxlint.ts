@@ -1,12 +1,12 @@
-import type { OxlintProcessResult } from '../../../../scripts/oxlint-report'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
-import { OXLINT_BIN, PACKAGE_ENTRY_PATH } from '../../../../scripts/tooling'
+import type { OxlintProcessResult } from '../../../../scripts/oxlint-report'
 import { normalizeOxlintReport, parseOxlintReportJson } from '../../../../scripts/oxlint-report'
+import { OXLINT_BIN, PACKAGE_ENTRY_PATH } from '../../../../scripts/tooling'
 import { scratchDirectory } from './oxlint-binary'
 
 /** The built public Root entry consumed by external fixtures through the package contract. */
@@ -16,7 +16,7 @@ export const PACKAGE_ENTRY_URL = pathToFileURL(PACKAGE_ENTRY_PATH).href
 export type NativeBackend = 'tsrs' | 'oxlint-tsgolint'
 
 const BACKEND_BINARIES: Record<NativeBackend, string> = {
-  'tsrs': 'tsrs-lint',
+  tsrs: 'tsrs-lint',
   'oxlint-tsgolint': 'tsgolint',
 }
 
@@ -119,14 +119,9 @@ export function lintNativeProject(
   patterns: string[] = ['src'],
   env?: NodeJS.ProcessEnv,
 ): LintResult {
-  return lintNativeWorkspace(
-    directory,
-    ['--config', join(directory, 'oxlint.config.mjs'), ...patterns],
-    directory,
-    env,
-  )
+  return lintNativeWorkspace(directory, ['--config', join(directory, 'oxlint.config.mjs'), ...patterns], directory, env)
 }
 
 export function ruleIdsFor(result: LintResult, file: string): string[] {
-  return result.diagnostics.filter(item => item.file === file).map(item => item.ruleId)
+  return result.diagnostics.filter((item) => item.file === file).map((item) => item.ruleId)
 }

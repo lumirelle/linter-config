@@ -1,22 +1,9 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createCorpus } from './corpus'
-import {
-  assertNoInheritedConfigs,
-  createCorpusFixture,
-  findInheritedConfig,
-  resolveBuiltProject,
-} from './fixture'
+import { assertNoInheritedConfigs, createCorpusFixture, findInheritedConfig, resolveBuiltProject } from './fixture'
 
 const temporaryDirectories: string[] = []
 
@@ -80,9 +67,7 @@ describe('benchmark fixture isolation and construction', () => {
       expect(existsSync(join(fixture.directory, 'src', name))).toBe(true)
     }
     expect(
-      existsSync(
-        join(fixture.directory, 'node_modules', '@lumirelle', 'linter-config', 'dist', 'index.mjs'),
-      ),
+      existsSync(join(fixture.directory, 'node_modules', '@lumirelle', 'linter-config', 'dist', 'index.mjs')),
     ).toBe(true)
 
     fixture.remove()

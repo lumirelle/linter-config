@@ -53,8 +53,8 @@ describe('benchmark smoke run and evidence document', () => {
       expect(sample.ms).toBeGreaterThan(0)
     }
     for (const phase of ['fresh', 'warm'] as const) {
-      const phaseSamples = evidence.rawSamples.filter(sample => sample.phase === phase)
-      expect(phaseSamples.map(sample => sample.arm)).toEqual([...ARM_NAMES])
+      const phaseSamples = evidence.rawSamples.filter((sample) => sample.phase === phase)
+      expect(phaseSamples.map((sample) => sample.arm)).toEqual([...ARM_NAMES])
       for (const arm of ARM_NAMES) {
         const stats = evidence.summary[phase].arms[arm]
         expect(stats.count).toBe(1)

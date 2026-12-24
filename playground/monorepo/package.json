@@ -1,10 +1,10 @@
 {
   "name": "@lumirelle/example-monorepo",
-  "type": "module",
   "private": true,
   "workspaces": [
     "packages/*"
   ],
+  "type": "module",
   "devDependencies": {
     "@jest/globals": "catalog:test",
     "@lumirelle/linter-config": "workspace:*",

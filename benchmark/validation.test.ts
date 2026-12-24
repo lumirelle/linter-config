@@ -15,9 +15,7 @@ function report(overrides: Record<string, unknown> = {}): string {
 
 describe('validates Oxlint benchmark results before accepting timings', () => {
   it('accepts a clean, complete report and returns its validated counts', () => {
-    expect(
-      validateOxlintResult({ status: 0, stdout: `  ${report()}\n`, stderr: '' }, context),
-    ).toEqual({
+    expect(validateOxlintResult({ status: 0, stdout: `  ${report()}\n`, stderr: '' }, context)).toEqual({
       files: 1000,
       diagnostics: 0,
     })
@@ -25,10 +23,7 @@ describe('validates Oxlint benchmark results before accepting timings', () => {
 
   it('rejects a process launch error', () => {
     expect(() =>
-      validateOxlintResult(
-        { status: null, stdout: '', stderr: '', error: new Error('ETIMEDOUT') },
-        context,
-      ),
+      validateOxlintResult({ status: null, stdout: '', stderr: '', error: new Error('ETIMEDOUT') }, context),
     ).toThrow(/fresh round 0 arm project.*process error.*ETIMEDOUT/u)
   })
 
@@ -46,29 +41,26 @@ describe('validates Oxlint benchmark results before accepting timings', () => {
   })
 
   it('rejects malformed JSON', () => {
-    expect(() =>
-      validateOxlintResult({ status: 0, stdout: '{not json', stderr: '' }, context),
-    ).toThrow(/invalid JSON report/u)
+    expect(() => validateOxlintResult({ status: 0, stdout: '{not json', stderr: '' }, context)).toThrow(
+      /invalid JSON report/u,
+    )
   })
 
   it('rejects a report without the required fields', () => {
-    expect(() =>
-      validateOxlintResult({ status: 0, stdout: '{"diagnostics":[]}', stderr: '' }, context),
-    ).toThrow(/malformed report/u)
+    expect(() => validateOxlintResult({ status: 0, stdout: '{"diagnostics":[]}', stderr: '' }, context)).toThrow(
+      /malformed report/u,
+    )
   })
 
   it('rejects a nonzero exit status even when the report looks clean', () => {
-    expect(() =>
-      validateOxlintResult({ status: 2, stdout: report(), stderr: 'boom' }, context),
-    ).toThrow(/exited with status 2/u)
+    expect(() => validateOxlintResult({ status: 2, stdout: report(), stderr: 'boom' }, context)).toThrow(
+      /exited with status 2/u,
+    )
   })
 
   it('rejects a wrong file count', () => {
     expect(() =>
-      validateOxlintResult(
-        { status: 0, stdout: report({ number_of_files: 999 }), stderr: '' },
-        context,
-      ),
+      validateOxlintResult({ status: 0, stdout: report({ number_of_files: 999 }), stderr: '' }, context),
     ).toThrow(/expected 1000 files.*examined 999/u)
   })
 

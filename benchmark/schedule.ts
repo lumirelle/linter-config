@@ -25,10 +25,7 @@ export const ORDERS: readonly (readonly Arm[])[] = [
 ]
 
 /** Returns the arm order for a zero-based round index, wrapping across the six orders. */
-export function orderForRound(
-  round: number,
-  orders: readonly (readonly Arm[])[] = ORDERS,
-): readonly Arm[] {
+export function orderForRound(round: number, orders: readonly (readonly Arm[])[] = ORDERS): readonly Arm[] {
   if (!Number.isInteger(round) || round < 0) {
     throw new Error(`Round index must be a non-negative integer, received ${round}.`)
   }

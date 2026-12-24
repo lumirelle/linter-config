@@ -1,9 +1,9 @@
-import type { NativeBackend } from './helpers/native-oxlint'
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 import { configSource } from './helpers/effective-config'
+import type { NativeBackend } from './helpers/native-oxlint'
 import {
   createNativeProject,
   lintNativeProject,
@@ -44,8 +44,8 @@ function linesFor(
   ruleId: string,
 ): number[] {
   return result.diagnostics
-    .filter(diagnostic => diagnostic.file === file && diagnostic.ruleId === ruleId)
-    .map(diagnostic => diagnostic.line)
+    .filter((diagnostic) => diagnostic.file === file && diagnostic.ruleId === ruleId)
+    .map((diagnostic) => diagnostic.line)
 }
 
 const FLOATING_AND_ASSIGNMENT = `export function load(): Promise<number> {
@@ -62,7 +62,7 @@ export function assignment(): number {
 }
 `
 
-describe.each(BACKENDS)('semantic backend integration with %s', backend => {
+describe.each(BACKENDS)('semantic backend integration with %s', (backend) => {
   const env = nativeBackendEnvironment(backend)
 
   it('distinguishes floating promises from compiler assignment diagnostics', () => {
@@ -81,8 +81,7 @@ describe.each(BACKENDS)('semantic backend integration with %s', backend => {
       expect(linesFor(result, 'src/sample.ts', 'typescript/no-floating-promises')).toEqual([6])
       expect(
         result.diagnostics.filter(
-          diagnostic =>
-            diagnostic.file === 'src/sample.ts' && /^typescript\/TS\d+$/u.test(diagnostic.ruleId),
+          (diagnostic) => diagnostic.file === 'src/sample.ts' && /^typescript\/TS\d+$/u.test(diagnostic.ruleId),
         ),
       ).toEqual([])
     } finally {
@@ -183,27 +182,14 @@ describe.each(BACKENDS)('semantic backend integration with %s', backend => {
       const modulesDirectory = join(fixture.directory, 'node_modules')
       mkdirSync(modulesDirectory, { recursive: true })
       // A package import resolved through the declaration output and project references.
-      createPackageLink(
-        join(modulesDirectory, 'models'),
-        join(fixture.directory, 'packages/models'),
-      )
+      createPackageLink(join(modulesDirectory, 'models'), join(fixture.directory, 'packages/models'))
 
-      const result = lintNativeProject(
-        fixture.directory,
-        ['packages/models/src', 'packages/app/src'],
-        env,
-      )
+      const result = lintNativeProject(fixture.directory, ['packages/models/src', 'packages/app/src'], env)
       expect(result.status).toBe(1)
       expect(result.files).toBe(3)
-      expect(ruleIdsFor(result, 'packages/models/src/index.ts')).toContain(
-        'typescript/only-throw-error',
-      )
-      expect(ruleIdsFor(result, 'packages/app/src/main.ts')).toContain(
-        'typescript/no-floating-promises',
-      )
-      expect(ruleIdsFor(result, 'packages/app/src/clean.ts')).not.toContain(
-        'typescript/no-floating-promises',
-      )
+      expect(ruleIdsFor(result, 'packages/models/src/index.ts')).toContain('typescript/only-throw-error')
+      expect(ruleIdsFor(result, 'packages/app/src/main.ts')).toContain('typescript/no-floating-promises')
+      expect(ruleIdsFor(result, 'packages/app/src/clean.ts')).not.toContain('typescript/no-floating-promises')
     } finally {
       fixture.remove()
     }
@@ -214,8 +200,7 @@ describe.each(BACKENDS)('semantic backend integration with %s', backend => {
       'lumirelle-backend-declarations-',
       configSource({ typescript: true, node: false, typeAware: true, typeCheck: true }),
       {
-        'src/main.ts':
-          "import { load } from 'models'\n\nexport function main(): void {\n  load()\n}\n",
+        'src/main.ts': "import { load } from 'models'\n\nexport function main(): void {\n  load()\n}\n",
         'models/package.json': JSON.stringify({
           name: 'models',
           type: 'module',
@@ -223,8 +208,7 @@ describe.each(BACKENDS)('semantic backend integration with %s', backend => {
             '.': { types: './dist/index.d.ts', default: './dist/index.js' },
           },
         }),
-        'models/src/index.ts':
-          'export function load(): Promise<number> {\n  return Promise.resolve(1)\n}\n',
+        'models/src/index.ts': 'export function load(): Promise<number> {\n  return Promise.resolve(1)\n}\n',
         'tsconfig.json': TSCONFIG,
       },
       TYPESCRIPT_MANIFEST,
@@ -260,8 +244,7 @@ describe.each(BACKENDS)('semantic backend integration with %s', backend => {
       configSource({ typescript: true, node: false, typeAware: true }),
       {
         'src/inside.ts': 'export function inside(): void {\n  Promise.resolve(1)\n  debugger\n}\n',
-        'other/outside.ts':
-          'export function outside(): void {\n  Promise.resolve(1)\n  debugger\n}\n',
+        'other/outside.ts': 'export function outside(): void {\n  Promise.resolve(1)\n  debugger\n}\n',
         'tsconfig.json': TSCONFIG,
       },
       TYPESCRIPT_MANIFEST,
@@ -302,22 +285,13 @@ describe('type-check and missing-backend behavior', () => {
       try {
         const result = runNativeOxlint(
           fixture.directory,
-          [
-            '--format',
-            'json',
-            ...scenario.args,
-            '--config',
-            join(fixture.directory, 'oxlint.config.mjs'),
-            'src',
-          ],
+          ['--format', 'json', ...scenario.args, '--config', join(fixture.directory, 'oxlint.config.mjs'), 'src'],
           fixture.directory,
         )
         expect(result.status).toBe(1)
         const output = `${result.stdout}${result.stderr}`
         expect(output).toContain('The `--type-check` option requires type-aware linting.')
-        expect(output).toContain(
-          'Use `--type-aware --type-check` or enable `options.typeAware` in your config.',
-        )
+        expect(output).toContain('Use `--type-aware --type-check` or enable `options.typeAware` in your config.')
       } finally {
         fixture.remove()
       }

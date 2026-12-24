@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 /** A counter component with accessible markup and an explicit button type. */
 export default function App(): ReactNode {
   const [count, setCount] = useState(0)
-  const increment = useCallback(() => setCount(current => current + 1), [])
+  const increment = useCallback(() => setCount((current) => current + 1), [])
 
   return (
     <main className="flex flex-col items-center gap-4 p-8">

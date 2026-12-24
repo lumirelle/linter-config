@@ -40,7 +40,7 @@ describe('the repository tooling after the native cutover', () => {
     const taskFiles = [
       'mise.toml',
       'hk.pkl',
-      ...readdirSync(join(root, '.github/workflows')).map(name => `.github/workflows/${name}`),
+      ...readdirSync(join(root, '.github/workflows')).map((name) => `.github/workflows/${name}`),
     ]
     for (const file of taskFiles) {
       const contents = read(file)

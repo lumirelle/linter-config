@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  ARM_NAMES,
-  FRESH_ROUNDS,
-  ORDERS,
-  WARM_ROUNDS,
-  orderForRound,
-  ordersForRounds,
-} from './schedule'
+import { ARM_NAMES, FRESH_ROUNDS, ORDERS, WARM_ROUNDS, orderForRound, ordersForRounds } from './schedule'
 
 function permutations<T>(values: readonly T[]): T[][] {
   if (values.length <= 1) {
@@ -30,7 +23,7 @@ describe('benchmark rotation and repetition schedule', () => {
   it('rotates every one of the six arm orders exactly once in fresh rounds', () => {
     expect(FRESH_ROUNDS).toBe(6)
     expect(ORDERS).toHaveLength(6)
-    expect(new Set(ORDERS.map(order => order.join('-'))).size).toBe(6)
+    expect(new Set(ORDERS.map((order) => order.join('-'))).size).toBe(6)
     expect(sortedOrders(ORDERS)).toEqual(sortedOrders(permutations(ARM_NAMES)))
     expect(sortedOrders(ordersForRounds(FRESH_ROUNDS))).toEqual(sortedOrders(ORDERS))
   })
@@ -38,7 +31,7 @@ describe('benchmark rotation and repetition schedule', () => {
   it('uses every arm order four times across 24 warm rounds', () => {
     expect(WARM_ROUNDS).toBe(24)
     const orders = ordersForRounds(WARM_ROUNDS)
-    const counts = new Map(ORDERS.map(order => [order.join('-'), 0]))
+    const counts = new Map(ORDERS.map((order) => [order.join('-'), 0]))
     for (const order of orders) {
       const key = order.join('-')
       counts.set(key, counts.get(key)! + 1)

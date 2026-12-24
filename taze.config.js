@@ -3,7 +3,7 @@ import { basename, dirname, join } from 'node:path'
 import { builtinManifests, defineConfig } from 'taze'
 
 function findBuiltinManifest(type) {
-  const manifest = builtinManifests.find(m => m.type === type)
+  const manifest = builtinManifests.find((m) => m.type === type)
   if (!manifest) throw new Error(`taze: expected a built-in manifest of type "${type}"`)
   return manifest
 }

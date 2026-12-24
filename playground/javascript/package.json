@@ -1,7 +1,7 @@
 {
   "name": "@lumirelle/example-javascript",
-  "type": "module",
   "private": true,
+  "type": "module",
   "devDependencies": {
     "@lumirelle/linter-config": "workspace:*",
     "oxlint": "catalog:check"

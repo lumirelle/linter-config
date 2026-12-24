@@ -1,12 +1,6 @@
 import { Buffer } from 'node:buffer'
 import { describe, expect, it } from 'vitest'
-import {
-  CORPUS_BYTES,
-  CORPUS_FILE_COUNT,
-  CORPUS_FILES_PER_TYPE,
-  CORPUS_MANIFEST,
-  createCorpus,
-} from './corpus'
+import { CORPUS_BYTES, CORPUS_FILE_COUNT, CORPUS_FILES_PER_TYPE, CORPUS_MANIFEST, createCorpus } from './corpus'
 
 describe('the deterministic benchmark corpus', () => {
   it('generates the full 1,000-file, 699,043-byte fixture deterministically', () => {
@@ -15,9 +9,7 @@ describe('the deterministic benchmark corpus', () => {
 
     expect(first.size).toBe(CORPUS_FILE_COUNT)
     expect(CORPUS_FILES_PER_TYPE).toBe(100)
-    expect([...first.values()].reduce((bytes, text) => bytes + Buffer.byteLength(text), 0)).toBe(
-      CORPUS_BYTES,
-    )
+    expect([...first.values()].reduce((bytes, text) => bytes + Buffer.byteLength(text), 0)).toBe(CORPUS_BYTES)
     expect([...second.entries()]).toEqual([...first.entries()])
   })
 
@@ -37,7 +29,7 @@ describe('the deterministic benchmark corpus', () => {
     ]
 
     for (const kind of kinds) {
-      expect(names.filter(name => kind.test(name))).toHaveLength(100)
+      expect(names.filter((name) => kind.test(name))).toHaveLength(100)
     }
   })
 
@@ -56,9 +48,7 @@ describe('the deterministic benchmark corpus', () => {
   it('keeps the source content representative and newline-terminated', () => {
     const corpus = createCorpus(1)
 
-    expect(corpus.get('0-totals.ts')).toContain(
-      'export function price0(amount: number, tax: number)',
-    )
+    expect(corpus.get('0-totals.ts')).toContain('export function price0(amount: number, tax: number)')
     expect(corpus.get('0-limits.cjs')).toBe('module.exports = { min: 0, max: 100 }\n')
     expect(corpus.get('0-card.tsx')).toContain('React.JSX.Element')
     expect(corpus.get('0-panel.vue')).toContain('<script setup lang="ts">')

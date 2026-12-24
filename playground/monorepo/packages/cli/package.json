@@ -1,13 +1,7 @@
 {
   "name": "@lumirelle/example-monorepo-cli",
-  "type": "module",
   "private": true,
-  "jest": {
-    "transform": {},
-    "extensionsToTreatAsEsm": [
-      ".ts"
-    ]
-  },
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.mts",
@@ -23,5 +17,11 @@
     "jest": "catalog:test",
     "tsdown": "catalog:build",
     "typescript": "catalog:types"
+  },
+  "jest": {
+    "extensionsToTreatAsEsm": [
+      ".ts"
+    ],
+    "transform": {}
   }
 }

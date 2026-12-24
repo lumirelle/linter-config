@@ -1,5 +1,5 @@
 {
   "name": "@lumirelle/example-javascript-commonjs",
-  "type": "commonjs",
-  "private": true
+  "private": true,
+  "type": "commonjs"
 }

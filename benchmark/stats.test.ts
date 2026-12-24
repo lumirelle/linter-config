@@ -27,9 +27,7 @@ describe('benchmark summary statistics', () => {
   it('computes paired differences sample-wise before taking the median', () => {
     const project = [10, 100, 20, 30, 40, 60]
     const baseline = [100, 100, 100, 100, 0, 0]
-    const stats = summarizePairedDelta(
-      project.map((value, index) => ({ value, baseline: baseline[index]! })),
-    )
+    const stats = summarizePairedDelta(project.map((value, index) => ({ value, baseline: baseline[index]! })))
 
     // Median project is 35 and median baseline is 100, but the paired differences
     // [-90, 0, -80, -70, 40, 60] have median -35.

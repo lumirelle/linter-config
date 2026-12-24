@@ -45,11 +45,7 @@ function isOxlintReport(value: unknown): value is OxlintReport {
 }
 
 /** Converts one diagnostic to the package's stable `scope/rule` spelling. */
-function normalizeOxlintRuleId(diagnostic: {
-  code?: string
-  message?: string
-  url?: string
-}): string {
+function normalizeOxlintRuleId(diagnostic: { code?: string; message?: string; url?: string }): string {
   const code = diagnostic.code
   if (typeof code === 'string' && code.length > 0) {
     const match = DIAGNOSTIC_CODE.exec(code)
@@ -115,9 +111,7 @@ export function requireOxlintReport(
   result: OxlintProcessResult,
 ): { status: number; report: OxlintReport } {
   if (result.status !== 0 && result.status !== 1) {
-    throw new Error(
-      `Oxlint failed for ${name} with status ${result.status}: ${result.stderr}${result.stdout}`,
-    )
+    throw new Error(`Oxlint failed for ${name} with status ${result.status}: ${result.stderr}${result.stdout}`)
   }
   const report = parseOxlintReportJson(result.stdout, name, {
     noReport: () => `Oxlint produced no JSON report for ${name}: ${result.stderr}`,
@@ -133,7 +127,7 @@ export function normalizeOxlintReport(
   return {
     files: report.number_of_files,
     diagnostics: report.diagnostics
-      .map(diagnostic => {
+      .map((diagnostic) => {
         const label = diagnostic.labels?.[0]?.span
         const file = isAbsolute(diagnostic.filename)
           ? relative(cwd, diagnostic.filename).replaceAll('\\', '/')

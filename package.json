@@ -1,15 +1,6 @@
 {
-  "type": "module",
   "version": "0.2.0-beta.1",
   "private": true,
-  "packageManager": "nub@0.11.5",
-  "devEngines": {
-    "packageManager": {
-      "name": "nub",
-      "version": "^0.11.5",
-      "onFail": "ignore"
-    }
-  },
   "workspaces": {
     "packages": [
       "benchmark",
@@ -77,6 +68,7 @@
       }
     }
   },
+  "type": "module",
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:check",
     "@lumirelle/linter-config": "workspace:*",
@@ -99,5 +91,13 @@
   "overrides": {
     "vite": "catalog:docs",
     "vue": "catalog:docs"
-  }
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "nub",
+      "version": "^0.11.5",
+      "onFail": "ignore"
+    }
+  },
+  "packageManager": "nub@0.11.5"
 }

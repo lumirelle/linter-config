@@ -24,10 +24,7 @@ function contextLabel(context: ValidationContext): string {
  * and zero diagnostics. Configuration errors, missing reports and unexpected findings fail
  * visibly with the phase, round and arm named.
  */
-export function validateOxlintResult(
-  result: OxlintProcessResult,
-  context: ValidationContext,
-): ValidatedRun {
+export function validateOxlintResult(result: OxlintProcessResult, context: ValidationContext): ValidatedRun {
   const label = contextLabel(context)
   if (result.error) {
     throw new Error(`${label}: process error: ${result.error.message}`)
@@ -46,9 +43,7 @@ export function validateOxlintResult(
     )
   }
   if (parsed.number_of_files !== context.expectedFiles) {
-    throw new Error(
-      `${label}: expected ${context.expectedFiles} files, examined ${parsed.number_of_files}`,
-    )
+    throw new Error(`${label}: expected ${context.expectedFiles} files, examined ${parsed.number_of_files}`)
   }
   if (parsed.diagnostics.length > 0) {
     throw new Error(

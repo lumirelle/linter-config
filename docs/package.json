@@ -1,7 +1,7 @@
 {
   "name": "docs",
-  "type": "module",
   "private": true,
+  "type": "module",
   "devDependencies": {
     "@iconify-json/svg-spinners": "catalog:docs",
     "@lumirelle/tsconfig": "catalog:types",

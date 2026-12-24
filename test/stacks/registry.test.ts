@@ -43,14 +43,14 @@ describe('the shared Stack catalog', () => {
     const catalog = createStackCatalog(root)
     const examples = await catalog.list()
 
-    expect(examples.map(example => example.name)).toEqual(['javascript', 'typescript', 'vue'])
-    expect(examples.map(example => example.directory)).toEqual([
+    expect(examples.map((example) => example.name)).toEqual(['javascript', 'typescript', 'vue'])
+    expect(examples.map((example) => example.directory)).toEqual([
       join(root, 'javascript'),
       join(root, 'typescript'),
       join(root, 'vue'),
     ])
-    expect(examples.every(example => example.configPath.endsWith('oxlint.config.ts'))).toBe(true)
-    expect(examples.map(example => example.manifest.name)).toEqual([
+    expect(examples.every((example) => example.configPath.endsWith('oxlint.config.ts'))).toBe(true)
+    expect(examples.map((example) => example.manifest.name)).toEqual([
       '@lumirelle/example-javascript',
       '@lumirelle/example-typescript',
       '@lumirelle/example-vue',
@@ -74,7 +74,7 @@ describe('the shared Stack catalog', () => {
   it('discovers exactly the nine supported Stack examples in the repository', async () => {
     const examples = await createStackCatalog().list()
 
-    expect(examples.map(example => example.name)).toEqual([...STACK_NAMES].toSorted())
+    expect(examples.map((example) => example.name)).toEqual([...STACK_NAMES].toSorted())
   })
 
   it('resolves a registered stack and rejects an unknown name with the registered names', async () => {

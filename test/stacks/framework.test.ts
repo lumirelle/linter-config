@@ -1,20 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { effectiveRules } from '../../packages/config/test/helpers/effective-config'
-import {
-  createNativeProject,
-  lintNativeProject,
-} from '../../packages/config/test/helpers/native-oxlint'
+import { createNativeProject, lintNativeProject } from '../../packages/config/test/helpers/native-oxlint'
 import { loadStackConfig, resolveStackExample } from '../../playground/stacks'
 
-function ruleIdsFor(
-  diagnostics: { file: string; ruleId: string }[],
-  file: string,
-  prefix?: string,
-): string[] {
+function ruleIdsFor(diagnostics: { file: string; ruleId: string }[], file: string, prefix?: string): string[] {
   return diagnostics
-    .filter(diagnostic => diagnostic.file === file)
-    .map(diagnostic => diagnostic.ruleId)
-    .filter(ruleId => !prefix || ruleId.startsWith(prefix))
+    .filter((diagnostic) => diagnostic.file === file)
+    .map((diagnostic) => diagnostic.ruleId)
+    .filter((ruleId) => !prefix || ruleId.startsWith(prefix))
 }
 
 describe('the React Stack example', () => {
@@ -63,9 +56,7 @@ describe('the React Stack example', () => {
       expect(result.status).toBe(1)
       expect(ruleIdsFor(result.diagnostics, 'src/a11y-bad.tsx')).toContain('jsx-a11y/alt-text')
       expect(ruleIdsFor(result.diagnostics, 'src/list-bad.tsx')).toContain('react/jsx-key')
-      expect(ruleIdsFor(result.diagnostics, 'src/focused.test.tsx')).toContain(
-        'jest/no-focused-tests',
-      )
+      expect(ruleIdsFor(result.diagnostics, 'src/focused.test.tsx')).toContain('jest/no-focused-tests')
 
       expect(ruleIdsFor(result.diagnostics, 'outside/a11y-outside.tsx', 'jsx-a11y/')).toEqual([])
       expect(ruleIdsFor(result.diagnostics, 'outside/a11y-outside.tsx', 'react/')).toEqual([])
@@ -143,9 +134,7 @@ describe('the Next.js Stack example', () => {
 
       expect(result.status).toBe(1)
       expect(ruleIdsFor(result.diagnostics, 'app/allowed/page.tsx')).toEqual([])
-      expect(ruleIdsFor(result.diagnostics, 'app/components/Card.tsx')).toEqual([
-        'react/only-export-components',
-      ])
+      expect(ruleIdsFor(result.diagnostics, 'app/components/Card.tsx')).toEqual(['react/only-export-components'])
       expect(ruleIdsFor(result.diagnostics, 'outside/app/page.tsx')).toEqual([])
     } finally {
       fixture.remove()

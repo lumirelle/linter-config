@@ -29,8 +29,7 @@ export function summarize(values: readonly number[]): SampleStats {
   }
   const sorted = values.toSorted((left, right) => left - right)
   const middle = Math.floor(sorted.length / 2)
-  const median =
-    sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
+  const median = sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
   const p95 = sorted[Math.ceil(sorted.length * 0.95) - 1]!
   const min = sorted[0]!
   const max = sorted.at(-1)!
@@ -46,5 +45,5 @@ export function summarize(values: readonly number[]): SampleStats {
 
 /** Computes paired differences (value - baseline) sample-wise, then summarizes them. */
 export function summarizePairedDelta(pairs: readonly PairedSample[]): SampleStats {
-  return summarize(pairs.map(pair => pair.value - pair.baseline))
+  return summarize(pairs.map((pair) => pair.value - pair.baseline))
 }

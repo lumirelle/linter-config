@@ -20,10 +20,7 @@ function writeSource(root: string, name: string, contents: string): string {
     join(directory, 'package.json'),
     JSON.stringify({ name: `@lumirelle/example-${name}`, private: true, type: 'module' }),
   )
-  writeFileSync(
-    join(directory, 'oxlint.config.ts'),
-    'export default { rules: { "no-debugger": "error" } }\n',
-  )
+  writeFileSync(join(directory, 'oxlint.config.ts'), 'export default { rules: { "no-debugger": "error" } }\n')
   writeFileSync(join(directory, 'src', 'index.js'), contents)
   return directory
 }
@@ -84,9 +81,7 @@ describe('the shared Stack harness', () => {
 
     const results = await runCleanStackGate(catalog)
 
-    expect(results.map(result => result.name)).toEqual(['javascript', 'typescript'])
-    expect(results.every(result => result.status === 0 && result.diagnostics.length === 0)).toBe(
-      true,
-    )
+    expect(results.map((result) => result.name)).toEqual(['javascript', 'typescript'])
+    expect(results.every((result) => result.status === 0 && result.diagnostics.length === 0)).toBe(true)
   })
 })

@@ -2,7 +2,6 @@
   "ignoreDependencies": [
     // Quality
     "@arethetypeswrong/cli",
-    "oxfmt",
     "publint",
     // Oxlint type-aware backend for native semantic tests
     "tsrs",
@@ -24,12 +23,7 @@
   ],
   "workspaces": {
     ".": {
-      "entry": [
-        "scripts/*.ts",
-        "playground/stacks.ts",
-        "playground/stack-harness.ts",
-        "playground/run-stacks.ts",
-      ],
+      "entry": ["scripts/*.ts", "playground/stacks.ts", "playground/stack-harness.ts", "playground/run-stacks.ts"],
       "ignore": ["test/fixtures/**"],
       "ignoreFiles": [
         "test/__snapshots__/**",

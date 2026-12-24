@@ -14,9 +14,9 @@ const LINK = /\]\((?<target>[^)\s]+)\)/g
 async function markdownFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { recursive: true, withFileTypes: true })
   return entries
-    .filter(entry => entry.isFile() && entry.name.endsWith('.md'))
-    .map(entry => join(entry.parentPath, entry.name))
-    .filter(path => !path.split(sep).includes('node_modules'))
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((path) => !path.split(sep).includes('node_modules'))
     .toSorted()
 }
 

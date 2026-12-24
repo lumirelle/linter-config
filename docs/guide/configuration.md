@@ -154,9 +154,9 @@ Oxlint treats `.mjs` and `.mts` as ES modules and `.cjs` and `.cts` as CommonJS.
 
 ### Scripts, Command-Line Tools, and Configuration Files
 
-The factory disables `no-console` & `node/no-top-level-await` in JavaScript and TypeScript files
-under any `scripts/` or `cli/` directory, and in files named `cli` with a source extension
-such as `cli.js` or `cli.mts`.
+The factory disables `no-console`, `node/no-top-level-await`, and `unicorn/no-process-exit` in JavaScript
+and TypeScript files under any `scripts/` or `cli/` directory, and in files named `cli` with a source
+extension such as `cli.js` or `cli.mts`.
 
 The same exceptions apply to `*.config.<ext>` and `*.config.*.<ext>` files, including `vite.config.ts` and `vite.config.preview.mts`.
 

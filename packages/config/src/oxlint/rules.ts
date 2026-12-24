@@ -1211,6 +1211,7 @@ export const conditions = {
   tooling: {
     rules: { 'no-console': 'off' },
     node: { 'node/no-top-level-await': 'off' },
+    processExit: { 'unicorn/no-process-exit': 'off' },
     inferredReturns: { 'typescript/explicit-function-return-type': 'off' },
   },
   tests: {

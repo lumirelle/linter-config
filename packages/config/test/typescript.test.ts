@@ -139,6 +139,39 @@ describe('typescript rule inventory', () => {
     }
   })
 
+  it('disables no-process-exit in scripts and CLI files but not config files', async () => {
+    for (const config of [await oxlint({ typescript: false }), await oxlint({ typescript: true })]) {
+      for (const file of ['scripts/build.ts', 'packages/app/cli/init.ts', 'src/cli.ts', 'cli.js']) {
+        expect(effectiveRules(config, file)['unicorn/no-process-exit'], file).toBe('off')
+      }
+      expect(effectiveRules(config, 'src/vite.config.ts')['unicorn/no-process-exit']).toBe('error')
+    }
+  })
+
+  it('allows process.exit in scripts and CLI files in real diagnostics', () => {
+    const fixture = createNativeProject('lumirelle-native-process-exit-', configSource({ typescript: true }), {
+      'scripts/build.ts': 'process.exit(1)\n',
+      'packages/app/cli/init.mts': 'process.exit(1)\n',
+      'src/cli.ts': 'process.exit(1)\n',
+      'src/vite.config.ts': 'process.exit(1)\n',
+    })
+    try {
+      const result = lintNativeProject(fixture.directory, ['scripts', 'packages', 'src'])
+      expect(result.status).toBe(1)
+      expect(result.diagnostics).toStrictEqual([
+        {
+          file: 'src/vite.config.ts',
+          ruleId: 'unicorn/no-process-exit',
+          severity: 'error',
+          line: 1,
+          column: 1,
+        },
+      ])
+    } finally {
+      fixture.remove()
+    }
+  })
+
   it('respects language overrides and the JavaScript fallback in command files', async () => {
     const fallback = await oxlint({ typescript: false })
     expect(effectiveRules(fallback, 'scripts/build.ts')['no-console']).toBe('off')

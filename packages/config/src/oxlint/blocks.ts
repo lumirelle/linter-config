@@ -58,7 +58,13 @@ function toolingBlocks(
     ...conditions.tooling.rules,
     ...(node ? conditions.tooling.node : {}),
   }
-  const scripts = { ...defaults, ...(typed ? conditions.tooling.inferredReturns : {}) }
+  const scripts = {
+    ...defaults,
+    ...conditions.tooling.processExit,
+    ...(typed ? conditions.tooling.inferredReturns : {}),
+  }
+  const cli = { ...defaults, ...conditions.tooling.processExit }
+  const config = { ...defaults, ...(typed ? conditions.tooling.inferredReturns : {}) }
   return [
     scopedBlock(
       `lumirelle/${language}/scripts`,
@@ -68,12 +74,12 @@ function toolingBlocks(
     scopedBlock(
       `lumirelle/${language}/cli`,
       [`**/cli/**/*.${extensions}`, `**/cli.${extensions}`],
-      mergedRules(options, language, blockOptions, defaults, typeAwareOverrides),
+      mergedRules(options, language, blockOptions, cli, typeAwareOverrides),
     ),
     scopedBlock(
       `lumirelle/${language}/config`,
       [`**/*.config.${extensions}`, `**/*.config.*.${extensions}`],
-      mergedRules(options, language, blockOptions, scripts, typeAwareOverrides),
+      mergedRules(options, language, blockOptions, config, typeAwareOverrides),
     ),
   ]
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { isJsonObject, parseJsonChecked } from '../scripts/json'
 
 const benchmarkDirectory = fileURLToPath(new URL('.', import.meta.url))
 const rootDirectory = fileURLToPath(new URL('..', import.meta.url))
@@ -9,20 +10,25 @@ function read(path: string): string {
   return readFileSync(path, 'utf8')
 }
 
+interface WorkspaceManifest {
+  private?: boolean
+  publishConfig?: unknown
+  devDependencies?: Record<string, string>
+  workspaces?: { packages?: string[] }
+}
+
+function isWorkspaceManifest(value: unknown): value is WorkspaceManifest {
+  return isJsonObject(value)
+}
+
 describe('the benchmark workspace wiring', () => {
   it('is a private, unpublished workspace member with pinned dependencies', () => {
-    const manifest = JSON.parse(read(`${benchmarkDirectory}package.json`)) as {
-      private?: boolean
-      publishConfig?: unknown
-      devDependencies?: Record<string, string>
-    }
-    const rootManifest = JSON.parse(read(`${rootDirectory}package.json`)) as {
-      workspaces?: { packages?: string[] }
-    }
+    const manifest = parseJsonChecked(read(`${benchmarkDirectory}package.json`), isWorkspaceManifest)
+    const rootManifest = parseJsonChecked(read(`${rootDirectory}package.json`), isWorkspaceManifest)
 
     expect(manifest.private).toBe(true)
     expect(manifest.publishConfig).toBeUndefined()
-    expect(manifest.devDependencies).toEqual({
+    expect(manifest.devDependencies).toStrictEqual({
       '@lumirelle/linter-config': 'workspace:*',
       oxfmt: 'catalog:check',
       oxlint: '1.98.0',

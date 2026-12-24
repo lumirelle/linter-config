@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync,
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
+import { isJsonObject, parseJsonChecked } from '../scripts/json'
 import { CORPUS_MANIFEST } from './corpus'
 
 const resolver = createRequire(import.meta.url)
@@ -45,12 +46,16 @@ interface PackageManifest {
   version?: string
 }
 
+function isPackageManifest(value: unknown): value is PackageManifest {
+  return isJsonObject(value)
+}
+
 function packageLocation(specifier: string): {
   directory: string
   manifest: PackageManifest
 } {
   const manifestPath = resolver.resolve(`${specifier}/package.json`)
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as PackageManifest
+  const manifest = parseJsonChecked(readFileSync(manifestPath, 'utf8'), isPackageManifest)
   return {
     directory: realpathSync(dirname(manifestPath)),
     manifest,
@@ -78,7 +83,7 @@ export function findInheritedConfig(directory: string): string | undefined {
 /** Fails visibly if an ancestor directory would contribute inherited Oxlint settings. */
 export function assertNoInheritedConfigs(directory: string): void {
   const inherited = findInheritedConfig(directory)
-  if (inherited) {
+  if (inherited != null) {
     throw new Error(`Inherited Oxlint configuration would affect the benchmark fixture: ${inherited}`)
   }
 }
@@ -142,7 +147,7 @@ export function createCorpusFixture(
   )
   return {
     directory,
-    remove: () => {
+    remove: (): void => {
       rmSync(directory, { recursive: true, force: true, maxRetries: 4 })
     },
   }

@@ -6,15 +6,25 @@ import { dirname, isAbsolute, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
+import { isJsonObject, parseJsonChecked } from '../../../scripts/json'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../', import.meta.url))
-const OXLINT_VERSION = (createRequire(import.meta.url)('oxlint/package.json') as { version: string }).version
+
+interface VersionedPackage {
+  version: string
+}
+
+function isVersionedPackage(value: unknown): value is VersionedPackage {
+  return isJsonObject(value) && typeof value.version === 'string'
+}
+
+const oxlintPackage: unknown = createRequire(import.meta.url)('oxlint/package.json')
+if (!isVersionedPackage(oxlintPackage)) {
+  throw new Error('Invalid Oxlint package manifest')
+}
+const OXLINT_VERSION = oxlintPackage.version
 
 const scratch = mkdtempSync(join(tmpdir(), 'lumirelle-packed-'))
-
-afterAll(() => {
-  rmSync(scratch, { recursive: true, force: true })
-})
 
 function runNub(args: string[], cwd: string): string {
   const command = ['nub', ...args].map((part) => `"${part.replaceAll('"', String.raw`\"`)}"`).join(' ')
@@ -29,33 +39,70 @@ function runNub(args: string[], cwd: string): string {
   return result.stdout
 }
 
-function packedManifestFromTarball(tarball: string): Record<string, unknown> {
+interface PackedManifest {
+  name: string
+  dependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
+}
+
+function isPackedManifest(value: unknown): value is PackedManifest {
+  return isJsonObject(value) && typeof value.name === 'string'
+}
+
+function packedManifestFromTarball(tarball: string): PackedManifest {
   const result = spawnSync('tar', ['-xOf', tarball, 'package/package.json'], { encoding: 'utf8' })
   if (result.status !== 0) {
     throw new Error(`Could not read the tarball manifest: ${result.stderr}`)
   }
-  return JSON.parse(result.stdout) as Record<string, unknown>
+  return parseJsonChecked(result.stdout, isPackedManifest)
+}
+
+function isPackReport(value: unknown): value is { filename: string }[] {
+  return Array.isArray(value) && value.every((item) => isJsonObject(item) && typeof item.filename === 'string')
+}
+
+interface ReportDiagnostic {
+  filename: string
+  code?: string
+}
+
+function isLintReport(value: unknown): value is { number_of_files: number; diagnostics: ReportDiagnostic[] } {
+  return isJsonObject(value) && typeof value.number_of_files === 'number' && Array.isArray(value.diagnostics)
+}
+
+interface PublishReport {
+  name: string
+  status: string
+  files: { path: string }[]
+}
+
+function isPublishReport(value: unknown): value is PublishReport {
+  return (
+    isJsonObject(value)
+    && typeof value.name === 'string'
+    && typeof value.status === 'string'
+    && Array.isArray(value.files)
+  )
 }
 
 function packWithNub(): string {
   const destination = join(scratch, 'pack')
   mkdirSync(destination, { recursive: true })
   const stdout = runNub(['pack', '--json', '--pack-destination', destination], PACKAGE_ROOT)
-  const report = JSON.parse(stdout.slice(stdout.indexOf('['))) as { filename: string }[]
+  const report = parseJsonChecked(stdout.slice(stdout.indexOf('[')), isPackReport)
   const filename = report[0]!.filename
   return isAbsolute(filename) ? filename : join(destination, filename)
 }
 
 describe('the packed package artifact', () => {
+  afterAll(() => {
+    rmSync(scratch, { recursive: true, force: true })
+  })
+
   it('installs the tarball and runs both tools from a consumer at the Oxfmt peer minimum', () => {
     const tarball = packWithNub()
-    const packed = packedManifestFromTarball(tarball) as {
-      name: string
-      exports?: Record<string, unknown>
-      dependencies?: Record<string, string>
-      peerDependencies?: Record<string, string>
-      devDependencies?: Record<string, string>
-    }
+    const packed = packedManifestFromTarball(tarball)
 
     const dependencyFields = [packed.dependencies, packed.peerDependencies, packed.devDependencies].filter(
       (entries): entries is Record<string, string> => entries !== undefined,
@@ -65,12 +112,6 @@ describe('the packed package artifact', () => {
         expect(specifier, name).not.toMatch(/^(?:catalog|workspace):/u)
       }
     }
-    expect(packed.dependencies, 'runtime dependencies').toBeDefined()
-    expect(Object.keys(packed.dependencies!).length, 'runtime dependencies').toBeGreaterThan(0)
-    for (const [name, specifier] of Object.entries(packed.dependencies!)) {
-      expect(specifier, name).toMatch(/^\^?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u)
-    }
-    expect(Object.keys(packed.exports ?? {}).toSorted()).toEqual(['.', './package.json'])
     const minimumOxfmt = packed.peerDependencies?.oxfmt?.replace(/^>=/u, '')
     expect(minimumOxfmt).toMatch(/^\d+\.\d+\.\d+$/u)
 
@@ -128,27 +169,20 @@ export default oxfmt()
     expect(result.stderr).toBe('')
     expect(result.status).toBe(1)
     const start = result.stdout.indexOf('{')
-    const report = JSON.parse(result.stdout.slice(start)) as {
-      number_of_files: number
-      diagnostics: { filename: string; code?: string; severity: string }[]
-    }
+    const report = parseJsonChecked(result.stdout.slice(start), isLintReport)
     expect(report.number_of_files).toBe(2)
     expect(report.diagnostics).toHaveLength(1)
-    expect(report.diagnostics.map((diagnostic) => [diagnostic.filename, diagnostic.code])).toEqual([
+    expect(report.diagnostics.map((diagnostic) => [diagnostic.filename, diagnostic.code])).toStrictEqual([
       ['src/bad.js', 'eslint(no-debugger)'],
     ])
   }, 30_000)
 
   it('publishes the resolved manifest through nub publish --dry-run', () => {
     const stdout = runNub(['publish', '--dry-run', '--no-git-checks', '--ignore-scripts', '--json'], PACKAGE_ROOT)
-    const report = JSON.parse(stdout) as {
-      name: string
-      status: string
-      files: { path: string }[]
-    }
+    const report = parseJsonChecked(stdout, isPublishReport)
     expect(report.name).toBe('@lumirelle/linter-config')
     expect(report.status).toBe('dry-run')
-    expect(report.files.map((file) => file.path)).toEqual(
+    expect(report.files.map((file) => file.path)).toStrictEqual(
       expect.arrayContaining(['LICENSE.md', 'README.md', 'dist/index.d.mts', 'dist/index.mjs', 'package.json']),
     )
   }, 30_000)

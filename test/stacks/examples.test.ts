@@ -4,12 +4,21 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { lintStackExample } from '../../playground/stack-harness'
 import { listStackExamples, loadStackConfig, STACK_NAMES } from '../../playground/stacks'
+import { isJsonObject, parseJsonChecked } from '../../scripts/json'
 
 const EXAMPLES = await listStackExamples()
 
+interface ExampleManifest {
+  devDependencies?: Record<string, string>
+}
+
+function isExampleManifest(value: unknown): value is ExampleManifest {
+  return isJsonObject(value)
+}
+
 describe('the registered Stack examples', () => {
   it('contains exactly the nine supported Stack names', () => {
-    expect(EXAMPLES.map((example) => example.name)).toEqual([...STACK_NAMES].toSorted())
+    expect(EXAMPLES.map((example) => example.name)).toStrictEqual([...STACK_NAMES].toSorted())
   })
 
   it.each(EXAMPLES)('$name ships a loadable native Oxlint configuration', async (example) => {
@@ -17,7 +26,7 @@ describe('the registered Stack examples', () => {
     expect(example.manifest.private, `${example.name} private`).toBe(true)
     expect(example.manifest.name, `${example.name} package name`).toBe(`@lumirelle/example-${example.name}`)
     const manifestText = await readFile(join(example.directory, 'package.json'), 'utf8')
-    const manifest = JSON.parse(manifestText) as { devDependencies?: Record<string, string> }
+    const manifest = parseJsonChecked(manifestText, isExampleManifest)
     expect(manifest.devDependencies?.['@lumirelle/linter-config']).toBeDefined()
     expect(manifest.devDependencies?.oxlint).toBeDefined()
     await expect(loadStackConfig(example)).resolves.toBeTypeOf('object')
@@ -28,6 +37,6 @@ describe('the registered Stack examples', () => {
 
     expect(result.status).toBe(0)
     expect(result.files).toBeGreaterThan(0)
-    expect(result.diagnostics).toEqual([])
+    expect(result.diagnostics).toStrictEqual([])
   })
 })

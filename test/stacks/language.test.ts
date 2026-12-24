@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { lintNativeWorkspace, nativeBackendEnvironment } from '../../packages/config/test/helpers/native-oxlint'
 import { lintStackExample } from '../../playground/stack-harness'
 import { loadStackConfig, resolveStackExample } from '../../playground/stacks'
+import { isJsonObject, parseJsonChecked } from '../../scripts/json'
 
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'stacks')
 const TSRS_ENV = nativeBackendEnvironment('tsrs')
@@ -17,20 +18,37 @@ function diagnosticsFor(result: { diagnostics: { file: string; ruleId: string }[
   return result.diagnostics.filter((diagnostic) => diagnostic.file === file).map((diagnostic) => diagnostic.ruleId)
 }
 
+interface StackJson {
+  type?: string
+  private?: boolean
+  workspaces?: string[]
+  dependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
+  files?: string[]
+  references?: { path: string }[]
+  extends?: string
+  include?: string[]
+  exclude?: string[]
+}
+
+function isStackJson(value: unknown): value is StackJson {
+  return isJsonObject(value)
+}
+
+function readStackJson(path: string): StackJson {
+  return parseJsonChecked(readFileSync(path, 'utf8'), isStackJson)
+}
+
 describe('the vanilla JavaScript Stack example', () => {
   it('demonstrates ESM and CommonJS module kinds with explicit extensions and manifests', async () => {
     const example = await resolveStackExample('javascript')
-    const manifest = JSON.parse(readFileSync(join(example.directory, 'package.json'), 'utf8')) as {
-      type?: string
-    }
+    const manifest = readStackJson(join(example.directory, 'package.json'))
 
     expect(manifest.type).toBe('module')
     for (const file of ['src/index.js', 'src/format.js', 'src/legacy.cjs', 'src/constants.mjs']) {
       expect(existsSync(join(example.directory, file)), file).toBe(true)
     }
-    const nestedManifest = JSON.parse(readFileSync(join(example.directory, 'commonjs', 'package.json'), 'utf8')) as {
-      type?: string
-    }
+    const nestedManifest = readStackJson(join(example.directory, 'commonjs', 'package.json'))
     expect(nestedManifest.type).toBe('commonjs')
     expect(existsSync(join(example.directory, 'commonjs', 'oxlint.config.mts'))).toBe(true)
     expect(existsSync(join(example.directory, 'commonjs', 'src', 'index.js'))).toBe(true)
@@ -42,7 +60,7 @@ describe('the vanilla JavaScript Stack example', () => {
 
     expect(result.status).toBe(0)
     expect(result.files).toBeGreaterThan(0)
-    expect(result.diagnostics).toEqual([])
+    expect(result.diagnostics).toStrictEqual([])
   })
 
   it('reports ESM and CommonJS diagnostics from the separate diagnostic fixture', () => {
@@ -50,43 +68,32 @@ describe('the vanilla JavaScript Stack example', () => {
 
     expect(result.status).toBe(1)
     expect(diagnosticsFor(result, 'src/module-exports.js')).toContain('unicorn/prefer-module')
-    expect(diagnosticsFor(result, 'src/exports-assign.cjs')).toEqual(
+    expect(diagnosticsFor(result, 'src/exports-assign.cjs')).toStrictEqual(
       expect.arrayContaining(['node/exports-style', 'node/no-exports-assign']),
     )
-    expect(diagnosticsFor(result, 'src/clean.cjs')).toEqual([])
-    expect(diagnosticsFor(result, 'commonjs/src/exports-assign.js')).toEqual(
+    expect(diagnosticsFor(result, 'src/clean.cjs')).toStrictEqual([])
+    expect(diagnosticsFor(result, 'commonjs/src/exports-assign.js')).toStrictEqual(
       expect.arrayContaining(['node/exports-style', 'node/no-exports-assign']),
     )
     expect(diagnosticsFor(result, 'commonjs/src/exports-assign.js')).not.toContain('unicorn/prefer-module')
-    expect(diagnosticsFor(result, 'commonjs/src/clean.js')).toEqual([])
+    expect(diagnosticsFor(result, 'commonjs/src/clean.js')).toStrictEqual([])
   })
 })
 
 describe('the TypeScript Stack example', () => {
   it('ships declarations, a tsconfig and semantic configuration with a backend', async () => {
     const example = await resolveStackExample('typescript')
-    const manifest = JSON.parse(readFileSync(join(example.directory, 'package.json'), 'utf8')) as {
-      devDependencies?: Record<string, string>
-    }
+    const manifest = readStackJson(join(example.directory, 'package.json'))
     const config = readFileSync(join(example.directory, 'oxlint.config.ts'), 'utf8')
-    const tsconfig = JSON.parse(readFileSync(join(example.directory, 'tsconfig.json'), 'utf8')) as {
-      files?: string[]
-      references?: { path: string }[]
-    }
-    const lib = JSON.parse(readFileSync(join(example.directory, 'tsconfig.lib.json'), 'utf8')) as {
-      extends?: string
-      include?: string[]
-      exclude?: string[]
-    }
-    const test = JSON.parse(readFileSync(join(example.directory, 'tsconfig.test.json'), 'utf8')) as {
-      include?: string[]
-    }
+    const tsconfig = readStackJson(join(example.directory, 'tsconfig.json'))
+    const lib = readStackJson(join(example.directory, 'tsconfig.lib.json'))
+    const test = readStackJson(join(example.directory, 'tsconfig.test.json'))
 
     expect(manifest.devDependencies?.typescript).toBeDefined()
     expect(manifest.devDependencies?.tsrs).toBeDefined()
     expect(config).toMatch(/typeAware:\s*true/u)
-    expect(tsconfig.files).toEqual([])
-    expect(tsconfig.references?.map((reference) => reference.path)).toEqual(
+    expect(tsconfig.files).toStrictEqual([])
+    expect(tsconfig.references?.map((reference) => reference.path)).toStrictEqual(
       expect.arrayContaining(['./tsconfig.lib.json', './tsconfig.test.json', './tsconfig.node.json']),
     )
     expect(lib.extends).toBe('@lumirelle/tsconfig/ts')
@@ -104,7 +111,7 @@ describe('the TypeScript Stack example', () => {
 
     expect(result.status).toBe(0)
     expect(result.files).toBeGreaterThan(0)
-    expect(result.diagnostics).toEqual([])
+    expect(result.diagnostics).toStrictEqual([])
   })
 
   it('reports declaration and semantic diagnostics from the separate fixture', () => {
@@ -112,20 +119,18 @@ describe('the TypeScript Stack example', () => {
 
     expect(result.status).toBe(1)
     expect(diagnosticsFor(result, 'src/types.d.ts')).toContain('typescript/no-explicit-any')
-    expect(diagnosticsFor(result, 'src/semantic.ts')).toEqual(
+    expect(diagnosticsFor(result, 'src/semantic.ts')).toStrictEqual(
       expect.arrayContaining(['typescript/no-floating-promises', 'typescript/only-throw-error']),
     )
     expect(diagnosticsFor(result, 'src/semantic.ts')).not.toContain('no-throw-literal')
-    expect(diagnosticsFor(result, 'src/clean.ts')).toEqual([])
+    expect(diagnosticsFor(result, 'src/clean.ts')).toStrictEqual([])
   })
 })
 
 describe('the Node.js Stack example', () => {
   it('ships Node scripts and a detected Jest suite', async () => {
     const example = await resolveStackExample('node')
-    const manifest = JSON.parse(readFileSync(join(example.directory, 'package.json'), 'utf8')) as {
-      devDependencies?: Record<string, string>
-    }
+    const manifest = readStackJson(join(example.directory, 'package.json'))
 
     expect(manifest.devDependencies?.jest).toBeDefined()
     expect(manifest.devDependencies?.vitest).toBeUndefined()
@@ -144,7 +149,7 @@ describe('the Node.js Stack example', () => {
 
     expect(result.status).toBe(0)
     expect(result.files).toBeGreaterThan(0)
-    expect(result.diagnostics).toEqual([])
+    expect(result.diagnostics).toStrictEqual([])
   })
 
   it('reports Node and Jest diagnostics from the separate fixture', () => {
@@ -154,22 +159,18 @@ describe('the Node.js Stack example', () => {
     expect(diagnosticsFor(result, 'src/format.test.js')).toContain('jest/no-disabled-tests')
     expect(diagnosticsFor(result, 'src/format.test.js')).not.toContain('vitest/no-disabled-tests')
     expect(diagnosticsFor(result, 'src/path.js')).toContain('node/no-path-concat')
-    expect(diagnosticsFor(result, 'src/clean.js')).toEqual([])
+    expect(diagnosticsFor(result, 'src/clean.js')).toStrictEqual([])
   })
 })
 
 describe('the monorepo Stack example', () => {
   it('ships a private workspace with nested package configs and independent manifests', async () => {
     const example = await resolveStackExample('monorepo')
-    const manifest = JSON.parse(readFileSync(join(example.directory, 'package.json'), 'utf8')) as {
-      private?: boolean
-      workspaces?: string[]
-      devDependencies?: Record<string, string>
-    }
+    const manifest = readStackJson(join(example.directory, 'package.json'))
     const rootConfig = readFileSync(join(example.directory, 'oxlint.config.ts'), 'utf8')
 
     expect(manifest.private).toBe(true)
-    expect(manifest.workspaces).toEqual(['packages/*'])
+    expect(manifest.workspaces).toStrictEqual(['packages/*'])
     expect(manifest.devDependencies?.jest).toBeDefined()
     expect(manifest.devDependencies?.vitest).toBeDefined()
     expect(rootConfig).toMatch(/typeAware:\s*true/u)
@@ -200,13 +201,8 @@ describe('the monorepo Stack example', () => {
       expect(existsSync(join(example.directory, file)), file).toBe(true)
     }
 
-    const core = JSON.parse(readFileSync(join(example.directory, 'packages/core/package.json'), 'utf8')) as {
-      devDependencies?: Record<string, string>
-    }
-    const cli = JSON.parse(readFileSync(join(example.directory, 'packages/cli/package.json'), 'utf8')) as {
-      dependencies?: Record<string, string>
-      devDependencies?: Record<string, string>
-    }
+    const core = readStackJson(join(example.directory, 'packages/core/package.json'))
+    const cli = readStackJson(join(example.directory, 'packages/cli/package.json'))
     expect(core.devDependencies?.typescript).toBeDefined()
     expect(core.devDependencies?.vitest).toBeDefined()
     expect(core.devDependencies?.jest).toBeUndefined()
@@ -218,12 +214,9 @@ describe('the monorepo Stack example', () => {
       expect(readFileSync(join(example.directory, config), 'utf8')).not.toMatch(/typeAware/u)
     }
 
-    const rootTsconfig = JSON.parse(readFileSync(join(example.directory, 'tsconfig.json'), 'utf8')) as {
-      files?: string[]
-      references?: { path: string }[]
-    }
-    expect(rootTsconfig.files).toEqual([])
-    expect(rootTsconfig.references?.map((reference) => reference.path)).toEqual(
+    const rootTsconfig = readStackJson(join(example.directory, 'tsconfig.json'))
+    expect(rootTsconfig.files).toStrictEqual([])
+    expect(rootTsconfig.references?.map((reference) => reference.path)).toStrictEqual(
       expect.arrayContaining([
         './packages/core/tsconfig.lib.json',
         './packages/core/tsconfig.test.json',
@@ -235,9 +228,7 @@ describe('the monorepo Stack example', () => {
       ]),
     )
     for (const packageName of ['core', 'cli']) {
-      const lib = JSON.parse(
-        readFileSync(join(example.directory, `packages/${packageName}/tsconfig.lib.json`), 'utf8'),
-      ) as { extends?: string; include?: string[]; exclude?: string[] }
+      const lib = readStackJson(join(example.directory, `packages/${packageName}/tsconfig.lib.json`))
       expect(lib.extends).toBe('@lumirelle/tsconfig/ts')
       expect(lib.include).toContain('src/**/*')
       expect(lib.exclude).toContain('src/**/*.test.*')
@@ -272,13 +263,13 @@ describe('the monorepo Stack example', () => {
 
     expect(rootResult.status).toBe(0)
     expect(rootResult.files).toBeGreaterThan(5)
-    expect(rootResult.diagnostics).toEqual([])
+    expect(rootResult.diagnostics).toStrictEqual([])
     expect(coreResult.status).toBe(0)
     expect(coreResult.files).toBeGreaterThan(0)
-    expect(coreResult.diagnostics).toEqual([])
+    expect(coreResult.diagnostics).toStrictEqual([])
     expect(cliResult.status).toBe(0)
     expect(cliResult.files).toBeGreaterThan(0)
-    expect(cliResult.diagnostics).toEqual([])
+    expect(cliResult.diagnostics).toStrictEqual([])
   })
 
   it('reports split runner and independent package detection diagnostics from the fixture', () => {

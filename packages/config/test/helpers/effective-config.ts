@@ -2,8 +2,18 @@ import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { minimatch } from 'minimatch'
 import type { OxlintConfig } from 'oxlint'
+import { isJsonObject, parseJsonChecked } from '../../../../scripts/json'
 import type { Rules } from '../../src'
 import { createNativeProject, DEFAULT_MANIFEST, PACKAGE_ENTRY_URL } from './native-oxlint'
+
+function isOxlintConfig(value: unknown): value is OxlintConfig {
+  return isJsonObject(value)
+}
+
+/** Parses serialized resolved configuration emitted by the factory. */
+export function parseOxlintConfigJson(text: string): OxlintConfig {
+  return parseJsonChecked(text, isOxlintConfig)
+}
 
 /** Copies a readonly inventory slice into the mutable rule map shape Oxlint accepts. */
 export function asRules(source: object): Rules {
@@ -15,7 +25,7 @@ function matches(pattern: string, file: string): boolean {
 }
 
 function appliesToFile(override: NonNullable<OxlintConfig['overrides']>[number], file: string): boolean {
-  const included = (override.files ?? ['**/*']).some((pattern) => matches(pattern, file))
+  const included = override.files.some((pattern) => matches(pattern, file))
   const excluded = (override.excludeFiles ?? []).some((pattern) => matches(pattern, file))
   return included && !excluded
 }
@@ -68,7 +78,7 @@ process.stdout.write(JSON.stringify(config))
     if (result.status !== 0) {
       throw new Error(`Resolving the fixture configuration failed: ${result.stderr}`)
     }
-    return JSON.parse(result.stdout) as OxlintConfig
+    return parseOxlintConfigJson(result.stdout)
   } finally {
     fixture.remove()
   }

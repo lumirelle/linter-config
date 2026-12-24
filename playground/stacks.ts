@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { OxlintConfig } from 'oxlint'
+import { isJsonObject, parseJsonChecked } from '../scripts/json'
 
 const PLAYGROUND_DIRECTORY = import.meta.dirname
 
@@ -35,6 +36,18 @@ export interface StackManifest {
   [key: string]: unknown
 }
 
+function isStackManifest(value: unknown): value is StackManifest {
+  return isJsonObject(value)
+}
+
+interface StackConfigModule {
+  default: OxlintConfig | PromiseLike<OxlintConfig>
+}
+
+function isStackConfigModule(value: unknown): value is StackConfigModule {
+  return typeof value === 'object' && value !== null && 'default' in value
+}
+
 /** One runnable Stack example directory. */
 export interface StackExample {
   name: string
@@ -55,7 +68,7 @@ export function createStackCatalog(directory = PLAYGROUND_DIRECTORY): StackCatal
   return {
     directory,
     list: async () => discoverStacks(directory),
-    resolve: async (name) => {
+    resolve: async (name): Promise<StackExample> => {
       const examples = await discoverStacks(directory)
       const match = examples.find((example) => example.name === name)
       if (!match) {
@@ -87,15 +100,16 @@ export async function resolveStackExample(name: string): Promise<StackExample> {
  * here the same way Oxlint loads the module.
  */
 export async function loadStackConfig(example: StackExample): Promise<OxlintConfig> {
-  const module = (await import(pathToFileURL(example.configPath).href)) as {
-    default: OxlintConfig | PromiseLike<OxlintConfig>
+  const module: unknown = await import(pathToFileURL(example.configPath).href)
+  if (!isStackConfigModule(module)) {
+    throw new Error(`Stack example "${example.name}" does not export an Oxlint configuration.`)
   }
   return module.default
 }
 
 async function discoverStacks(directory: string): Promise<StackExample[]> {
   const entries = await readdir(directory, { withFileTypes: true })
-  const examples: StackExample[] = []
+  const examples: Promise<StackExample>[] = []
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name === 'node_modules') {
       continue
@@ -105,23 +119,26 @@ async function discoverStacks(directory: string): Promise<StackExample[]> {
     if (!existsSync(manifestPath)) {
       continue
     }
-    let manifest: StackManifest
-    try {
-      manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as StackManifest
-    } catch (error) {
-      throw new Error(
-        `Cannot read the manifest of Stack example "${entry.name}": ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-        { cause: error },
-      )
-    }
-    examples.push({
-      name: entry.name,
-      directory: stackDirectory,
-      manifest,
-      configPath: join(stackDirectory, 'oxlint.config.ts'),
-    })
+    examples.push(loadExample(entry.name, stackDirectory, manifestPath))
   }
-  return examples.toSorted((left, right) => left.name.localeCompare(right.name))
+  const stacks = await Promise.all(examples)
+  return stacks.toSorted((left, right) => left.name.localeCompare(right.name))
+}
+
+async function loadExample(name: string, stackDirectory: string, manifestPath: string): Promise<StackExample> {
+  let manifest: StackManifest
+  try {
+    manifest = parseJsonChecked(await readFile(manifestPath, 'utf8'), isStackManifest)
+  } catch (error) {
+    throw new Error(
+      `Cannot read the manifest of Stack example "${name}": ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    )
+  }
+  return {
+    name,
+    directory: stackDirectory,
+    manifest,
+    configPath: join(stackDirectory, 'oxlint.config.ts'),
+  }
 }

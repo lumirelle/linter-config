@@ -8,6 +8,7 @@ import {
   PACKAGE_ENTRY_URL,
   runNativeOxlint,
 } from '../packages/config/test/helpers/native-oxlint'
+import { isJsonObject, parseJsonChecked } from '../scripts/json'
 
 const MIGRATION = readFileSync(join(import.meta.dirname, '..', 'docs', 'guide', 'migration.md'), 'utf8')
 const TSRS_ENV = nativeBackendEnvironment('tsrs')
@@ -38,7 +39,8 @@ const SNIPPETS = migrationConfigSnippets(MIGRATION)
 const created: string[] = []
 
 function scratchProject(): string {
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'lumirelle-migration-')))
+  const prefix = join(tmpdir(), 'lumirelle-migration-')
+  const directory = realpathSync(mkdtempSync(prefix))
   created.push(directory)
   return directory
 }
@@ -98,13 +100,28 @@ function materializeSnippet(snippet: MigrationConfigSnippet): string {
   return configDirectory
 }
 
-afterEach(() => {
-  for (const directory of created.splice(0)) {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
+interface PrintedConfig {
+  options?: Record<string, boolean>
+}
+
+function isPrintedConfig(value: unknown): value is PrintedConfig {
+  return isJsonObject(value)
+}
+
+function printSnippetConfig(snippet: MigrationConfigSnippet): PrintedConfig {
+  const directory = materializeSnippet(snippet)
+  const result = runNativeOxlint(directory, ['--print-config', 'src/clean.ts'], directory, TSRS_ENV)
+  expect(result.status, `${snippet.path}\n${result.stderr}${result.stdout}`).toBe(0)
+  return parseJsonChecked(result.stdout.slice(result.stdout.indexOf('{')), isPrintedConfig)
+}
 
 describe('the direct migration guide examples', () => {
+  afterEach(() => {
+    for (const directory of created.splice(0)) {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   it('ships complete Root-entry config snippets for the tested examples', () => {
     expect(SNIPPETS.length).toBeGreaterThanOrEqual(7)
     expect(SNIPPETS.some((snippet) => snippet.path === 'packages/web/oxlint.config.ts')).toBe(true)
@@ -112,29 +129,26 @@ describe('the direct migration guide examples', () => {
     expect(SNIPPETS.some((snippet) => snippet.source.includes('.override('))).toBe(true)
   })
 
-  it.each(SNIPPETS.map((snippet, index) => ({ ...snippet, index })))(
-    'loads snippet $index at $path in real Oxlint through the built package',
-    ({ path, source }) => {
-      const directory = materializeSnippet({ path, source })
-      const result = runNativeOxlint(directory, ['--print-config', 'src/clean.ts'], directory, TSRS_ENV)
+  const examples = SNIPPETS.map((snippet, index) => ({ ...snippet, index }))
 
-      expect(result.status, `${path}\n${result.stderr}${result.stdout}`).toBe(0)
-      const config = JSON.parse(result.stdout.slice(result.stdout.indexOf('{'))) as {
-        options?: Record<string, boolean>
-      }
-      if (source.includes('typeCheck: true')) {
-        expect(config.options).toEqual({ typeAware: true, typeCheck: true })
-      }
+  it.each(examples.filter(({ source }) => !source.includes('typeCheck: true')))(
+    'loads snippet $index at $path in real Oxlint through the built package',
+    (snippet) => {
+      expect(printSnippetConfig(snippet)).toBeTypeOf('object')
+    },
+  )
+
+  it.each(examples.filter(({ source }) => source.includes('typeCheck: true')))(
+    'enables type checking for snippet $index at $path',
+    (snippet) => {
+      expect(printSnippetConfig(snippet).options).toStrictEqual({ typeAware: true, typeCheck: true })
     },
   )
 
   it('selects semantic rules from the root config and falls back on fresh child invocation', () => {
-    const rootSnippet = SNIPPETS.find(
-      (snippet) =>
-        snippet.path === 'oxlint.config.ts'
-        && snippet.source.includes('typeAware: true')
-        && !snippet.source.includes('typeCheck: true'),
-    )
+    const rootSnippet = SNIPPETS.filter(({ path }) => path === 'oxlint.config.ts')
+      .filter(({ source }) => source.includes('typeAware: true'))
+      .find(({ source }) => !source.includes('typeCheck: true'))
     const childSnippet = SNIPPETS.find((snippet) => snippet.path === 'packages/web/oxlint.config.ts')
     expect(rootSnippet).toBeDefined()
     expect(childSnippet).toBeDefined()
@@ -164,16 +178,16 @@ describe('the direct migration guide examples', () => {
 
     const workspace = lintNativeWorkspace(root, ['.'], root, TSRS_ENV)
     expect(workspace.status).toBe(1)
-    expect(rulesFor(workspace.diagnostics)).toEqual(['typescript/only-throw-error'])
+    expect(rulesFor(workspace.diagnostics)).toStrictEqual(['typescript/only-throw-error'])
     expect(rulesFor(workspace.diagnostics)).not.toContain('no-throw-literal')
 
     const childRun = lintNativeWorkspace(child, ['.'], child, TSRS_ENV)
     expect(childRun.status).toBe(1)
-    expect(rulesFor(childRun.diagnostics, 'src/bad.ts')).toEqual(['no-throw-literal'])
+    expect(rulesFor(childRun.diagnostics, 'src/bad.ts')).toStrictEqual(['no-throw-literal'])
     expect(rulesFor(childRun.diagnostics, 'src/bad.ts')).not.toContain('typescript/only-throw-error')
 
     const explicit = lintNativeWorkspace(root, ['--config', join(root, 'oxlint.config.ts'), '.'], root, TSRS_ENV)
     expect(explicit.status).toBe(1)
-    expect(rulesFor(explicit.diagnostics)).toEqual(['typescript/only-throw-error'])
+    expect(rulesFor(explicit.diagnostics)).toStrictEqual(['typescript/only-throw-error'])
   })
 })

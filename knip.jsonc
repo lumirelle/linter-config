@@ -8,13 +8,11 @@
     // Node.js dependencies manager
     "taze",
     // Docs
-    "@iconify-json/svg-spinners",
     "@unocss/reset",
     "@vueuse/core",
     "floating-vue",
     "oxc-minify",
     "pinia",
-    "uno.css",
     // Playground framework and Jest imports simulated without installing the packages
     "@jest/globals",
     "next",
@@ -25,22 +23,16 @@
     ".": {
       "entry": ["scripts/*.ts", "playground/stacks.ts", "playground/stack-harness.ts", "playground/cli.ts"],
       "ignore": ["test/fixtures/**"],
-      "ignoreFiles": [
-        "test/__snapshots__/**",
-        "test/fixtures/**",
-        "packages/config/test/fixtures/**",
-        "taze.config.js",
-      ],
+      "ignoreFiles": ["test/__snapshots__/**", "packages/config/test/fixtures/**", "taze.config.js"],
     },
     "benchmark": {
       "entry": ["index.ts", "*.test.ts"],
-      "ignoreDependencies": ["@lumirelle/code-style", "oxfmt", "oxlint"],
     },
     "playground/*/*": {
-      "entry": ["*.config.{js,ts,mts}", "src/**/*", "app/**/*", "packages/*/src/**/*"],
+      "entry": ["*.config.{js,ts,mts}", "src/**/*"],
     },
     "playground/*": {
-      "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "tests/**/*", "packages/*/src/**/*"],
+      "entry": ["*.config.{js,ts}", "src/**/*", "app/**/*", "tests/**/*"],
     },
     "playground/monorepo/packages/*": {
       "entry": ["*.config.{js,ts}", "src/**/*"],

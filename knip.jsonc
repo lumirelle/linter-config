@@ -23,7 +23,7 @@
   ],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.ts", "playground/stacks.ts", "playground/stack-harness.ts", "playground/run-stacks.ts"],
+      "entry": ["scripts/*.ts", "playground/stacks.ts", "playground/stack-harness.ts", "playground/cli.ts"],
       "ignore": ["test/fixtures/**"],
       "ignoreFiles": [
         "test/__snapshots__/**",

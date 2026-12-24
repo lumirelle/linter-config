@@ -31,8 +31,8 @@ export interface NormalizedDiagnostic {
 }
 
 const LEADING_DOT_SLASH = /^\.?\//u
-const DIAGNOSTIC_CODE = /^([^(]+)\((.*)\)$/u
-const RULE_URL = /\/rules\/([^/]+)\/([^/]+?)(?:\.html)?$/u
+const DIAGNOSTIC_CODE = /^(?<scope>[^(]+)\((?<rule>.*)\)$/u
+const RULE_URL = /\/rules\/(?<scope>[^/]+)\/(?<rule>[^/]+?)(?:\.html)?$/u
 const SCOPED_RULE_ID = /^[a-z0-9-]+\/[a-z0-9-]+$/iu
 
 function isOxlintReport(value: unknown): value is OxlintReport {
@@ -48,9 +48,8 @@ function isOxlintReport(value: unknown): value is OxlintReport {
 function normalizeOxlintRuleId(diagnostic: { code?: string; message?: string; url?: string }): string {
   const code = diagnostic.code
   if (typeof code === 'string' && code.length > 0) {
-    const match = DIAGNOSTIC_CODE.exec(code)
-    if (match) {
-      const [, scope, rule] = match as unknown as [string, string, string]
+    const { scope, rule } = DIAGNOSTIC_CODE.exec(code)?.groups ?? {}
+    if (scope !== undefined && rule !== undefined) {
       return scope === 'eslint' ? rule : `${scope}/${rule}`
     }
     if (SCOPED_RULE_ID.test(code)) {
@@ -58,9 +57,8 @@ function normalizeOxlintRuleId(diagnostic: { code?: string; message?: string; ur
     }
   }
   if (typeof diagnostic.url === 'string') {
-    const match = RULE_URL.exec(diagnostic.url)
-    if (match) {
-      const [, scope, rule] = match as unknown as [string, string, string]
+    const { scope, rule } = RULE_URL.exec(diagnostic.url)?.groups ?? {}
+    if (scope !== undefined && rule !== undefined) {
       return scope === 'eslint' ? rule : `${scope}/${rule}`
     }
   }

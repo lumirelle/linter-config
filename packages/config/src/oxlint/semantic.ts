@@ -19,13 +19,12 @@ interface TypeAwareEntry {
 type TypeAwareRegistry = Map<string, TypeAwareEntry>
 
 function registry(): TypeAwareRegistry {
-  const holder = globalThis as unknown as Record<symbol, unknown>
-  const current = holder[REGISTRY_SYMBOL]
+  const current: unknown = Reflect.get(globalThis, REGISTRY_SYMBOL)
   if (current instanceof Map) {
     return current as TypeAwareRegistry
   }
   const created: TypeAwareRegistry = new Map()
-  holder[REGISTRY_SYMBOL] = created
+  Reflect.set(globalThis, REGISTRY_SYMBOL, created)
   return created
 }
 
@@ -43,7 +42,7 @@ function normalizeConfigLocation(location: string): string {
 
 /** Converts a stack script name (including Oxlint's cache-busted file URLs) into a location. */
 function extractConfigLocation(scriptName: string | null | undefined): string | undefined {
-  if (!scriptName || scriptName.startsWith('node:')) {
+  if (scriptName == null || scriptName === '' || scriptName.startsWith('node:')) {
     return undefined
   }
   if (scriptName.startsWith('file:')) {
@@ -65,7 +64,7 @@ export function findCallerConfigLocation(): string | undefined {
   let fallback: string | undefined
   for (const { scriptName } of getCallSites()) {
     const location = extractConfigLocation(scriptName)
-    if (!location || location === INTERNAL_DIRECTORY || location.startsWith(`${INTERNAL_DIRECTORY}/`)) {
+    if (location == null || location === INTERNAL_DIRECTORY || location.startsWith(`${INTERNAL_DIRECTORY}/`)) {
       continue
     }
     if (isConfigFrame(scriptName, location)) {
@@ -99,7 +98,7 @@ function fileRevision(location: string): string | undefined {
 
 /** Records an explicit setting for a location, or evicts it when the option is omitted. */
 function recordTypeAware(location: string | undefined, value: boolean | undefined): void {
-  if (!location) {
+  if (location == null || location === '') {
     return
   }
   const key = normalizeConfigLocation(location)
@@ -170,7 +169,7 @@ export function selectTypeAware(
   if (configured !== undefined) {
     return configured
   }
-  if (!location) {
+  if (location == null || location === '') {
     return false
   }
   return lookupAncestorTypeAware(location) === true

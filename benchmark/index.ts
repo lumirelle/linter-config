@@ -1,5 +1,5 @@
 import process from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { writeEvidenceDocument } from './evidence'
 import { runBenchmark } from './runner'
 import type { BenchmarkEvidence } from './runner'
@@ -30,7 +30,7 @@ function parseArgs(args: readonly string[]): CliOptions {
       options.smoke = true
     } else if (argument === '--output' || argument === '-o') {
       const value = args[++index]
-      if (!value) {
+      if (value == null || value === '') {
         throw new Error(`--output requires a path.\n${USAGE}`)
       }
       options.output = value
@@ -68,7 +68,7 @@ function printSummary(evidence: BenchmarkEvidence, outputPath: string | undefine
       )
     }
   }
-  if (outputPath) {
+  if (outputPath != null) {
     process.stdout.write(`Wrote evidence to ${outputPath}\n`)
   }
 }
@@ -82,13 +82,13 @@ function main(args: readonly string[]): void {
   const evidence = runBenchmark({ smoke: options.smoke })
   const defaultOutput = fileURLToPath(new URL('evidence.json', import.meta.url))
   const outputPath = options.output ?? (options.smoke ? undefined : defaultOutput)
-  if (outputPath) {
+  if (outputPath != null) {
     writeEvidenceDocument(outputPath, evidence)
   }
   printSummary(evidence, outputPath)
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (import.meta.main) {
   try {
     main(process.argv.slice(2))
   } catch (error) {

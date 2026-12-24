@@ -29,11 +29,11 @@ export function resolveActivation(options: OxlintOptions, manifest: PackageManif
 }
 
 /** Returns the block options object, if the toggle is an object. */
-export function moduleOptions<T extends ModuleOptions>(value: boolean | T | undefined): T | undefined {
+export function moduleOptions<T extends ModuleOptions>(value: boolean | T | null | undefined): T | undefined {
   return typeof value === 'object' && value !== null ? value : undefined
 }
 
 /** Returns the nested `jsx.a11y` options object when accessibility is configured with one. */
 export function jsxA11yOptions(options: OxlintOptions): TargetOptions | undefined {
-  return typeof options.jsx === 'object' ? moduleOptions(options.jsx?.a11y) : undefined
+  return typeof options.jsx === 'boolean' ? undefined : moduleOptions(options.jsx?.a11y)
 }

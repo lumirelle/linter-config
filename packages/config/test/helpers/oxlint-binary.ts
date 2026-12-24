@@ -9,10 +9,11 @@ export function scratchDirectory(prefix = 'lumirelle-oxlint-'): {
 } {
   // `tmpdir()` is a symlink on macOS (`/var` -> `/private/var`); Oxlint matches its ignore
   // patterns against the canonical path, so the scratch project uses it from the start.
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), prefix)))
+  const path = join(tmpdir(), prefix)
+  const directory = realpathSync(mkdtempSync(path))
   return {
     directory,
-    remove: () => {
+    remove: (): void => {
       rmSync(directory, { recursive: true, force: true })
     },
   }

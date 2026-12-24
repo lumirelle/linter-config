@@ -159,9 +159,11 @@ function oxlintCliVersion(binaryPath: string): string {
     timeout: 30_000,
   })
   if (result.error || result.status !== 0) {
-    throw new Error(`Could not read the Oxlint CLI version: ${result.error?.message ?? result.stderr ?? result.stdout}`)
+    throw new Error(
+      `Could not read the Oxlint CLI version: ${result.error?.message ?? (result.stderr || result.stdout)}`,
+    )
   }
-  return (result.stdout ?? '').trim()
+  return result.stdout.trim()
 }
 
 interface MeasuredRun {
@@ -190,8 +192,8 @@ function measureRun(
   const ms = performance.now() - start
   const processResult: OxlintProcessResult = {
     status: result.status,
-    stdout: result.stdout ?? '',
-    stderr: result.stderr ?? '',
+    stdout: result.stdout,
+    stderr: result.stderr,
     ...(result.error ? { error: result.error } : {}),
   }
   const validated = validateOxlintResult(processResult, {
@@ -208,15 +210,20 @@ function measureRun(
   }
 }
 
+function summarizeArm(filtered: readonly RawSample[], phase: Phase, arm: Arm): SampleStats {
+  const values = filtered.filter((sample) => sample.arm === arm).map((sample) => sample.ms)
+  if (values.length === 0) {
+    throw new Error(`No ${phase} samples were collected for arm "${arm}".`)
+  }
+  return summarize(values)
+}
+
 function summarizePhase(samples: readonly RawSample[], phase: Phase): PhaseSummary {
   const filtered = samples.filter((sample) => sample.phase === phase)
-  const arms = {} as Record<Arm, SampleStats>
-  for (const arm of ARM_NAMES) {
-    const values = filtered.filter((sample) => sample.arm === arm).map((sample) => sample.ms)
-    if (values.length === 0) {
-      throw new Error(`No ${phase} samples were collected for arm "${arm}".`)
-    }
-    arms[arm] = summarize(values)
+  const arms: Record<Arm, SampleStats> = {
+    default: summarizeArm(filtered, phase, 'default'),
+    empty: summarizeArm(filtered, phase, 'empty'),
+    project: summarizeArm(filtered, phase, 'project'),
   }
   const byRound = new Map<number, Partial<Record<Arm, number>>>()
   for (const sample of filtered) {
@@ -271,7 +278,8 @@ export function runBenchmark(options: BenchmarkRunOptions = {}): BenchmarkEviden
   const oxlint = resolveOxlint()
   const backend = resolveBackend()
   const cliVersion = oxlintCliVersion(oxlint.binaryPath)
-  const scratch = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'lumirelle-benchmark-')))
+  const prefix = join(realpathSync(tmpdir()), 'lumirelle-benchmark-')
+  const scratch = realpathSync(mkdtempSync(prefix))
   const samples: RawSample[] = []
 
   try {
@@ -308,7 +316,7 @@ export function runBenchmark(options: BenchmarkRunOptions = {}): BenchmarkEviden
     rmSync(scratch, { recursive: true, force: true, maxRetries: 4 })
   }
 
-  const cpu = cpus()[0]?.model.trim() || 'unknown'
+  const cpu = (cpus()[0]?.model.trim() ?? '') || 'unknown'
   const entry = relative(REPO_ROOT, project.entryPath).replaceAll('\\', '/')
   return {
     schemaVersion: 1,

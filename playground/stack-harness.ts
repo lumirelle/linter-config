@@ -30,13 +30,11 @@ export function lintStackExample(example: StackExample, patterns: string[] = ['.
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
   })
-  const stdout = result.stdout ?? ''
-  const stderr = result.stderr ?? ''
-  const { status, report } = requireOxlintReport(`Stack example "${example.name}"`, {
-    status: result.status,
-    stdout,
-    stderr,
-  })
+  if (result.error) {
+    throw result.error
+  }
+  const { stdout, stderr } = result
+  const { status, report } = requireOxlintReport(`Stack example "${example.name}"`, result)
   return {
     status,
     stdout,

@@ -87,10 +87,13 @@ export function runNativeOxlint(
     encoding: 'utf8',
     env: env ? { ...process.env, ...env } : process.env,
   })
+  if (result.error) {
+    throw result.error
+  }
   return {
     status: result.status,
-    stdout: result.stdout ?? '',
-    stderr: result.stderr ?? '',
+    stdout: result.stdout,
+    stderr: result.stderr,
   }
 }
 

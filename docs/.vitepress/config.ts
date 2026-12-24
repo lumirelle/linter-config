@@ -54,6 +54,10 @@ const VERSIONS: (DefaultTheme.NavItemWithLink | DefaultTheme.NavItemChildren)[] 
   },
 ]
 
+const componentsDirectory = fileURLToPath(new URL('components', import.meta.url))
+const componentsDeclaration = fileURLToPath(new URL('../components.d.ts', import.meta.url))
+const unoConfig = fileURLToPath(new URL('uno.config.ts', import.meta.url))
+
 export default defineConfig({
   title: '@lumirelle/linter-config',
   description: 'Opinionated Oxlint and Oxfmt configurations.',
@@ -100,12 +104,12 @@ export default defineConfig({
     },
     plugins: [
       Components({
-        dirs: [fileURLToPath(new URL('components', import.meta.url))],
-        dts: fileURLToPath(new URL('../components.d.ts', import.meta.url)),
+        dirs: [componentsDirectory],
+        dts: componentsDeclaration,
         include: [/\.vue$/, /\.vue\?vue/, /\.md$/],
         extensions: ['vue', 'md'],
       }),
-      UnoCSS(fileURLToPath(new URL('uno.config.ts', import.meta.url))),
+      UnoCSS(unoConfig),
       GroupIconVitePlugin(),
     ],
   },

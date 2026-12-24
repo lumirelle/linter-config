@@ -7,7 +7,7 @@ function ruleIdsFor(diagnostics: { file: string; ruleId: string }[], file: strin
   return diagnostics
     .filter((diagnostic) => diagnostic.file === file)
     .map((diagnostic) => diagnostic.ruleId)
-    .filter((ruleId) => !prefix || ruleId.startsWith(prefix))
+    .filter((ruleId) => prefix == null || ruleId.startsWith(prefix))
 }
 
 describe('the React Stack example', () => {
@@ -20,7 +20,7 @@ describe('the React Stack example', () => {
     expect(app['react/jsx-key']).toBe('error')
     expect(app['jsx-a11y/alt-text']).toBe('error')
     expect(app['jest/no-focused-tests']).toBeUndefined()
-    expect(app['max-nested-callbacks']).toEqual(['error', { max: 3 }])
+    expect(app['max-nested-callbacks']).toStrictEqual(['error', { max: 3 }])
 
     const test = effectiveRules(config, 'src/App.test.tsx')
     expect(test['jest/no-focused-tests']).toBe('error')
@@ -58,9 +58,9 @@ describe('the React Stack example', () => {
       expect(ruleIdsFor(result.diagnostics, 'src/list-bad.tsx')).toContain('react/jsx-key')
       expect(ruleIdsFor(result.diagnostics, 'src/focused.test.tsx')).toContain('jest/no-focused-tests')
 
-      expect(ruleIdsFor(result.diagnostics, 'outside/a11y-outside.tsx', 'jsx-a11y/')).toEqual([])
-      expect(ruleIdsFor(result.diagnostics, 'outside/a11y-outside.tsx', 'react/')).toEqual([])
-      expect(ruleIdsFor(result.diagnostics, 'outside/focused.test.tsx', 'jest/')).toEqual([])
+      expect(ruleIdsFor(result.diagnostics, 'outside/a11y-outside.tsx', 'jsx-a11y/')).toStrictEqual([])
+      expect(ruleIdsFor(result.diagnostics, 'outside/a11y-outside.tsx', 'react/')).toStrictEqual([])
+      expect(ruleIdsFor(result.diagnostics, 'outside/focused.test.tsx', 'jest/')).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -73,7 +73,7 @@ describe('the Next.js Stack example', () => {
     const config = await loadStackConfig(example)
 
     const route = effectiveRules(config, 'app/page.tsx')
-    expect(route['react/only-export-components']).toEqual([
+    expect(route['react/only-export-components']).toStrictEqual([
       'error',
       {
         allowExportNames: [
@@ -133,9 +133,9 @@ describe('the Next.js Stack example', () => {
       const result = lintNativeProject(fixture.directory, ['app', 'outside'])
 
       expect(result.status).toBe(1)
-      expect(ruleIdsFor(result.diagnostics, 'app/allowed/page.tsx')).toEqual([])
-      expect(ruleIdsFor(result.diagnostics, 'app/components/Card.tsx')).toEqual(['react/only-export-components'])
-      expect(ruleIdsFor(result.diagnostics, 'outside/app/page.tsx')).toEqual([])
+      expect(ruleIdsFor(result.diagnostics, 'app/allowed/page.tsx')).toStrictEqual([])
+      expect(ruleIdsFor(result.diagnostics, 'app/components/Card.tsx')).toStrictEqual(['react/only-export-components'])
+      expect(ruleIdsFor(result.diagnostics, 'outside/app/page.tsx')).toStrictEqual([])
     } finally {
       fixture.remove()
     }

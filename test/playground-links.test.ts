@@ -60,31 +60,30 @@ function repositoryPath(target: string): string | undefined {
   return path === '' ? undefined : path
 }
 
+async function localLinks(file: string) {
+  const text = await readFile(file, 'utf8')
+  const links = []
+  for (const target of linkTargets(text)) {
+    const path = repositoryPath(target)
+    if (path != null) {
+      links.push({ file, target, destination: resolve(dirname(file), path) })
+    }
+  }
+  return links
+}
+
 describe('the playground documentation', () => {
   it('links only to paths that exist', async () => {
     const files = await markdownFiles(PLAYGROUND)
-    const broken: string[] = []
-    let checked = 0
-
-    for (const file of files) {
-      for (const target of linkTargets(await readFile(file, 'utf8'))) {
-        const path = repositoryPath(target)
-        if (!path) {
-          continue
-        }
-        checked++
-        if (!existsSync(resolve(dirname(file), path))) {
-          // The file and the target, because a bare path in a failure list says neither which
-          // README wrote it nor what it meant.
-          broken.push(`${relative(PLAYGROUND, file)} -> ${target}`)
-        }
-      }
-    }
-
-    expect(broken, 'relative links that do not resolve').toEqual([])
+    const documents = await Promise.all(files.map(async (file) => localLinks(file)))
+    const links = documents.flat()
+    const broken = links
+      .filter(({ destination }) => !existsSync(destination))
+      .map(({ file, target }) => `${relative(PLAYGROUND, file)} -> ${target}`)
+    expect(broken, 'relative links that do not resolve').toStrictEqual([])
     // Non-vacuous: the walk found the index, all nine Stack READMEs, and the matrix's links are
     // among the ones it resolved.
     expect(files).toHaveLength(10)
-    expect(checked).toBeGreaterThanOrEqual(20)
+    expect(links.length).toBeGreaterThanOrEqual(20)
   })
 })

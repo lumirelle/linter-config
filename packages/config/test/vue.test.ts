@@ -25,7 +25,7 @@ const JAVASCRIPT_VUE_BASELINE: Rules = asRules({
   ...conditions.javascript.typeAware.off,
 })
 
-const TYPESCRIPT_VUE_BASELINE: Rules = (() => {
+const TYPESCRIPT_VUE_BASELINE = (() => {
   const typescriptRules: Rules = asRules({
     ...inventory.typescript,
     ...conditions.typescript.typeAware.off,
@@ -60,9 +60,9 @@ function expectedOutsideVueRules(typescript: boolean): Rules {
 }
 
 describe('vue rule inventory', () => {
-  it('integrates the exact approved Vue selections, script-setup conditions and retirement', async () => {
+  it('integrates the exact approved Vue selections, script-setup conditions and retirement', () => {
     const javascriptConfig = resolveConsumerConfig({ vue: true })
-    expect(effectiveRules(javascriptConfig, 'src/Plain.vue')).toEqual(expectedVueRules(false))
+    expect(effectiveRules(javascriptConfig, 'src/Plain.vue')).toStrictEqual(expectedVueRules(false))
     expect(effectiveRules(javascriptConfig, 'src/plain.js')).toMatchObject({
       'no-debugger': 'error',
     })
@@ -78,7 +78,7 @@ describe('vue rule inventory', () => {
         devDependencies: { typescript: '*' },
       },
     )
-    expect(effectiveRules(typescriptConfig, 'src/Plain.vue')).toEqual(expectedVueRules(true))
+    expect(effectiveRules(typescriptConfig, 'src/Plain.vue')).toStrictEqual(expectedVueRules(true))
     expect(effectiveRules(typescriptConfig, 'src/Plain.vue')['no-undef']).toBe('off')
     expect(effectiveRules(typescriptConfig, 'src/Plain.vue')).toMatchObject(VUE_TYPESCRIPT_SCRIPT_SETUP_RULES)
 
@@ -92,12 +92,12 @@ describe('vue rule inventory', () => {
         devDependencies: { typescript: '*' },
       },
     )
-    expect(effectiveRules(disabled, 'src/Plain.vue')).toEqual(expectedVueRules(false))
+    expect(effectiveRules(disabled, 'src/Plain.vue')).toStrictEqual(expectedVueRules(false))
     expect(effectiveRules(disabled, 'src/Plain.vue')['no-undef']).toBe('error')
     expect(effectiveRules(disabled, 'src/Plain.vue')).not.toHaveProperty('vue/define-props-declaration')
   })
 
-  it('scopes every Vue contribution to replacement files while baselines stay outside', async () => {
+  it('scopes every Vue contribution to replacement files while baselines stay outside', () => {
     const config = resolveConsumerConfig(
       {
         javascript: { overrides: { 'no-debugger': 'error', 'no-undef': 'error' } },
@@ -128,7 +128,7 @@ describe('vue rule inventory', () => {
       'no-undef': 'off',
       'typescript/no-explicit-any': 'error',
     })
-    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toEqual(conditions.vue.javascriptScriptSetup.globals)
+    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toStrictEqual(conditions.vue.javascriptScriptSetup.globals)
 
     const outside = effectiveRules(config, 'apps/admin/Card.vue')
     expect(outside['vue/no-arrow-functions-in-watch']).toBeUndefined()
@@ -136,7 +136,7 @@ describe('vue rule inventory', () => {
     expect(outside['vue/define-props-declaration']).toBeUndefined()
     expect(outside['vue/require-default-export']).toBeUndefined()
     expect(outside['typescript/no-explicit-any']).toBe('error')
-    expect(outside['no-console']).toEqual(JAVASCRIPT_VUE_BASELINE['no-console'])
+    expect(outside['no-console']).toStrictEqual(JAVASCRIPT_VUE_BASELINE['no-console'])
     expect(outside['no-debugger']).toBe('error')
     expect(outside['no-undef']).toBe('off')
     expect(effectiveGlobals(config, 'apps/admin/Card.vue')).not.toHaveProperty('defineProps')
@@ -144,7 +144,7 @@ describe('vue rule inventory', () => {
     expect(effectiveGlobals(config, 'apps/web/Card.js')).not.toHaveProperty('defineProps')
   })
 
-  it('keeps the JavaScript baseline on excluded Vue files when TypeScript is disabled', async () => {
+  it('keeps the JavaScript baseline on excluded Vue files when TypeScript is disabled', () => {
     const config = resolveConsumerConfig(
       { typescript: false, vue: { files: ['apps/web/**/*.vue'] } },
       {
@@ -161,10 +161,10 @@ describe('vue rule inventory', () => {
       ...expectedVueRules(false),
       'no-undef': 'error',
     })
-    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toEqual(conditions.vue.javascriptScriptSetup.globals)
+    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toStrictEqual(conditions.vue.javascriptScriptSetup.globals)
 
     const outside = effectiveRules(config, 'apps/admin/Card.vue')
-    expect(outside).toEqual(expectedOutsideVueRules(false))
+    expect(outside).toStrictEqual(expectedOutsideVueRules(false))
     expect(outside['no-undef']).toBe('error')
     expect(effectiveGlobals(config, 'apps/admin/Card.vue')).not.toHaveProperty('defineProps')
   })
@@ -222,7 +222,7 @@ defineProps({ title: String })
       expect(result.status).toBe(1)
       expect(result.files).toBe(4)
       expect(diagnosticsFor(result, 'src/ArrowWatch.vue')).toContain('vue/no-arrow-functions-in-watch')
-      expect(diagnosticsFor(result, 'src/CleanWatch.vue')).toEqual([])
+      expect(diagnosticsFor(result, 'src/CleanWatch.vue')).toStrictEqual([])
       expect(diagnosticsFor(result, 'src/Macros.vue')).not.toContain('no-undef')
       expect(diagnosticsFor(result, 'src/ImportMacro.vue')).toContain('vue/no-import-compiler-macros')
     } finally {
@@ -276,7 +276,7 @@ emit('change', value)
       expect(typed).toContain('vue/require-typed-ref')
       expect(typed).toContain('typescript/no-explicit-any')
       expect(typed).not.toContain('no-undef')
-      expect(diagnosticsFor(result, 'src/TypedOk.vue')).toEqual([])
+      expect(diagnosticsFor(result, 'src/TypedOk.vue')).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -404,10 +404,9 @@ missingName()
       const typed = diagnosticsFor(result, 'src/typed/Typed.vue')
       expect(typed).toContain('typescript/no-explicit-any')
       expect(typed).not.toContain('no-undef')
-      expect(
-        result.diagnostics.find((item) => item.file === 'src/plain/Plain.vue' && item.ruleId === 'no-debugger')
-          ?.severity,
-      ).toBe('warning')
+      expect(result.diagnostics).toContainEqual(
+        expect.objectContaining({ file: 'src/plain/Plain.vue', ruleId: 'no-debugger', severity: 'warning' }),
+      )
     } finally {
       fixture.remove()
     }
@@ -454,7 +453,7 @@ console.log(value)
       expect(result.files).toBe(5)
       const macro = diagnosticsFor(result, 'src/outside/Macro.vue')
       expect(macro).not.toContain('no-undef')
-      expect(macro.filter((ruleId) => ruleId.startsWith('vue/'))).toEqual([])
+      expect(macro.filter((ruleId) => ruleId.startsWith('vue/'))).toStrictEqual([])
       expect(diagnosticsFor(result, 'src/outside/Arrow.vue')).not.toContain('vue/no-arrow-functions-in-watch')
       expect(diagnosticsFor(result, 'src/outside/Console.vue')).toContain('no-console')
       const outsideTyped = diagnosticsFor(result, 'src/outside/Typed.vue')

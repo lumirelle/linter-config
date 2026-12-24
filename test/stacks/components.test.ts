@@ -26,7 +26,7 @@ describe('the Vue Stack example', () => {
 
     expect(result.status).toBe(0)
     expect(result.files).toBe(1)
-    expect(result.diagnostics).toEqual([])
+    expect(result.diagnostics).toStrictEqual([])
   })
 
   it('narrows Vue rules, preserves typed language checks and restores no-undef in diagnostics', () => {
@@ -34,22 +34,22 @@ describe('the Vue Stack example', () => {
 
     expect(result.status).toBe(1)
     expect(result.files).toBe(6)
-    expect(result.diagnostics.filter((item) => item.file === 'src/components/Inside.vue')).toEqual([
+    expect(result.diagnostics.filter((item) => item.file === 'src/components/Inside.vue')).toStrictEqual([
       expect.objectContaining({ ruleId: 'vue/no-arrow-functions-in-watch' }),
     ])
     expect(
       result.diagnostics.filter((item) => item.file === 'src/components/Typed.vue').map((item) => item.ruleId),
-    ).toEqual(['vue/define-props-declaration', 'vue/require-typed-ref', 'typescript/no-explicit-any'])
+    ).toStrictEqual(['vue/define-props-declaration', 'vue/require-typed-ref', 'typescript/no-explicit-any'])
     expect(
       result.diagnostics.filter((item) => item.file === 'src/admin/Outside.vue').map((item) => item.ruleId),
-    ).toEqual(['typescript/no-explicit-any', 'no-debugger'])
-    expect(result.diagnostics.filter((item) => item.file === 'src/legacy/Macro.vue')).toEqual([])
+    ).toStrictEqual(['typescript/no-explicit-any', 'no-debugger'])
+    expect(result.diagnostics.filter((item) => item.file === 'src/legacy/Macro.vue')).toStrictEqual([])
     expect(
       result.diagnostics.filter((item) => item.file === 'src/legacy/Undefined.vue').map((item) => item.ruleId),
-    ).toEqual(['no-undef'])
-    expect(result.diagnostics.filter((item) => item.file === 'src/sample.test.ts').map((item) => item.ruleId)).toEqual([
-      'vitest/no-focused-tests',
-    ])
+    ).toStrictEqual(['no-undef'])
+    expect(
+      result.diagnostics.filter((item) => item.file === 'src/sample.test.ts').map((item) => item.ruleId),
+    ).toStrictEqual(['vitest/no-focused-tests'])
   })
 })
 
@@ -59,7 +59,7 @@ describe('the Svelte and Astro Stack examples', () => {
 
     expect(result.status).toBe(1)
     expect(result.files).toBe(1)
-    expect(result.diagnostics.map((item) => `${item.file}:${item.line}:${item.ruleId}`)).toEqual([
+    expect(result.diagnostics.map((item) => `${item.file}:${item.line}:${item.ruleId}`)).toStrictEqual([
       'src/Extracted.svelte:2:no-debugger',
       'src/Extracted.svelte:3:no-undef',
     ])
@@ -70,7 +70,7 @@ describe('the Svelte and Astro Stack examples', () => {
 
     expect(result.status).toBe(1)
     expect(result.files).toBe(1)
-    expect(result.diagnostics.map((item) => `${item.file}:${item.line}:${item.ruleId}`)).toEqual([
+    expect(result.diagnostics.map((item) => `${item.file}:${item.line}:${item.ruleId}`)).toStrictEqual([
       'src/Page.astro:2:no-debugger',
       'src/Page.astro:6:no-undef',
     ])

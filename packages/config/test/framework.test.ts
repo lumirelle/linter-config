@@ -44,25 +44,25 @@ describe('native framework rule inventory', () => {
   it('integrates exact approved draft selections for each representative file', async () => {
     const config = await oxlint({ react: true, nextjs: true, jsx: { a11y: true } })
 
-    expect(frameworkRulesOf(effectiveRules(config, 'src/Card.tsx'))).toEqual(
+    expect(frameworkRulesOf(effectiveRules(config, 'src/Card.tsx'))).toStrictEqual(
       expectedRules({ a11y: true, react: true, nextjs: true }),
     )
-    expect(frameworkRulesOf(effectiveRules(config, 'src/app/page.tsx'))).toEqual(
+    expect(frameworkRulesOf(effectiveRules(config, 'src/app/page.tsx'))).toStrictEqual(
       expectedRules({ a11y: true, react: true, nextjs: true, route: true }),
     )
-    expect(frameworkRulesOf(effectiveRules(config, 'src/app/page.jsx'))).toEqual(
+    expect(frameworkRulesOf(effectiveRules(config, 'src/app/page.jsx'))).toStrictEqual(
       expectedRules({ a11y: true, react: true, nextjs: true, route: true }),
     )
-    expect(frameworkRulesOf(effectiveRules(config, 'src/app/helper.tsx'))).toEqual(
+    expect(frameworkRulesOf(effectiveRules(config, 'src/app/helper.tsx'))).toStrictEqual(
       expectedRules({ a11y: true, react: true, nextjs: true }),
     )
-    expect(frameworkRulesOf(effectiveRules(config, 'src/Card.js'))).toEqual(expectedRules({ nextjs: true }))
+    expect(frameworkRulesOf(effectiveRules(config, 'src/Card.js'))).toStrictEqual(expectedRules({ nextjs: true }))
   })
 
   it('forces accessibility without a framework and keeps disabled targets empty', async () => {
     const a11yOnly = await oxlint({ jsx: { a11y: true } })
-    expect(frameworkRulesOf(effectiveRules(a11yOnly, 'src/Card.tsx'))).toEqual(expectedRules({ a11y: true }))
-    expect(frameworkRulesOf(effectiveRules(a11yOnly, 'src/Card.js'))).toEqual({})
+    expect(frameworkRulesOf(effectiveRules(a11yOnly, 'src/Card.tsx'))).toStrictEqual(expectedRules({ a11y: true }))
+    expect(frameworkRulesOf(effectiveRules(a11yOnly, 'src/Card.js'))).toStrictEqual({})
 
     const disabled = await oxlint({
       jsx: false,
@@ -74,7 +74,7 @@ describe('native framework rule inventory', () => {
         nextjs: { 'nextjs/no-img-element': 'warn' },
       },
     })
-    expect(frameworkRulesOf(effectiveRules(disabled, 'src/Card.tsx'))).toEqual({})
+    expect(frameworkRulesOf(effectiveRules(disabled, 'src/Card.tsx'))).toStrictEqual({})
   })
 
   it('replaces block scopes and confines the route exception to the intersection', async () => {
@@ -84,20 +84,26 @@ describe('native framework rule inventory', () => {
       nextjs: { files: ['**/site/**/*.tsx'] },
     })
 
-    expect(frameworkRulesOf(effectiveRules(config, 'a11y/Card.tsx'))).toEqual(expectedRules({ a11y: true }))
-    expect(frameworkRulesOf(effectiveRules(config, 'web/Card.tsx'))).toEqual(expectedRules({ react: true }))
-    expect(frameworkRulesOf(effectiveRules(config, 'admin/site/Card.tsx'))).toEqual(expectedRules({ nextjs: true }))
-    expect(frameworkRulesOf(effectiveRules(config, 'other/Card.tsx'))).toEqual({})
+    expect(frameworkRulesOf(effectiveRules(config, 'a11y/Card.tsx'))).toStrictEqual(expectedRules({ a11y: true }))
+    expect(frameworkRulesOf(effectiveRules(config, 'web/Card.tsx'))).toStrictEqual(expectedRules({ react: true }))
+    expect(frameworkRulesOf(effectiveRules(config, 'admin/site/Card.tsx'))).toStrictEqual(
+      expectedRules({ nextjs: true }),
+    )
+    expect(frameworkRulesOf(effectiveRules(config, 'other/Card.tsx'))).toStrictEqual({})
 
-    expect(frameworkRulesOf(effectiveRules(config, 'web/site/Card.tsx'))).toEqual(
+    expect(frameworkRulesOf(effectiveRules(config, 'web/site/Card.tsx'))).toStrictEqual(
       expectedRules({ react: true, nextjs: true }),
     )
-    expect(frameworkRulesOf(effectiveRules(config, 'web/site/app/page.tsx'))).toEqual(
+    expect(frameworkRulesOf(effectiveRules(config, 'web/site/app/page.tsx'))).toStrictEqual(
       expectedRules({ react: true, nextjs: true, route: true }),
     )
-    expect(frameworkRulesOf(effectiveRules(config, 'web/other/app/page.tsx'))).toEqual(expectedRules({ react: true }))
-    expect(frameworkRulesOf(effectiveRules(config, 'admin/site/app/page.tsx'))).toEqual(expectedRules({ nextjs: true }))
-    expect(frameworkRulesOf(effectiveRules(config, 'other/app/page.tsx'))).toEqual({})
+    expect(frameworkRulesOf(effectiveRules(config, 'web/other/app/page.tsx'))).toStrictEqual(
+      expectedRules({ react: true }),
+    )
+    expect(frameworkRulesOf(effectiveRules(config, 'admin/site/app/page.tsx'))).toStrictEqual(
+      expectedRules({ nextjs: true }),
+    )
+    expect(frameworkRulesOf(effectiveRules(config, 'other/app/page.tsx'))).toStrictEqual({})
   })
 
   it('applies global and module framework overrides including the jsx alias within scopes', async () => {
@@ -139,7 +145,7 @@ describe('native framework rule inventory', () => {
     expect(inside['react/rules-of-hooks']).toBe('warn')
     expect(inside['nextjs/no-img-element']).toBe('warn')
     expect(inside['nextjs/no-html-link-for-pages']).toBe('warn')
-    expect(frameworkRulesOf(effectiveRules(config, 'other/Card.tsx'))).toEqual({})
+    expect(frameworkRulesOf(effectiveRules(config, 'other/Card.tsx'))).toStrictEqual({})
   })
 
   it('keeps custom react/jsx-filename-extension options through block overrides', async () => {
@@ -151,8 +157,8 @@ describe('native framework rule inventory', () => {
       },
     })
     const inside = frameworkRulesOf(effectiveRules(config, 'web/Card.tsx'))
-    expect(inside['react/jsx-filename-extension']).toEqual(options)
-    expect(inside['react/jsx-key']).toEqual(inventory.react['react/jsx-key'])
+    expect(inside['react/jsx-filename-extension']).toStrictEqual(options)
+    expect(inside['react/jsx-key']).toStrictEqual(inventory.react['react/jsx-key'])
   })
 })
 
@@ -177,13 +183,15 @@ describe('native framework diagnostics in Oxlint 1.98', () => {
       const result = lintNativeProject(fixture.directory, ['src'])
       expect(result.status).toBe(1)
       expect(diagnosticsFor(result, 'src/a11y-bad.tsx')).toContain('jsx-a11y/alt-text')
-      expect(diagnosticsFor(result, 'src/a11y-good.tsx').filter((rule) => rule.startsWith('jsx-a11y/'))).toEqual([])
+      expect(diagnosticsFor(result, 'src/a11y-good.tsx').filter((rule) => rule.startsWith('jsx-a11y/'))).toStrictEqual(
+        [],
+      )
       expect(diagnosticsFor(result, 'src/react-bad.tsx')).toContain('react/jsx-key')
-      expect(diagnosticsFor(result, 'src/react-good.tsx')).toEqual([])
+      expect(diagnosticsFor(result, 'src/react-good.tsx')).toStrictEqual([])
       expect(diagnosticsFor(result, 'src/perf-bad.tsx')).toContain('react-perf/jsx-no-new-function-as-prop')
-      expect(diagnosticsFor(result, 'src/perf-good.tsx')).toEqual([])
+      expect(diagnosticsFor(result, 'src/perf-good.tsx')).toStrictEqual([])
       expect(diagnosticsFor(result, 'src/next-bad.tsx')).toContain('next/no-img-element')
-      expect(diagnosticsFor(result, 'src/next-good.tsx').filter((rule) => rule.startsWith('next/'))).toEqual([])
+      expect(diagnosticsFor(result, 'src/next-good.tsx').filter((rule) => rule.startsWith('next/'))).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -209,10 +217,10 @@ describe('native framework diagnostics in Oxlint 1.98', () => {
       expect(result.status).toBe(1)
       expect(
         diagnosticsFor(result, 'src/Component.tsx').filter((rule) => rule === 'react/jsx-filename-extension'),
-      ).toEqual(['react/jsx-filename-extension'])
+      ).toStrictEqual(['react/jsx-filename-extension'])
       expect(
         diagnosticsFor(result, 'src/Component.jsx').filter((rule) => rule === 'react/jsx-filename-extension'),
-      ).toEqual([])
+      ).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -242,7 +250,9 @@ describe('native framework diagnostics in Oxlint 1.98', () => {
     try {
       const result = lintNativeProject(fixture.directory, ['admin', 'other', 'web'])
       expect(result.status).toBe(1)
-      expect(result.diagnostics.map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`).toSorted()).toEqual(
+      expect(
+        result.diagnostics.map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`).toSorted(),
+      ).toStrictEqual(
         [
           'web/other/app/page.tsx:react/only-export-components',
           'web/site/Card.tsx:react/only-export-components',
@@ -289,7 +299,7 @@ describe('native framework diagnostics in Oxlint 1.98', () => {
     try {
       const result = lintNativeProject(fixture.directory, ['other', 'web'])
       expect(result.status).toBe(0)
-      expect(result.diagnostics).toEqual([
+      expect(result.diagnostics).toStrictEqual([
         {
           file: 'web/Card.tsx',
           ruleId: 'react/jsx-key',
@@ -373,7 +383,7 @@ describe('native framework diagnostics in Oxlint 1.98', () => {
           .map((diagnostic) => diagnostic.ruleId)
           .filter((ruleId) => FRAMEWORK_DIAGNOSTIC_PREFIXES.some((prefix) => ruleId.startsWith(prefix)))
           .toSorted()
-        expect(framework).toEqual([...scenario.expected].toSorted())
+        expect(framework).toStrictEqual([...scenario.expected].toSorted())
       } finally {
         fixture.remove()
       }

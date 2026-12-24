@@ -78,12 +78,9 @@ describe.each(BACKENDS)('semantic backend integration with %s', (backend) => {
     try {
       const result = lintNativeProject(fixture.directory, ['src'], env)
       expect(result.status).toBe(1)
-      expect(linesFor(result, 'src/sample.ts', 'typescript/no-floating-promises')).toEqual([6])
-      expect(
-        result.diagnostics.filter(
-          (diagnostic) => diagnostic.file === 'src/sample.ts' && /^typescript\/TS\d+$/u.test(diagnostic.ruleId),
-        ),
-      ).toEqual([])
+      expect(linesFor(result, 'src/sample.ts', 'typescript/no-floating-promises')).toStrictEqual([6])
+      const sample = result.diagnostics.filter((diagnostic) => diagnostic.file === 'src/sample.ts')
+      expect(sample.filter((diagnostic) => /^typescript\/TS\d+$/u.test(diagnostic.ruleId))).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -100,8 +97,8 @@ describe.each(BACKENDS)('semantic backend integration with %s', (backend) => {
     try {
       const result = lintNativeProject(checked.directory, ['src'], env)
       expect(result.status).toBe(1)
-      expect(linesFor(result, 'src/sample.ts', 'typescript/no-floating-promises')).toEqual([6])
-      expect(linesFor(result, 'src/sample.ts', 'typescript/TS2322')).toEqual([10])
+      expect(linesFor(result, 'src/sample.ts', 'typescript/no-floating-promises')).toStrictEqual([6])
+      expect(linesFor(result, 'src/sample.ts', 'typescript/TS2322')).toStrictEqual([10])
     } finally {
       checked.remove()
     }
@@ -336,7 +333,7 @@ describe('type-check and missing-backend behavior', () => {
           OXLINT_TSGOLINT_PATH: empty.directory,
         })
         expect(fallback.status).toBe(1)
-        expect(ruleIdsFor(fallback, 'src/throw.ts')).toEqual(['no-throw-literal'])
+        expect(ruleIdsFor(fallback, 'src/throw.ts')).toStrictEqual(['no-throw-literal'])
       } finally {
         nonsemantic.remove()
       }

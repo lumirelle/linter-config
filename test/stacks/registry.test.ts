@@ -23,13 +23,13 @@ function writeStack(root: string, name: string, manifest: Record<string, unknown
   return directory
 }
 
-afterEach(() => {
-  for (const directory of created.splice(0)) {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
-
 describe('the shared Stack catalog', () => {
+  afterEach(() => {
+    for (const directory of created.splice(0)) {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   it('registers every stack directory with a direct manifest', async () => {
     const root = scratchPlayground()
     writeStack(root, 'typescript')
@@ -43,14 +43,14 @@ describe('the shared Stack catalog', () => {
     const catalog = createStackCatalog(root)
     const examples = await catalog.list()
 
-    expect(examples.map((example) => example.name)).toEqual(['javascript', 'typescript', 'vue'])
-    expect(examples.map((example) => example.directory)).toEqual([
+    expect(examples.map((example) => example.name)).toStrictEqual(['javascript', 'typescript', 'vue'])
+    expect(examples.map((example) => example.directory)).toStrictEqual([
       join(root, 'javascript'),
       join(root, 'typescript'),
       join(root, 'vue'),
     ])
     expect(examples.every((example) => example.configPath.endsWith('oxlint.config.ts'))).toBe(true)
-    expect(examples.map((example) => example.manifest.name)).toEqual([
+    expect(examples.map((example) => example.manifest.name)).toStrictEqual([
       '@lumirelle/example-javascript',
       '@lumirelle/example-typescript',
       '@lumirelle/example-vue',
@@ -58,7 +58,7 @@ describe('the shared Stack catalog', () => {
   })
 
   it('exposes the nine supported stack names in sorted order', () => {
-    expect([...STACK_NAMES].toSorted()).toEqual([
+    expect([...STACK_NAMES].toSorted()).toStrictEqual([
       'astro',
       'javascript',
       'monorepo',
@@ -74,7 +74,7 @@ describe('the shared Stack catalog', () => {
   it('discovers exactly the nine supported Stack examples in the repository', async () => {
     const examples = await createStackCatalog().list()
 
-    expect(examples.map((example) => example.name)).toEqual([...STACK_NAMES].toSorted())
+    expect(examples.map((example) => example.name)).toStrictEqual([...STACK_NAMES].toSorted())
   })
 
   it('resolves a registered stack and rejects an unknown name with the registered names', async () => {

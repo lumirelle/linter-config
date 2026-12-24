@@ -145,30 +145,30 @@ const TYPESCRIPT_REPLACEMENT_FIXTURES: readonly ConditionalReplacementFixture[] 
 describe('approved conditional rule selection', () => {
   it('matches the single rule inventory exactly when semantic selection changes', async () => {
     const jsOff = await oxlint({ typescript: false, node: false, typeAware: false })
-    expect(effectiveRules(jsOff, 'src/app.cjs')).toEqual({
+    expect(effectiveRules(jsOff, 'src/app.cjs')).toStrictEqual({
       ...inventory.javascript,
       ...conditions.javascript.typeAware.off,
     })
 
     const jsOn = await oxlint({ typescript: false, node: false, typeAware: true })
-    expect(effectiveRules(jsOn, 'src/app.cjs')).toEqual({
+    expect(effectiveRules(jsOn, 'src/app.cjs')).toStrictEqual({
       ...inventory.javascript,
       ...conditions.javascript.typeAware.on,
     })
-    expect(effectiveRules(jsOn, 'src/app.ts')).toEqual({
+    expect(effectiveRules(jsOn, 'src/app.ts')).toStrictEqual({
       ...inventory.javascript,
       ...conditions.javascript.typeAware.on,
       ...conditions.javascript.esmOnly,
     })
 
     const tsOff = await oxlint({ typescript: true, node: false, typeAware: false })
-    expect(effectiveRules(tsOff, 'src/app.cts')).toEqual({
+    expect(effectiveRules(tsOff, 'src/app.cts')).toStrictEqual({
       ...inventory.typescript,
       ...conditions.typescript.typeAware.off,
     })
 
     const tsOn = await oxlint({ typescript: true, node: false, typeAware: true })
-    expect(effectiveRules(tsOn, 'src/app.cts')).toEqual({
+    expect(effectiveRules(tsOn, 'src/app.cts')).toStrictEqual({
       ...inventory.typescript,
       ...conditions.typescript.typeAware.on,
     })
@@ -191,9 +191,9 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
     try {
       const result = lintNativeProject(fixture.directory, ['src'], nativeBackendEnvironment(backend))
       expect(result.status).toBe(1)
-      expect(ruleIdsFor(result, 'src/throw.js')).toEqual(['no-throw-literal'])
-      expect(ruleIdsFor(result, 'src/reject.js')).toEqual(['prefer-promise-reject-errors'])
-      expect(ruleIdsFor(result, 'src/clean.js')).toEqual([])
+      expect(ruleIdsFor(result, 'src/throw.js')).toStrictEqual(['no-throw-literal'])
+      expect(ruleIdsFor(result, 'src/reject.js')).toStrictEqual(['prefer-promise-reject-errors'])
+      expect(ruleIdsFor(result, 'src/clean.js')).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -214,9 +214,9 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
     try {
       const result = lintNativeProject(fixture.directory, ['src'], nativeBackendEnvironment(backend))
       expect(result.status).toBe(1)
-      expect(ruleIdsFor(result, 'src/throw.js')).toEqual(['typescript/only-throw-error'])
-      expect(ruleIdsFor(result, 'src/reject.js')).toEqual(['typescript/prefer-promise-reject-errors'])
-      expect(ruleIdsFor(result, 'src/clean.js')).toEqual([])
+      expect(ruleIdsFor(result, 'src/throw.js')).toStrictEqual(['typescript/only-throw-error'])
+      expect(ruleIdsFor(result, 'src/reject.js')).toStrictEqual(['typescript/prefer-promise-reject-errors'])
+      expect(ruleIdsFor(result, 'src/clean.js')).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -237,9 +237,9 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
     try {
       const result = lintNativeProject(fixture.directory, ['src'], nativeBackendEnvironment(backend))
       expect(result.status).toBe(1)
-      expect(ruleIdsFor(result, 'src/throw.ts')).toEqual(['no-throw-literal'])
-      expect(ruleIdsFor(result, 'src/reject.ts')).toEqual(['prefer-promise-reject-errors'])
-      expect(ruleIdsFor(result, 'src/clean.ts')).toEqual([])
+      expect(ruleIdsFor(result, 'src/throw.ts')).toStrictEqual(['no-throw-literal'])
+      expect(ruleIdsFor(result, 'src/reject.ts')).toStrictEqual(['prefer-promise-reject-errors'])
+      expect(ruleIdsFor(result, 'src/clean.ts')).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -260,9 +260,9 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
     try {
       const result = lintNativeProject(fixture.directory, ['src'], nativeBackendEnvironment(backend))
       expect(result.status).toBe(1)
-      expect(ruleIdsFor(result, 'src/throw.ts')).toEqual(['typescript/only-throw-error'])
-      expect(ruleIdsFor(result, 'src/reject.ts')).toEqual(['typescript/prefer-promise-reject-errors'])
-      expect(ruleIdsFor(result, 'src/clean.ts')).toEqual([])
+      expect(ruleIdsFor(result, 'src/throw.ts')).toStrictEqual(['typescript/only-throw-error'])
+      expect(ruleIdsFor(result, 'src/reject.ts')).toStrictEqual(['typescript/prefer-promise-reject-errors'])
+      expect(ruleIdsFor(result, 'src/clean.ts')).toStrictEqual([])
     } finally {
       fixture.remove()
     }
@@ -277,7 +277,7 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
 
     const run = (typeAware: boolean) => {
       const fixture = createNativeProject(
-        `lumirelle-semantic-fallbacks-${typeAware ? 'on' : 'off'}-`,
+        `lumirelle-semantic-fallbacks-${typeAware}-`,
         configSource({ typescript: true, node: false, typeAware }),
         files,
         TYPESCRIPT_MANIFEST,
@@ -293,49 +293,46 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
     expect(off.status).toBe(1)
     for (const fixture of TYPESCRIPT_REPLACEMENT_FIXTURES) {
       const pair = new Set([fixture.offRule, fixture.onRule])
-      expect(ruleIdsFor(off, `src/bad-${fixture.name}.ts`, pair), fixture.name).toEqual([fixture.offRule])
-      expect(ruleIdsFor(off, `src/good-${fixture.name}.ts`, pair), fixture.name).toEqual([])
+      expect(ruleIdsFor(off, `src/bad-${fixture.name}.ts`, pair), fixture.name).toStrictEqual([fixture.offRule])
+      expect(ruleIdsFor(off, `src/good-${fixture.name}.ts`, pair), fixture.name).toStrictEqual([])
     }
 
     const on = run(true)
     expect(on.status).toBe(1)
     for (const fixture of TYPESCRIPT_REPLACEMENT_FIXTURES) {
       const pair = new Set([fixture.offRule, fixture.onRule])
-      expect(ruleIdsFor(on, `src/bad-${fixture.name}.ts`, pair), fixture.name).toEqual([fixture.onRule])
-      expect(ruleIdsFor(on, `src/good-${fixture.name}.ts`, pair), fixture.name).toEqual([])
+      expect(ruleIdsFor(on, `src/bad-${fixture.name}.ts`, pair), fixture.name).toStrictEqual([fixture.onRule])
+      expect(ruleIdsFor(on, `src/good-${fixture.name}.ts`, pair), fixture.name).toStrictEqual([])
     }
   })
 
-  it('selects nested JavaScript and TypeScript replacements across CLI states', () => {
-    for (const [options, expected] of [
-      ['{ typescript: true }', 'off'],
-      ['{ typescript: true, typeAware: false }', 'off'],
-      ['{ typescript: true, typeAware: true }', 'on'],
-    ] as const) {
-      const workspace = createNestedSemanticWorkspace(options)
-      try {
-        const result = lintNativeWorkspace(
-          workspace.directory,
-          ['src', 'child/src'],
-          workspace.directory,
-          nativeBackendEnvironment(backend),
-        )
-        expect(result.status).toBe(1)
-        expect(result.files).toBe(8)
-        const throwRule = expected === 'on' ? 'typescript/only-throw-error' : 'no-throw-literal'
-        const rejectRule =
-          expected === 'on' ? 'typescript/prefer-promise-reject-errors' : 'prefer-promise-reject-errors'
-        for (const root of ['src', 'child/src']) {
-          for (const extension of ['js', 'ts']) {
-            expect(ruleIdsFor(result, `${root}/throw.${extension}`), options).toEqual([throwRule])
-            expect(ruleIdsFor(result, `${root}/reject.${extension}`), options).toEqual([rejectRule])
-          }
+  it.each([
+    ['{ typescript: true }', 'no-throw-literal', 'prefer-promise-reject-errors'],
+    ['{ typescript: true, typeAware: false }', 'no-throw-literal', 'prefer-promise-reject-errors'],
+    ['{ typescript: true, typeAware: true }', 'typescript/only-throw-error', 'typescript/prefer-promise-reject-errors'],
+  ] as const)('selects nested JavaScript and TypeScript replacements for %s', (options, throwRule, rejectRule) => {
+    const workspace = createNestedSemanticWorkspace(options)
+    try {
+      const result = lintNativeWorkspace(
+        workspace.directory,
+        ['src', 'child/src'],
+        workspace.directory,
+        nativeBackendEnvironment(backend),
+      )
+      expect(result.status).toBe(1)
+      expect(result.files).toBe(8)
+      for (const root of ['src', 'child/src']) {
+        for (const extension of ['js', 'ts']) {
+          expect(ruleIdsFor(result, `${root}/throw.${extension}`), options).toStrictEqual([throwRule])
+          expect(ruleIdsFor(result, `${root}/reject.${extension}`), options).toStrictEqual([rejectRule])
         }
-      } finally {
-        workspace.remove()
       }
+    } finally {
+      workspace.remove()
     }
+  })
 
+  it('uses semantic replacements when forced by the CLI', () => {
     const workspace = createNestedSemanticWorkspace('{ typescript: true, typeAware: false }')
     try {
       const forced = lintNativeWorkspace(
@@ -345,10 +342,10 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
         nativeBackendEnvironment(backend),
       )
       for (const file of ['src/throw.js', 'src/throw.ts', 'child/src/throw.js', 'child/src/throw.ts']) {
-        expect(ruleIdsFor(forced, file), file).toEqual(['typescript/only-throw-error'])
+        expect(ruleIdsFor(forced, file), file).toStrictEqual(['typescript/only-throw-error'])
       }
       for (const file of ['src/reject.js', 'src/reject.ts', 'child/src/reject.js', 'child/src/reject.ts']) {
-        expect(ruleIdsFor(forced, file), file).toEqual(['typescript/prefer-promise-reject-errors'])
+        expect(ruleIdsFor(forced, file), file).toStrictEqual(['typescript/prefer-promise-reject-errors'])
       }
 
       const explicit = lintNativeWorkspace(
@@ -357,8 +354,8 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
         workspace.directory,
         nativeBackendEnvironment(backend),
       )
-      expect(ruleIdsFor(explicit, 'src/throw.js')).toEqual(['typescript/only-throw-error'])
-      expect(ruleIdsFor(explicit, 'child/src/reject.ts')).toEqual(['typescript/prefer-promise-reject-errors'])
+      expect(ruleIdsFor(explicit, 'src/throw.js')).toStrictEqual(['typescript/only-throw-error'])
+      expect(ruleIdsFor(explicit, 'child/src/reject.ts')).toStrictEqual(['typescript/prefer-promise-reject-errors'])
 
       writeWorkspaceFile(workspace.directory, 'src/--type-aware/throw.js', JS_THROW)
       const separated = lintNativeWorkspace(
@@ -368,7 +365,7 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
         nativeBackendEnvironment(backend),
       )
       expect(separated.files).toBe(1)
-      expect(ruleIdsFor(separated, 'src/--type-aware/throw.js')).toEqual(['no-throw-literal'])
+      expect(ruleIdsFor(separated, 'src/--type-aware/throw.js')).toStrictEqual(['no-throw-literal'])
 
       const childDirectory = join(workspace.directory, 'child')
       const independent = lintNativeWorkspace(
@@ -378,8 +375,8 @@ describe.each(BACKENDS)('conditional replacements with the %s backend', (backend
         nativeBackendEnvironment(backend),
       )
       expect(independent.files).toBe(4)
-      expect(ruleIdsFor(independent, 'src/throw.js')).toEqual(['no-throw-literal'])
-      expect(ruleIdsFor(independent, 'src/reject.ts')).toEqual(['prefer-promise-reject-errors'])
+      expect(ruleIdsFor(independent, 'src/throw.js')).toStrictEqual(['no-throw-literal'])
+      expect(ruleIdsFor(independent, 'src/reject.ts')).toStrictEqual(['prefer-promise-reject-errors'])
     } finally {
       workspace.remove()
     }

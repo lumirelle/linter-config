@@ -10,7 +10,7 @@ describe('the deterministic benchmark corpus', () => {
     expect(first.size).toBe(CORPUS_FILE_COUNT)
     expect(CORPUS_FILES_PER_TYPE).toBe(100)
     expect([...first.values()].reduce((bytes, text) => bytes + Buffer.byteLength(text), 0)).toBe(CORPUS_BYTES)
-    expect([...second.entries()]).toEqual([...first.entries()])
+    expect([...second.entries()]).toStrictEqual([...first.entries()])
   })
 
   it('includes 100 files of every required kind', () => {
@@ -34,7 +34,7 @@ describe('the deterministic benchmark corpus', () => {
   })
 
   it('uses a mock manifest that activates TypeScript, React, Vue and Vitest', () => {
-    expect(CORPUS_MANIFEST).toEqual({
+    expect(CORPUS_MANIFEST).toStrictEqual({
       type: 'module',
       devDependencies: {
         typescript: '*',

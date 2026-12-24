@@ -34,7 +34,7 @@ describe('native file scopes', () => {
       'no-debugger': 'error',
       'no-undef': 'off',
     })
-    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toEqual(VUE_MACRO_GLOBALS)
+    expect(effectiveGlobals(config, 'apps/web/Card.vue')).toStrictEqual(VUE_MACRO_GLOBALS)
 
     const outsideVue = effectiveRules(config, 'apps/admin/Card.vue')
     expect(outsideVue['vue/no-import-compiler-macros']).toBeUndefined()
@@ -63,7 +63,7 @@ describe('native file scopes', () => {
     expect(jsVue['vue/no-import-compiler-macros']).toBe('error')
     expect(jsVue).not.toHaveProperty('vue/define-emits-declaration')
     expect(jsVue['no-undef']).toBe('error')
-    expect(effectiveGlobals(jsOnly, 'apps/web/Card.vue')).toEqual(VUE_MACRO_GLOBALS)
+    expect(effectiveGlobals(jsOnly, 'apps/web/Card.vue')).toStrictEqual(VUE_MACRO_GLOBALS)
 
     const jsOutside = effectiveRules(jsOnly, 'apps/admin/Card.vue')
     expect(jsOutside['vue/no-import-compiler-macros']).toBeUndefined()
@@ -95,11 +95,9 @@ export default oxlint({
       expect(result.status).toBe(1)
       expect(
         result.diagnostics
-          .filter(
-            (diagnostic) => diagnostic.ruleId !== 'import/newline-after-import' && diagnostic.ruleId !== 'vars-on-top',
-          )
+          .filter((diagnostic) => !['import/newline-after-import', 'vars-on-top'].includes(diagnostic.ruleId))
           .map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`),
-      ).toEqual([
+      ).toStrictEqual([
         'admin/Card.vue:no-undef',
         'admin/Card.vue:no-var',
         'admin/Card.vue:no-debugger',
@@ -137,7 +135,7 @@ export default oxlint({
     try {
       const result = lintNativeProject(fixture.directory, ['admin', 'web'])
       expect(result.status).toBe(1)
-      expect(result.diagnostics.map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`)).toEqual([
+      expect(result.diagnostics.map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`)).toStrictEqual([
         'web/other/app/page.tsx:react/only-export-components',
         'web/site/app/layout.tsx:react/only-export-components',
         'web/site/app/nested/page.tsx:react/only-export-components',
@@ -182,7 +180,7 @@ export default oxlint({
         result.diagnostics
           .filter((diagnostic) => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
           .map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`),
-      ).toEqual([
+      ).toStrictEqual([
         'legacy/a.js:no-debugger',
         'legacy/a.js:jest/require-hook',
         'specs/a.js:no-var',
@@ -220,7 +218,7 @@ export default oxlint({
         result.diagnostics
           .filter((diagnostic) => diagnostic.ruleId !== 'promise/prefer-await-to-callbacks')
           .map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`),
-      ).toEqual([
+      ).toStrictEqual([
         'src/a.js:max-nested-callbacks',
         'src/a.test.js:jest/require-hook',
         'src/a.test.js:no-var',
@@ -281,7 +279,7 @@ export default oxlint({
     try {
       const result = lintNativeProject(fixture.directory, ['admin', 'web'])
       expect(result.status).toBe(1)
-      expect(result.diagnostics).toEqual([
+      expect(result.diagnostics).toStrictEqual([
         {
           file: 'web/Card.tsx',
           ruleId: 'jsx-a11y/alt-text',
@@ -340,7 +338,7 @@ export default oxlint({
 
     try {
       const result = lintNativeProject(fixture.directory, ['admin', 'web'])
-      expect(result.diagnostics.map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`)).toEqual([
+      expect(result.diagnostics.map((diagnostic) => `${diagnostic.file}:${diagnostic.ruleId}`)).toStrictEqual([
         'admin/site/app/page.tsx:no-bitwise',
         'web/Card.tsx:no-control-regex',
         'web/Card.tsx:react/only-export-components',

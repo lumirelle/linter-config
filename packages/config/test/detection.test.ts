@@ -4,7 +4,9 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import type { OxlintConfig } from 'oxlint'
 import { describe, expect, it } from 'vitest'
+import { isJsonObject } from '../../../scripts/json'
 import type { BlockName, Rules } from '../src'
+import { parseOxlintConfigJson } from './helpers/effective-config'
 import { lintNativeWorkspace, PACKAGE_ENTRY_URL, writeWorkspaceFile as writeFixtureFile } from './helpers/native-oxlint'
 import { scratchDirectory } from './helpers/oxlint-binary'
 
@@ -37,11 +39,12 @@ interface ResolveFixture {
   files?: Record<string, string>
 }
 
+function isOverrideMap(value: unknown): value is Partial<Record<BlockName, Rules>> {
+  return isJsonObject(value)
+}
+
 /** Resolves the factory from a scratch configuration file and returns its Oxlint config. */
-async function resolveConfig(
-  options: Record<string, unknown> = {},
-  fixture: ResolveFixture = {},
-): Promise<OxlintConfig> {
+function resolveConfig(options: Record<string, unknown> = {}, fixture: ResolveFixture = {}) {
   const { directory, remove } = scratchDirectory('lumirelle-native-detection-')
   const configPath = fixture.configPath ?? 'oxlint.config.mjs'
   try {
@@ -51,11 +54,12 @@ async function resolveConfig(
     for (const [file, contents] of Object.entries(fixture.files ?? {})) {
       writeFixtureFile(directory, file, contents)
     }
+    const optionOverrides = isOverrideMap(options.overrides) ? options.overrides : {}
     const mergedOptions = {
       ...options,
       overrides: {
         ...PROBE_OVERRIDES,
-        ...(options.overrides as Partial<Record<BlockName, Rules>> | undefined),
+        ...optionOverrides,
       },
     }
     const source = `import { oxlint } from ${JSON.stringify(PACKAGE_ENTRY_URL)}
@@ -74,7 +78,7 @@ process.stdout.write(JSON.stringify(config))
     if (result.status !== 0) {
       throw new Error(`Resolving the fixture configuration failed: ${result.stderr}`)
     }
-    return JSON.parse(result.stdout) as OxlintConfig
+    return parseOxlintConfigJson(result.stdout)
   } finally {
     remove()
   }
@@ -106,7 +110,7 @@ function summaries(result: { diagnostics: { file: string; ruleId: string; severi
 }
 
 describe('project-relative target detection', () => {
-  it('uses the nearest manifest and walks up to it', async () => {
+  it('uses the nearest manifest and walks up to it', () => {
     const outerManifest = manifest({
       dependencies: {
         typescript: '*',
@@ -119,7 +123,7 @@ describe('project-relative target detection', () => {
       },
       devDependencies: { 'react-dom': '*' },
     })
-    const nearest = await resolveConfig(
+    const nearest = resolveConfig(
       {},
       {
         manifest: outerManifest,
@@ -134,18 +138,18 @@ describe('project-relative target detection', () => {
         },
       },
     )
-    expect(activeBlocks(nearest)).toEqual(['javascript', 'jsx', 'vue', 'node', 'jest', 'vitest'])
+    expect(activeBlocks(nearest)).toStrictEqual(['javascript', 'jsx', 'vue', 'node', 'jest', 'vitest'])
 
-    const walkedUp = await resolveConfig(
+    const walkedUp = resolveConfig(
       {},
       {
         manifest: manifest({ devDependencies: { typescript: '*' } }),
         configPath: 'packages/app/oxlint.config.mjs',
       },
     )
-    expect(activeBlocks(walkedUp)).toEqual(['javascript', 'typescript', 'node'])
+    expect(activeBlocks(walkedUp)).toStrictEqual(['javascript', 'typescript', 'node'])
 
-    const sibling = await resolveConfig(
+    const sibling = resolveConfig(
       {},
       {
         manifest: manifest(),
@@ -154,17 +158,17 @@ describe('project-relative target detection', () => {
         },
       },
     )
-    expect(activeBlocks(sibling)).toEqual(['javascript', 'node'])
+    expect(activeBlocks(sibling)).toStrictEqual(['javascript', 'node'])
   })
 
-  it('falls back silently to empty defaults without a manifest', async () => {
-    const config = await resolveConfig()
-    expect(activeBlocks(config)).toEqual(['javascript', 'node'])
+  it('falls back silently to empty defaults without a manifest', () => {
+    const config = resolveConfig()
+    expect(activeBlocks(config)).toStrictEqual(['javascript', 'node'])
     expect(config.options).toBeUndefined()
   })
 
-  it('counts only direct dependencies and devDependencies', async () => {
-    const optionalOnly = await resolveConfig(
+  it('counts only direct dependencies and devDependencies', () => {
+    const optionalOnly = resolveConfig(
       {},
       {
         manifest: manifest({
@@ -173,11 +177,11 @@ describe('project-relative target detection', () => {
         }),
       },
     )
-    expect(activeBlocks(optionalOnly)).toEqual(['javascript', 'node'])
+    expect(activeBlocks(optionalOnly)).toStrictEqual(['javascript', 'node'])
 
     for (const field of ['dependencies', 'devDependencies'] as const) {
-      const config = await resolveConfig({}, { manifest: manifest({ [field]: { typescript: '*' } }) })
-      expect(activeBlocks(config)).toEqual(['javascript', 'typescript', 'node'])
+      const config = resolveConfig({}, { manifest: manifest({ [field]: { typescript: '*' } }) })
+      expect(activeBlocks(config)).toStrictEqual(['javascript', 'typescript', 'node'])
     }
   })
 
@@ -190,12 +194,12 @@ describe('project-relative target detection', () => {
     ['vue', 'dependencies', ['javascript', 'jsx', 'vue', 'node']],
     ['jest', 'devDependencies', ['javascript', 'node', 'jest']],
     ['vitest', 'dependencies', ['javascript', 'node', 'vitest']],
-  ] as const)('detects %s from %s', async (signal, field, expected) => {
-    const config = await resolveConfig({}, { manifest: manifest({ [field]: { [signal]: '*' } }) })
-    expect(activeBlocks(config)).toEqual(expected)
+  ] as const)('detects %s from %s', (signal, field, expected) => {
+    const config = resolveConfig({}, { manifest: manifest({ [field]: { [signal]: '*' } }) })
+    expect(activeBlocks(config)).toStrictEqual(expected)
   })
 
-  it('lets explicit booleans beat detection and enables targets from option objects', async () => {
+  it('lets explicit booleans beat detection and enables targets from option objects', () => {
     const allSignals = manifest({
       dependencies: {
         typescript: '*',
@@ -207,7 +211,7 @@ describe('project-relative target detection', () => {
         vitest: '*',
       },
     })
-    const disabled = await resolveConfig(
+    const disabled = resolveConfig(
       {
         typescript: false,
         react: false,
@@ -220,9 +224,9 @@ describe('project-relative target detection', () => {
       },
       { manifest: allSignals },
     )
-    expect(activeBlocks(disabled)).toEqual(['javascript'])
+    expect(activeBlocks(disabled)).toStrictEqual(['javascript'])
 
-    const forced = await resolveConfig(
+    const forced = resolveConfig(
       {
         typescript: true,
         react: true,
@@ -235,9 +239,9 @@ describe('project-relative target detection', () => {
       },
       {},
     )
-    expect(activeBlocks(forced)).toEqual(BLOCK_ORDER)
+    expect(activeBlocks(forced)).toStrictEqual(BLOCK_ORDER)
 
-    const objects = await resolveConfig(
+    const objects = resolveConfig(
       {
         typescript: {},
         react: {},
@@ -249,43 +253,43 @@ describe('project-relative target detection', () => {
       },
       {},
     )
-    expect(activeBlocks(objects)).toEqual(BLOCK_ORDER)
+    expect(activeBlocks(objects)).toStrictEqual(BLOCK_ORDER)
 
-    const forcedJsx = await resolveConfig({ jsx: { a11y: {} } }, {})
-    expect(activeBlocks(forcedJsx)).toEqual(['javascript', 'jsx', 'node'])
+    const forcedJsx = resolveConfig({ jsx: { a11y: {} } }, {})
+    expect(activeBlocks(forcedJsx)).toStrictEqual(['javascript', 'jsx', 'node'])
   })
 
-  it('keeps JavaScript active even when given false at runtime', async () => {
-    const config = await resolveConfig({ javascript: false, node: false })
-    expect(activeBlocks(config)).toEqual(['javascript'])
+  it('keeps JavaScript active even when given false at runtime', () => {
+    const config = resolveConfig({ javascript: false, node: false })
+    expect(activeBlocks(config)).toStrictEqual(['javascript'])
   })
 
-  it('controls accessibility independently of framework detection', async () => {
+  it('controls accessibility independently of framework detection', () => {
     const reactManifest = manifest({ dependencies: { react: '*' } })
 
-    const disabledJsx = await resolveConfig({ jsx: false }, { manifest: reactManifest })
-    expect(activeBlocks(disabledJsx)).toEqual(['javascript', 'react', 'node'])
+    const disabledJsx = resolveConfig({ jsx: false }, { manifest: reactManifest })
+    expect(activeBlocks(disabledJsx)).toStrictEqual(['javascript', 'react', 'node'])
 
-    const disabledA11y = await resolveConfig({ jsx: { a11y: false } }, { manifest: reactManifest })
-    expect(activeBlocks(disabledA11y)).toEqual(['javascript', 'react', 'node'])
+    const disabledA11y = resolveConfig({ jsx: { a11y: false } }, { manifest: reactManifest })
+    expect(activeBlocks(disabledA11y)).toStrictEqual(['javascript', 'react', 'node'])
 
-    const forcedBoolean = await resolveConfig({ jsx: true }, {})
-    expect(activeBlocks(forcedBoolean)).toEqual(['javascript', 'jsx', 'node'])
+    const forcedBoolean = resolveConfig({ jsx: true }, {})
+    expect(activeBlocks(forcedBoolean)).toStrictEqual(['javascript', 'jsx', 'node'])
 
-    const forcedA11y = await resolveConfig({ jsx: { a11y: true } }, {})
-    expect(activeBlocks(forcedA11y)).toEqual(['javascript', 'jsx', 'node'])
+    const forcedA11y = resolveConfig({ jsx: { a11y: true } }, {})
+    expect(activeBlocks(forcedA11y)).toStrictEqual(['javascript', 'jsx', 'node'])
 
-    const forcedA11yObject = await resolveConfig({ jsx: { a11y: { files: ['src/**/*.tsx'] } } }, {})
-    expect(activeBlocks(forcedA11yObject)).toEqual(['javascript', 'jsx', 'node'])
+    const forcedA11yObject = resolveConfig({ jsx: { a11y: { files: ['src/**/*.tsx'] } } }, {})
+    expect(activeBlocks(forcedA11yObject)).toStrictEqual(['javascript', 'jsx', 'node'])
 
-    const disabledReact = await resolveConfig({ react: false }, { manifest: reactManifest })
-    expect(activeBlocks(disabledReact)).toEqual(['javascript', 'node'])
+    const disabledReact = resolveConfig({ react: false }, { manifest: reactManifest })
+    expect(activeBlocks(disabledReact)).toStrictEqual(['javascript', 'node'])
   })
 
   it.each(['tsrs', 'oxlint-tsgolint'] as const)(
     'lets neither %s nor tsconfig activate TypeScript or semantic options',
-    async (backend) => {
-      const config = await resolveConfig(
+    (backend) => {
+      const config = resolveConfig(
         {},
         {
           manifest: manifest({ devDependencies: { [backend]: '*' } }),
@@ -294,14 +298,14 @@ describe('project-relative target detection', () => {
           },
         },
       )
-      expect(activeBlocks(config)).toEqual(['javascript', 'node'])
+      expect(activeBlocks(config)).toStrictEqual(['javascript', 'node'])
       expect(config.options).toBeUndefined()
     },
   )
 
-  it('does not infer semantic activation from a backend next to TypeScript', async () => {
-    const config = await resolveConfig({}, { manifest: manifest({ devDependencies: { typescript: '*', tsrs: '*' } }) })
-    expect(activeBlocks(config)).toEqual(['javascript', 'typescript', 'node'])
+  it('does not infer semantic activation from a backend next to TypeScript', () => {
+    const config = resolveConfig({}, { manifest: manifest({ devDependencies: { typescript: '*', tsrs: '*' } }) })
+    expect(activeBlocks(config)).toStrictEqual(['javascript', 'typescript', 'node'])
     expect(config.options).toBeUndefined()
   })
 })
@@ -388,14 +392,14 @@ export const anyChild: any = 1
         'typescript/no-explicit-any',
         'vue/no-import-compiler-macros',
       ])
-      const probes = (result: { diagnostics: { file: string; ruleId: string; severity: string; line: number }[] }) =>
+      const probes = (result: ReturnType<typeof lintNativeWorkspace>) =>
         summaries({
           diagnostics: result.diagnostics.filter((diagnostic) => probeRuleIds.has(diagnostic.ruleId)),
         })
 
       const fromWorkspace = lintNativeWorkspace(workspace.directory, ['src', 'child/src'])
       expect(fromWorkspace.files).toBe(3)
-      expect(probes(fromWorkspace)).toEqual([
+      expect(probes(fromWorkspace)).toStrictEqual([
         {
           file: 'child/src/child.vue',
           ruleId: 'vue/no-import-compiler-macros',
@@ -419,7 +423,7 @@ export const anyChild: any = 1
       const childDirectory = join(workspace.directory, 'child')
       const fromChild = lintNativeWorkspace(childDirectory, ['src'], childDirectory)
       expect(fromChild.files).toBe(2)
-      expect(probes(fromChild)).toEqual([
+      expect(probes(fromChild)).toStrictEqual([
         {
           file: 'src/child.vue',
           ruleId: 'vue/no-import-compiler-macros',
@@ -430,7 +434,7 @@ export const anyChild: any = 1
 
       const explicitChild = lintNativeWorkspace(workspace.directory, ['-c', childConfig, 'src', 'child/src'])
       expect(explicitChild.files).toBe(3)
-      expect(probes(explicitChild)).toEqual([
+      expect(probes(explicitChild)).toStrictEqual([
         {
           file: 'child/src/child.vue',
           ruleId: 'vue/no-import-compiler-macros',
@@ -454,7 +458,7 @@ export const anyChild: any = 1
             severity,
             line,
           })),
-      ).toEqual([
+      ).toStrictEqual([
         {
           matchesRootFile: true,
           ruleId: 'react/jsx-no-duplicate-props',
@@ -483,7 +487,7 @@ export const anyChild: any = 1
             severity,
             line,
           })),
-      ).toEqual([{ ruleId: 'vue/no-import-compiler-macros', severity: 'error', line: 2 }])
+      ).toStrictEqual([{ ruleId: 'vue/no-import-compiler-macros', severity: 'error', line: 2 }])
     } finally {
       workspace.remove()
       external.remove()

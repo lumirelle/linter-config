@@ -8,18 +8,19 @@ import { assertNoInheritedConfigs, createCorpusFixture, findInheritedConfig, res
 const temporaryDirectories: string[] = []
 
 function temporaryDirectory(prefix: string): string {
-  const directory = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), prefix)))
+  const path = join(realpathSync(tmpdir()), prefix)
+  const directory = realpathSync(mkdtempSync(path))
   temporaryDirectories.push(directory)
   return directory
 }
 
-afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) {
-    rmSync(directory, { recursive: true, force: true, maxRetries: 4 })
-  }
-})
-
 describe('benchmark fixture isolation and construction', () => {
+  afterEach(() => {
+    for (const directory of temporaryDirectories.splice(0)) {
+      rmSync(directory, { recursive: true, force: true, maxRetries: 4 })
+    }
+  })
+
   it('finds the nearest inherited Oxlint configuration in an ancestor', () => {
     const root = temporaryDirectory('bench-inherited-')
     const child = join(root, 'child', 'grandchild')
@@ -59,7 +60,8 @@ describe('benchmark fixture isolation and construction', () => {
     const project = resolveBuiltProject()
     const fixture = createCorpusFixture(parent, 'fixture', sources, project.packageDirectory)
 
-    expect(JSON.parse(readFileSync(join(fixture.directory, 'package.json'), 'utf8'))).toEqual({
+    const manifest = readFileSync(join(fixture.directory, 'package.json'), 'utf8')
+    expect(JSON.parse(manifest)).toStrictEqual({
       type: 'module',
       devDependencies: { typescript: '*', react: '*', vue: '*', vitest: '*' },
     })

@@ -15,7 +15,7 @@ function report(overrides: Record<string, unknown> = {}): string {
 
 describe('validates Oxlint benchmark results before accepting timings', () => {
   it('accepts a clean, complete report and returns its validated counts', () => {
-    expect(validateOxlintResult({ status: 0, stdout: `  ${report()}\n`, stderr: '' }, context)).toEqual({
+    expect(validateOxlintResult({ status: 0, stdout: `  ${report()}\n`, stderr: '' }, context)).toStrictEqual({
       files: 1000,
       diagnostics: 0,
     })

@@ -77,10 +77,13 @@ function verifyRepeatedWrite(firstFormatted: Snapshot, candidate: Snapshot, labe
 
 function runTool(bin: string, args: string[], cwd: string): ToolResult {
   const result = spawnSync(process.execPath, [bin, ...args], { cwd, encoding: 'utf8' })
+  if (result.error) {
+    throw result.error
+  }
   return {
     status: result.status,
-    stdout: result.stdout ?? '',
-    stderr: result.stderr ?? '',
+    stdout: result.stdout,
+    stderr: result.stderr,
   }
 }
 
@@ -134,7 +137,6 @@ function runFormatterHandoff() {
     const initial = snapshot(projectDirectory)
 
     expectClean('oxlint --fix', runTool(OXLINT_BIN, ['--fix', 'src'], projectDirectory))
-    const lintFixFirst = snapshot(projectDirectory)
 
     expectClean('oxfmt --write', runTool(OXFMT_BIN, ['--write', 'src'], projectDirectory))
     const firstFormatted = snapshot(projectDirectory)
@@ -159,7 +161,6 @@ function runFormatterHandoff() {
 
     return {
       initial,
-      lintFixFirst,
       firstFormatted,
       finalLint,
       finalFormat,
@@ -179,7 +180,7 @@ describe('the Oxlint and Oxfmt formatter handoff', () => {
     expect(files.some((file) => file.endsWith('.js'))).toBe(true)
     expect(files.some((file) => file.endsWith('.ts'))).toBe(true)
     expect(files.some((file) => file.endsWith('.vue'))).toBe(true)
-    expect(files.some((file) => /\b0x[\da-f]+\b/iu.test(FORMATTER_FIXTURE_FILES[file] ?? ''))).toBe(true)
+    expect(Object.values(FORMATTER_FIXTURE_FILES).some((source) => /\b0x[\da-f]+\b/iu.test(source))).toBe(true)
     const vue = files.find((file) => file.endsWith('.vue'))
     expect(FORMATTER_FIXTURE_FILES[vue!]).toContain('<template>')
   })
@@ -187,15 +188,15 @@ describe('the Oxlint and Oxfmt formatter handoff', () => {
   it('converges cleanly and stays byte-identical after each repeated write', () => {
     const result = runFormatterHandoff()
 
-    expect(result.firstFormatted).not.toEqual(result.initial)
+    expect(result.firstFormatted).not.toStrictEqual(result.initial)
     expect(result.firstFormatted['src/imports.ts']!.toString()).toContain(
       `import { readFileSync } from 'node:fs'
 import { join, basename } from 'node:path'
 
 import { strictEqual } from 'node:assert'`,
     )
-    expect(result.lintFixSecond).toEqual(result.firstFormatted)
-    expect(result.formatWriteSecond).toEqual(result.firstFormatted)
+    expect(result.lintFixSecond).toStrictEqual(result.firstFormatted)
+    expect(result.formatWriteSecond).toStrictEqual(result.firstFormatted)
     expect(result.finalLint.status).toBe(0)
     expect(result.finalFormat.status).toBe(0)
     expect(result.repeatedLint.status).toBe(0)

@@ -22,22 +22,22 @@ describe('benchmark smoke run and evidence document', () => {
     expect(evidence.corpus.filesPerType).toBe(1)
     expect(evidence.corpus.fileCount).toBe(10)
     expect(evidence.corpus.bytes).toBeGreaterThan(0)
-    expect(evidence.corpus.manifest).toEqual({
+    expect(evidence.corpus.manifest).toStrictEqual({
       type: 'module',
       devDependencies: { typescript: '*', react: '*', vue: '*', vitest: '*' },
     })
-    expect(evidence.commands.lint.args).toEqual(['-f', 'json', 'src'])
+    expect(evidence.commands.lint.args).toStrictEqual(['-f', 'json', 'src'])
     expect(evidence.commands.configs.default).toBeNull()
     expect(evidence.commands.configs.empty).toBe('export default {}')
     expect(evidence.commands.configs.project).toContain("from '@lumirelle/linter-config'")
 
-    expect(evidence.repetitions.arms).toEqual([...ARM_NAMES])
-    expect(evidence.repetitions.fresh).toEqual({
+    expect(evidence.repetitions.arms).toStrictEqual([...ARM_NAMES])
+    expect(evidence.repetitions.fresh).toStrictEqual({
       rounds: 1,
       observationsPerArm: 1,
       newTreePerObservation: true,
     })
-    expect(evidence.repetitions.warm).toEqual({
+    expect(evidence.repetitions.warm).toStrictEqual({
       rounds: 1,
       observationsPerArm: 1,
       excludedPrimeRunsPerArm: 1,
@@ -54,7 +54,7 @@ describe('benchmark smoke run and evidence document', () => {
     }
     for (const phase of ['fresh', 'warm'] as const) {
       const phaseSamples = evidence.rawSamples.filter((sample) => sample.phase === phase)
-      expect(phaseSamples.map((sample) => sample.arm)).toEqual([...ARM_NAMES])
+      expect(phaseSamples.map((sample) => sample.arm)).toStrictEqual([...ARM_NAMES])
       for (const arm of ARM_NAMES) {
         const stats = evidence.summary[phase].arms[arm]
         expect(stats.count).toBe(1)
@@ -69,13 +69,14 @@ describe('benchmark smoke run and evidence document', () => {
   })
 
   it('writes the JSON evidence document to the requested path', () => {
-    const directory = mkdtempSync(join(realpathSync(tmpdir()), 'bench-evidence-'))
+    const prefix = join(realpathSync(tmpdir()), 'bench-evidence-')
+    const directory = mkdtempSync(prefix)
     const output = join(directory, 'nested', 'evidence.json')
     try {
       const evidence = runBenchmark({ smoke: true })
       writeEvidenceDocument(output, evidence)
       expect(existsSync(output)).toBe(true)
-      expect(JSON.parse(readFileSync(output, 'utf8'))).toEqual(evidence)
+      expect(JSON.parse(readFileSync(output, 'utf8'))).toStrictEqual(evidence)
     } finally {
       rmSync(directory, { recursive: true, force: true, maxRetries: 4 })
     }

@@ -25,13 +25,13 @@ function writeSource(root: string, name: string, contents: string): string {
   return directory
 }
 
-afterEach(() => {
-  for (const directory of created.splice(0)) {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
-
 describe('the shared Stack harness', () => {
+  afterEach(() => {
+    for (const directory of created.splice(0)) {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   it('loads the configuration an example exports through its default export', async () => {
     const root = scratchPlayground()
     const directory = writeSource(root, 'javascript', 'export const value = 1\n')
@@ -39,7 +39,7 @@ describe('the shared Stack harness', () => {
 
     const config = await loadStackConfig(example!)
 
-    expect(config).toEqual({ rules: { 'no-debugger': 'error' } })
+    expect(config).toStrictEqual({ rules: { 'no-debugger': 'error' } })
     expect(example!.directory).toBe(directory)
   })
 
@@ -52,7 +52,7 @@ describe('the shared Stack harness', () => {
 
     expect(result.status).toBe(0)
     expect(result.files).toBeGreaterThan(0)
-    expect(result.diagnostics).toEqual([])
+    expect(result.diagnostics).toStrictEqual([])
   })
 
   it('surfaces a violation so a broken example cannot look clean', async () => {
@@ -64,7 +64,7 @@ describe('the shared Stack harness', () => {
 
     expect(result.status).toBe(1)
     expect(result.files).toBeGreaterThan(0)
-    expect(result.diagnostics).toEqual([
+    expect(result.diagnostics).toStrictEqual([
       expect.objectContaining({
         file: 'src/index.js',
         ruleId: 'no-debugger',
@@ -81,7 +81,10 @@ describe('the shared Stack harness', () => {
 
     const results = await runCleanStackGate(catalog)
 
-    expect(results.map((result) => result.name)).toEqual(['javascript', 'typescript'])
-    expect(results.every((result) => result.status === 0 && result.diagnostics.length === 0)).toBe(true)
+    expect(results.map((result) => result.name)).toStrictEqual(['javascript', 'typescript'])
+    for (const result of results) {
+      expect(result.status, result.name).toBe(0)
+      expect(result.diagnostics, result.name).toStrictEqual([])
+    }
   })
 })

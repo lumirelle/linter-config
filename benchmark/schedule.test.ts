@@ -24,8 +24,8 @@ describe('benchmark rotation and repetition schedule', () => {
     expect(FRESH_ROUNDS).toBe(6)
     expect(ORDERS).toHaveLength(6)
     expect(new Set(ORDERS.map((order) => order.join('-'))).size).toBe(6)
-    expect(sortedOrders(ORDERS)).toEqual(sortedOrders(permutations(ARM_NAMES)))
-    expect(sortedOrders(ordersForRounds(FRESH_ROUNDS))).toEqual(sortedOrders(ORDERS))
+    expect(sortedOrders(ORDERS)).toStrictEqual(sortedOrders(permutations(ARM_NAMES)))
+    expect(sortedOrders(ordersForRounds(FRESH_ROUNDS))).toStrictEqual(sortedOrders(ORDERS))
   })
 
   it('uses every arm order four times across 24 warm rounds', () => {
@@ -35,15 +35,15 @@ describe('benchmark rotation and repetition schedule', () => {
     for (const order of orders) {
       const key = order.join('-')
       counts.set(key, counts.get(key)! + 1)
-      expect([...order].toSorted()).toEqual([...ARM_NAMES].toSorted())
+      expect([...order].toSorted()).toStrictEqual([...ARM_NAMES].toSorted())
     }
-    expect([...counts.values()]).toEqual([4, 4, 4, 4, 4, 4])
+    expect([...counts.values()]).toStrictEqual([4, 4, 4, 4, 4, 4])
   })
 
   it('wraps the rotation by round index', () => {
-    expect(orderForRound(0)).toEqual(ORDERS[0])
-    expect(orderForRound(5)).toEqual(ORDERS[5])
-    expect(orderForRound(6)).toEqual(ORDERS[0])
-    expect(orderForRound(23)).toEqual(ORDERS[5])
+    expect(orderForRound(0)).toStrictEqual(ORDERS[0])
+    expect(orderForRound(5)).toStrictEqual(ORDERS[5])
+    expect(orderForRound(6)).toStrictEqual(ORDERS[0])
+    expect(orderForRound(23)).toStrictEqual(ORDERS[5])
   })
 })

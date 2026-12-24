@@ -3,7 +3,7 @@ import { summarize, summarizePairedDelta } from './stats'
 
 describe('benchmark summary statistics', () => {
   it('computes the median, nearest-rank p95, range and count for six samples', () => {
-    expect(summarize([6, 2, 3, 1, 5, 4])).toEqual({
+    expect(summarize([6, 2, 3, 1, 5, 4])).toStrictEqual({
       count: 6,
       median: 3.5,
       p95: 6,

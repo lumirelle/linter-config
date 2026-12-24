@@ -1,0 +1,15 @@
+{
+  "extends": "@lumirelle/code-style/ts",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.lib.tsbuildinfo",
+    // To ensure your library's Node.js compatibility, we use Node.js API types in source and test files.
+    "types": ["node"],
+    // Enable isolated declarations to speed up type checking & generation.
+    "declaration": true,
+    "isolatedDeclarations": true
+  },
+  // This config is for your source files, so we only include your project's source files here. They are processed with `isolatedDeclarations` and rely on Node.js API types.
+  // Test files are listed here because they are also running on Node.js, and generally, they don't have exports. So, in this case, this config is also applicable to them.
+  "include": ["src/**/*", "test/**/*"],
+  "exclude": []
+}

@@ -1,0 +1,21 @@
+{
+  "extends": "@lumirelle/code-style/react",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    // Please adjust the path aliases to match your bundler's configuration.
+    // See https://vite.dev/guide/features#paths for more details.
+    "paths": {
+      "~": ["./src"],
+      "~/*": ["./src/*"]
+    },
+    // Include app runtime types you need.
+    // For example, "vite/client" provides extra types to source files for Vite's `import.meta.env` and `import.meta.hot` API, and more.
+    // Some Vite plugins may also provide extra types to source files, like `vite-svg-loader`, please also include them.
+    // If you are not using Vite, you can change below types as you need.
+    "types": ["vite/client"]
+  },
+  // This config is for your source files, so we only include your project's source files here. They rely on Vite client API types.
+  // You can also create type shims via `.d.ts` files.
+  "include": ["src/**/*", "*.d.ts"],
+  "exclude": []
+}

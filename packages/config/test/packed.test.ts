@@ -183,7 +183,16 @@ export default oxfmt()
     expect(report.name).toBe('@lumirelle/code-style')
     expect(report.status).toBe('dry-run')
     expect(report.files.map((file) => file.path)).toStrictEqual(
-      expect.arrayContaining(['LICENSE.md', 'README.md', 'dist/index.d.mts', 'dist/index.mjs', 'package.json']),
+      expect.arrayContaining([
+        'LICENSE.md',
+        'README.md',
+        'dist/index.d.mts',
+        'dist/index.mjs',
+        'package.json',
+        'tsconfig.react.json',
+        'tsconfig.ts.json',
+        'tsconfig.vue.json',
+      ]),
     )
   }, 30_000)
 })

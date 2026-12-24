@@ -1,7 +1,7 @@
 {
   "name": "@lumirelle/code-style",
   "version": "0.2.0-beta.4",
-  "description": "Lumirelle's opinionated code style configuration for Oxlint and Oxfmt.",
+  "description": "Lumirelle's opinionated code style configuration for Oxlint, Oxfmt and TypeScript.",
   "keywords": [
     "configuration",
     "lint",
@@ -9,6 +9,7 @@
     "oxfmt",
     "oxlint",
     "oxlint-config",
+    "tsconfig",
     "typescript"
   ],
   "homepage": "https://github.com/lumirelle/code-style#readme",
@@ -22,7 +23,10 @@
   "funding": "https://github.com/sponsors/lumirelle",
   "files": [
     "LICENSE.md",
-    "dist"
+    "dist",
+    "tsconfig.react.json",
+    "tsconfig.ts.json",
+    "tsconfig.vue.json"
   ],
   "type": "module",
   "sideEffects": false,
@@ -33,6 +37,9 @@
         "default": "./dist/index.mjs"
       }
     },
+    "./react": "./tsconfig.react.json",
+    "./ts": "./tsconfig.ts.json",
+    "./vue": "./tsconfig.vue.json",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -43,7 +50,6 @@
     "oxlint-flat-config": "catalog:lint"
   },
   "devDependencies": {
-    "@lumirelle/tsconfig": "catalog:types",
     "minimatch": "catalog:test",
     "oxfmt": "catalog:check",
     "oxlint": "catalog:check",
@@ -55,7 +61,13 @@
   },
   "peerDependencies": {
     "oxfmt": ">=0.64.0",
-    "oxlint": ">=1.98.0"
+    "oxlint": ">=1.98.0",
+    "typescript": ">=6.0.2"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   },
   "engines": {
     "bun": ">1",

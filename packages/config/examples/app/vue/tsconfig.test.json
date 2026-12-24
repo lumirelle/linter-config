@@ -1,0 +1,16 @@
+{
+  // Inherit compiler options from app.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    // Include app & test runtime types you need.
+    // We need app runtime "vite/client" here because we need to run app code in tests.
+    // And we use "node" types because the tests are running on Node.js.
+    // Change below types based on the app runtime you used in `tsconfig.app.json`.
+    "types": ["vite/client", "node"]
+  },
+  // This config is for your test files, so we only include your project's test files here. They rely on Vite client API & Node.js API types.
+  // We also include `.d.ts` type shims, as they are part of the app runtime.
+  "include": ["test/**/*", "*.d.ts"],
+  "exclude": []
+}

@@ -1,6 +1,7 @@
 name: CI Coverage
 
 on:
+  workflow_call:
   push:
     branches: ['**']
     tags: ['!**']

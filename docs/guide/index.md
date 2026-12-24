@@ -47,7 +47,10 @@ import { oxfmt } from '@lumirelle/code-style'
 export default oxfmt()
 ```
 
-### TypeScript Setup
+### Optional: TypeScript Setup
+
+> [!Note]
+> If you are using this package for a legacy JavaScript project, you can just skip the TypeScript setup.
 
 Extend one of the shared TypeScript configs in your `tsconfig.json`:
 

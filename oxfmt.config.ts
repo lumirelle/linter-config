@@ -1,4 +1,4 @@
-import { oxfmt } from '@lumirelle/linter-config'
+import { oxfmt } from '@lumirelle/code-style'
 
 export default oxfmt({
   ignorePatterns: [

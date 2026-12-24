@@ -29,7 +29,7 @@ describe('benchmark smoke run and evidence document', () => {
     expect(evidence.commands.lint.args).toStrictEqual(['-f', 'json', 'src'])
     expect(evidence.commands.configs.default).toBeNull()
     expect(evidence.commands.configs.empty).toBe('export default {}')
-    expect(evidence.commands.configs.project).toContain("from '@lumirelle/linter-config'")
+    expect(evidence.commands.configs.project).toContain("from '@lumirelle/code-style'")
 
     expect(evidence.repetitions.arms).toStrictEqual([...ARM_NAMES])
     expect(evidence.repetitions.fresh).toStrictEqual({

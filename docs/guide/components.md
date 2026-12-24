@@ -42,7 +42,7 @@ without changing how Oxlint checks the rest of the project:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint(
   {},
@@ -53,7 +53,7 @@ export default oxlint(
 )
 ```
 
-The [Vue example](https://github.com/lumirelle/linter-config/blob/main/playground/vue/README.md)
+The [Vue example](https://github.com/lumirelle/code-style/blob/main/playground/vue/README.md)
 uses this pattern for a directory of legacy components. See
 [Scopes and File Replacement](./configuration.md#scopes-and-file-replacement) for the default
 file patterns.

@@ -16,7 +16,7 @@ jobs:
       id-token: write
 
   release:
-    if: github.repository == 'lumirelle/linter-config'
+    if: github.repository == 'lumirelle/code-style'
     needs: [ci, coverage]
     uses: lumirelle/workflows/.github/workflows/release.yml@v12
     permissions:

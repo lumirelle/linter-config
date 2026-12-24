@@ -13,7 +13,7 @@ permissions: {}
 
 jobs:
   release-commit:
-    if: "${{ github.repository == 'lumirelle/linter-config' && github.ref_name == 'main' && !startsWith(github.event.head_commit.message, 'chore: release ') }}"
+    if: "${{ github.repository == 'lumirelle/code-style' && github.ref_name == 'main' && !startsWith(github.event.head_commit.message, 'chore: release ') }}"
     uses: lumirelle/workflows/.github/workflows/release-commit.yml@v12
     with:
       cache-preset: nub

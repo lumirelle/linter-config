@@ -32,7 +32,7 @@ const SMOKE_WARM_ROUNDS = 1
 const ARM_CONFIGS: Readonly<Record<Arm, string | null>> = {
   default: null,
   empty: 'export default {}',
-  project: "import { oxlint } from '@lumirelle/linter-config'\nexport default oxlint()",
+  project: "import { oxlint } from '@lumirelle/code-style'\nexport default oxlint()",
 }
 
 export interface BenchmarkRunOptions {

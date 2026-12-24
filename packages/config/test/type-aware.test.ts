@@ -65,7 +65,7 @@ function typeAwareRule(config: OxlintConfig, file = 'src/throw.ts'): unknown {
   return effectiveRules(config, file)['no-throw-literal']
 }
 
-const BARE_PACKAGE_SPECIFIER = JSON.stringify('@lumirelle/linter-config')
+const BARE_PACKAGE_SPECIFIER = JSON.stringify('@lumirelle/code-style')
 
 const THROW_SOURCE = "export function fail(): never {\n  throw 'bad'\n}\n"
 const JS_THROW_SOURCE = "export function fail() {\n  throw 'bad'\n}\n"
@@ -89,18 +89,16 @@ function installFactoryCopy(
   version: string,
   protocol?: string,
 ): void {
-  const packageDirectory = join(workspace, relativeRoot, 'node_modules', '@lumirelle', 'linter-config')
+  const packageDirectory = join(workspace, relativeRoot, 'node_modules', '@lumirelle', 'code-style')
   mkdirSync(join(packageDirectory, 'dist'), { recursive: true })
   const factory = readFileSync(BUILT_FACTORY, 'utf8')
   const source =
-    protocol == null || protocol === ''
-      ? factory
-      : factory.replaceAll('lumirelle.linter-config.type-aware.v1', protocol)
+    protocol == null || protocol === '' ? factory : factory.replaceAll('lumirelle.code-style.type-aware.v1', protocol)
   writeFileSync(join(packageDirectory, 'dist', 'index.mjs'), source)
   writeFileSync(
     join(packageDirectory, 'package.json'),
     JSON.stringify({
-      name: '@lumirelle/linter-config',
+      name: '@lumirelle/code-style',
       version,
       type: 'module',
       exports: { '.': './index.mjs' },
@@ -497,14 +495,14 @@ describe('factory in real Oxlint CLI scenarios', () => {
       writeWorkspaceFile(
         project.directory,
         'oxlint.config.ts',
-        `import { oxlint } from '@lumirelle/linter-config'
+        `import { oxlint } from '@lumirelle/code-style'
 export default oxlint({ typescript: true, typeAware: true })
 `,
       )
       writeWorkspaceFile(
         project.directory,
         'child/oxlint.config.ts',
-        `import { oxlint } from '@lumirelle/linter-config'
+        `import { oxlint } from '@lumirelle/code-style'
 export default oxlint({ typescript: true })
 `,
       )
@@ -553,18 +551,18 @@ export default oxlint({ typescript: true })
       const project = createNestedWorkspace('', '{ typescript: true }')
       try {
         installFactoryCopy(project.directory, '', 'root-copy', '2.0.0')
-        installFactoryCopy(project.directory, 'child', 'child-copy', '2.0.0', 'lumirelle.linter-config.type-aware.v2')
+        installFactoryCopy(project.directory, 'child', 'child-copy', '2.0.0', 'lumirelle.code-style.type-aware.v2')
         writeWorkspaceFile(
           project.directory,
           'oxlint.config.ts',
-          `import { oxlint } from '@lumirelle/linter-config'
+          `import { oxlint } from '@lumirelle/code-style'
 export default oxlint({ typescript: true, typeAware: true })
 `,
         )
         writeWorkspaceFile(
           project.directory,
           'child/oxlint.config.ts',
-          `import { oxlint } from '@lumirelle/linter-config'
+          `import { oxlint } from '@lumirelle/code-style'
 export default oxlint({ typescript: true })
 `,
         )

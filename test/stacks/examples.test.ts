@@ -27,7 +27,7 @@ describe('the registered Stack examples', () => {
     expect(example.manifest.name, `${example.name} package name`).toBe(`@lumirelle/example-${example.name}`)
     const manifestText = await readFile(join(example.directory, 'package.json'), 'utf8')
     const manifest = parseJsonChecked(manifestText, isExampleManifest)
-    expect(manifest.devDependencies?.['@lumirelle/linter-config']).toBeDefined()
+    expect(manifest.devDependencies?.['@lumirelle/code-style']).toBeDefined()
     expect(manifest.devDependencies?.oxlint).toBeDefined()
     await expect(loadStackConfig(example)).resolves.toBeTypeOf('object')
   })

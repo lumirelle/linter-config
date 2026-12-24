@@ -2,7 +2,7 @@
 
 ### Issue Tracker
 
-Issues live in GitHub Issues for `lumirelle/linter-config`, driven by the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for `lumirelle/code-style`, driven by the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage Labels
 

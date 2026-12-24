@@ -28,12 +28,12 @@ each one locally.
 
 ## Dependency Changes
 
-Remove the old plugin bundles and install `@lumirelle/linter-config` with its required peers,
+Remove the old plugin bundles and install `@lumirelle/code-style` with its required peers,
 `oxlint >=1.98.0` and `oxfmt >=0.64.0`. Remove ESLint only if no other part of your project uses it.
 
 ```sh
 nub remove -D @lumirelle/linter-plugins-eslint @lumirelle/linter-plugins-oxlint eslint
-nub add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+nub add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 
 # For type-aware linting, install one backend.
 nub add -D tsrs
@@ -58,14 +58,14 @@ and `devDependencies` from the nearest `package.json` to
 Replace imports from `./eslint` and `./oxlint` with an import from the package root.
 **Breaking change:** The package no longer has a default export. Change `import oxlint` to
 `import { oxlint }` and keep `export default oxlint()` in your config file. Import types such as
-`OxlintOptions`, `Rules`, and `TargetOptions` from `@lumirelle/linter-config` as well.
+`OxlintOptions`, `Rules`, and `TargetOptions` from `@lumirelle/code-style` as well.
 
 For example, this root config enables type-aware linting and compiler diagnostics, ignores
 test fixtures, and disables one TypeScript rule:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   typeAware: true,
@@ -79,7 +79,7 @@ In a nested package, call the same factory without the root options:
 
 ```ts
 // packages/web/oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint()
 ```
@@ -91,7 +91,7 @@ you still need into `oxlint.config.ts`. For example, your old config might have 
 
 ```ts
 // Before: linter.config.ts
-import type { Options } from '@lumirelle/linter-config'
+import type { Options } from '@lumirelle/code-style'
 
 export const options = {
   type: 'lib',
@@ -110,7 +110,7 @@ You can drop `type` and `tsconfigPath`:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   typeAware: true,
@@ -214,7 +214,7 @@ type-aware rule:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   overrides: { typescript: { 'typescript/no-explicit-any': 'warn' } },
@@ -234,7 +234,7 @@ an extra config after the factory options:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint(
   {
@@ -253,7 +253,7 @@ the same chain:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   ignores: ['generated/**'],
@@ -274,7 +274,7 @@ To remove a default pattern, pass a callback that returns the list you want to u
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   ignores: (originals) => originals.filter((pattern) => pattern !== '**/dist'),
@@ -298,7 +298,7 @@ Use `typescript.overridesTypeAware` to customize type-aware rules:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   typeAware: true,
@@ -383,7 +383,7 @@ even components written entirely in JavaScript use TypeScript rules. If you reli
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint(
   {},
@@ -414,17 +414,17 @@ oxlint --deny-warnings
 oxfmt --check
 ```
 
-[stack-astro]: https://github.com/lumirelle/linter-config/blob/main/playground/astro/README.md
-[stack-javascript]: https://github.com/lumirelle/linter-config/blob/main/playground/javascript/README.md
-[stack-monorepo]: https://github.com/lumirelle/linter-config/blob/main/playground/monorepo/README.md
-[stack-next]: https://github.com/lumirelle/linter-config/blob/main/playground/next/README.md
-[stack-node]: https://github.com/lumirelle/linter-config/blob/main/playground/node/README.md
-[stack-react]: https://github.com/lumirelle/linter-config/blob/main/playground/react/README.md
-[stack-svelte]: https://github.com/lumirelle/linter-config/blob/main/playground/svelte/README.md
-[stack-typescript]: https://github.com/lumirelle/linter-config/blob/main/playground/typescript/README.md
-[stack-vue]: https://github.com/lumirelle/linter-config/blob/main/playground/vue/README.md
-[playground]: https://github.com/lumirelle/linter-config/blob/main/playground/README.md
+[stack-astro]: https://github.com/lumirelle/code-style/blob/main/playground/astro/README.md
+[stack-javascript]: https://github.com/lumirelle/code-style/blob/main/playground/javascript/README.md
+[stack-monorepo]: https://github.com/lumirelle/code-style/blob/main/playground/monorepo/README.md
+[stack-next]: https://github.com/lumirelle/code-style/blob/main/playground/next/README.md
+[stack-node]: https://github.com/lumirelle/code-style/blob/main/playground/node/README.md
+[stack-react]: https://github.com/lumirelle/code-style/blob/main/playground/react/README.md
+[stack-svelte]: https://github.com/lumirelle/code-style/blob/main/playground/svelte/README.md
+[stack-typescript]: https://github.com/lumirelle/code-style/blob/main/playground/typescript/README.md
+[stack-vue]: https://github.com/lumirelle/code-style/blob/main/playground/vue/README.md
+[playground]: https://github.com/lumirelle/code-style/blob/main/playground/README.md
 [oxlint-ignores]: https://oxc.rs/docs/guide/usage/linter/ignore-files.html#default-ignores
 [oxlint-editors]: https://oxc.rs/docs/guide/usage/linter/editors.html
 [oxlint-lsp-config]: https://oxc.rs/docs/guide/usage/linter/lsp-config-reference.html
-[oxfmt-config]: https://github.com/lumirelle/linter-config/blob/main/oxfmt.config.ts
+[oxfmt-config]: https://github.com/lumirelle/code-style/blob/main/oxfmt.config.ts

@@ -71,7 +71,7 @@
   "type": "module",
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:check",
-    "@lumirelle/linter-config": "workspace:*",
+    "@lumirelle/code-style": "workspace:*",
     "@lumirelle/tsconfig": "catalog:types",
     "@types/node": "catalog:types",
     "@vitest/coverage-v8": "catalog:test",

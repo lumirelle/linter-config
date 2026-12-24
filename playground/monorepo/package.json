@@ -7,7 +7,7 @@
   "type": "module",
   "devDependencies": {
     "@jest/globals": "catalog:test",
-    "@lumirelle/linter-config": "workspace:*",
+    "@lumirelle/code-style": "workspace:*",
     "jest": "catalog:test",
     "oxfmt": "catalog:check",
     "oxlint": "catalog:check",

@@ -68,9 +68,9 @@ describe('benchmark fixture isolation and construction', () => {
     for (const name of sources.keys()) {
       expect(existsSync(join(fixture.directory, 'src', name))).toBe(true)
     }
-    expect(
-      existsSync(join(fixture.directory, 'node_modules', '@lumirelle', 'linter-config', 'dist', 'index.mjs')),
-    ).toBe(true)
+    expect(existsSync(join(fixture.directory, 'node_modules', '@lumirelle', 'code-style', 'dist', 'index.mjs'))).toBe(
+      true,
+    )
 
     fixture.remove()
     expect(existsSync(fixture.directory)).toBe(false)

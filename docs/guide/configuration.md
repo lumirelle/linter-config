@@ -2,15 +2,15 @@
 
 ## Installation
 
-`@lumirelle/linter-config` requires both `oxlint >=1.98.0` and `oxfmt >=0.64.0` as peer
+`@lumirelle/code-style` requires both `oxlint >=1.98.0` and `oxfmt >=0.64.0` as peer
 dependencies, even if you use only one factory:
 
 ```sh
-nub add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+nub add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+pnpm add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 # Or use npm
-npm install -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+npm install -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 ```
 
 If you want [type-aware linting](./type-aware.md), also install `tsrs` (recommended) or
@@ -23,7 +23,7 @@ Call it without arguments to use the defaults:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint()
 ```
@@ -44,7 +44,7 @@ and returns a native `OxfmtConfig` synchronously. Both types are available from 
 
 ```ts
 // oxfmt.config.ts
-import { oxfmt } from '@lumirelle/linter-config'
+import { oxfmt } from '@lumirelle/code-style'
 
 export default oxfmt({
   printWidth: 100,
@@ -97,7 +97,7 @@ object to enable the corresponding rules. Set it to `false` to disable them.
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   typescript: { overrides: { 'typescript/no-explicit-any': 'warn' } },
@@ -243,7 +243,7 @@ In this example, `typescript.overrides` takes precedence over `overrides.typescr
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   overrides: {
@@ -292,7 +292,7 @@ changes a TypeScript rule and allows `console` calls in `legacy/`:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   ignores: ['generated/**'],

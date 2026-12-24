@@ -58,7 +58,7 @@ Jest and another can use Vitest without either package enabling both sets of rul
 
 If packages import types from each other's build output, build those packages before you run
 type-aware linting. Otherwise, the backend may report missing declarations. See the
-[monorepo example](https://github.com/lumirelle/linter-config/blob/main/playground/monorepo/README.md).
+[monorepo example](https://github.com/lumirelle/code-style/blob/main/playground/monorepo/README.md).
 
 ## Formatting Handoff
 
@@ -77,6 +77,6 @@ oxfmt --check
 ```
 
 For an example of how to configure Oxfmt, see the repository's
-[`oxfmt.config.ts`](https://github.com/lumirelle/linter-config/blob/main/oxfmt.config.ts).
+[`oxfmt.config.ts`](https://github.com/lumirelle/code-style/blob/main/oxfmt.config.ts).
 When contributing to this repository, run `mise run build` after checkout before using editor
 formatting or Git hooks. Both repository configs import the built package.

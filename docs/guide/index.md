@@ -11,18 +11,18 @@ and test runners you already use.
 Install the package, Oxlint, and Oxfmt as development dependencies:
 
 ```sh
-nub add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+nub add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+pnpm add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 # Or use npm
-npm install -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+npm install -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 ```
 
 Create `oxlint.config.ts` in your project root:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint()
 ```
@@ -34,7 +34,7 @@ Oxlint checks React components and Vitest tests without any extra configuration.
 Create `oxfmt.config.ts` alongside it and run `oxfmt --check`:
 
 ```ts
-import { oxfmt } from '@lumirelle/linter-config'
+import { oxfmt } from '@lumirelle/code-style'
 
 export default oxfmt()
 ```
@@ -51,4 +51,4 @@ export default oxfmt()
 - [Migration](./migration.md) walks you through upgrading from the previous major version.
 
 For complete projects you can run locally, browse the
-[playground](https://github.com/lumirelle/linter-config/blob/main/playground/README.md).
+[playground](https://github.com/lumirelle/code-style/blob/main/playground/README.md).

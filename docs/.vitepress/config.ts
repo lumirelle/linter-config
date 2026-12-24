@@ -37,20 +37,20 @@ const GUIDE: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [
 const REFERENCE: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [
   {
     text: 'README',
-    link: 'https://github.com/lumirelle/linter-config#readme',
+    link: 'https://github.com/lumirelle/code-style#readme',
   },
   {
     text: 'Glossary',
-    link: 'https://github.com/lumirelle/linter-config/blob/main/GLOSSARY.md',
+    link: 'https://github.com/lumirelle/code-style/blob/main/GLOSSARY.md',
   },
 ]
 
 const VERSIONS: (DefaultTheme.NavItemWithLink | DefaultTheme.NavItemChildren)[] = [
   { text: `v${version} (current)`, link: '/' },
-  { text: `Release Notes`, link: 'https://github.com/lumirelle/linter-config/releases' },
+  { text: `Release Notes`, link: 'https://github.com/lumirelle/code-style/releases' },
   {
     text: `Contributing`,
-    link: 'https://github.com/lumirelle/linter-config/blob/main/AGENTS.md',
+    link: 'https://github.com/lumirelle/code-style/blob/main/AGENTS.md',
   },
 ]
 
@@ -59,7 +59,7 @@ const componentsDeclaration = fileURLToPath(new URL('../components.d.ts', import
 const unoConfig = fileURLToPath(new URL('uno.config.ts', import.meta.url))
 
 export default defineConfig({
-  title: '@lumirelle/linter-config',
+  title: '@lumirelle/code-style',
   description: 'Opinionated Oxlint and Oxfmt configurations.',
   head: [
     ['meta', { name: 'author', content: 'Lumirelle' }],
@@ -83,13 +83,13 @@ export default defineConfig({
       ],
     },
     editLink: {
-      pattern: 'https://github.com/lumirelle/linter-config/edit/main/docs/:path',
+      pattern: 'https://github.com/lumirelle/code-style/edit/main/docs/:path',
       text: 'Suggest changes to this page',
     },
     search: {
       provider: 'local',
     },
-    socialLinks: [{ icon: 'github', link: 'https://github.com/lumirelle/linter-config' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/lumirelle/code-style' }],
     footer: {
       message: 'Released under the MIT License.',
       copyright: 'Copyright © 2025-PRESENT Lumirelle.',

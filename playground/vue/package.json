@@ -6,7 +6,7 @@
     "vue": "catalog:docs"
   },
   "devDependencies": {
-    "@lumirelle/linter-config": "workspace:*",
+    "@lumirelle/code-style": "workspace:*",
     "@lumirelle/tsconfig": "catalog:types",
     "oxfmt": "catalog:check",
     "oxlint": "catalog:check",

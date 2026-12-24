@@ -1,4 +1,4 @@
-# @lumirelle/linter-config
+# @lumirelle/code-style
 
 [![npm version][npm-version-src]][npm-version-href]
 [![npm downloads][npm-downloads-src]][npm-downloads-href]
@@ -20,11 +20,11 @@ Both `oxlint >=1.98.0` and `oxfmt >=0.64.0` are required peers. The package expo
 factories by name only.
 
 ```sh
-nub add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+nub add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 # Or use pnpm
-pnpm add -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+pnpm add -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 # Or use npm
-npm install -D @lumirelle/linter-config oxlint@^1.98.0 oxfmt
+npm install -D @lumirelle/code-style oxlint@^1.98.0 oxfmt
 ```
 
 ## Usage
@@ -33,7 +33,7 @@ Create `oxlint.config.ts` in your project root:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint()
 ```
@@ -43,7 +43,7 @@ or `oxlint-tsgolint` and enable `typeAware` in the root config:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   typeAware: true,
@@ -54,7 +54,7 @@ export default oxlint({
 Create `oxfmt.config.ts` alongside `oxlint.config.ts`:
 
 ```ts
-import { oxfmt } from '@lumirelle/linter-config'
+import { oxfmt } from '@lumirelle/code-style'
 
 export default oxfmt()
 ```
@@ -106,7 +106,7 @@ so you can edit a named block or append rules for specific files:
 
 ```ts
 // oxlint.config.ts
-import { oxlint } from '@lumirelle/linter-config'
+import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
   ignores: ['generated/**'],
@@ -152,24 +152,24 @@ mise run play react # Lint the React example
 
 <!-- Badges -->
 
-[npm-version-src]: https://img.shields.io/npm/v/@lumirelle/linter-config?style=flat&colorA=18181B&colorB=F0DB4F
-[npm-version-href]: https://npmjs.com/package/@lumirelle/linter-config
-[npm-downloads-src]: https://img.shields.io/npm/dm/@lumirelle/linter-config?style=flat&colorA=18181B&colorB=F0DB4F
-[npm-downloads-href]: https://npmjs.com/package/@lumirelle/linter-config
-[bundle-src]: https://img.shields.io/bundlephobia/minzip/@lumirelle/linter-config?style=flat&colorA=18181B&colorB=F0DB4F&label=minzip
-[bundle-href]: https://bundlephobia.com/result?p=@lumirelle/linter-config
+[npm-version-src]: https://img.shields.io/npm/v/@lumirelle/code-style?style=flat&colorA=18181B&colorB=F0DB4F
+[npm-version-href]: https://npmjs.com/package/@lumirelle/code-style
+[npm-downloads-src]: https://img.shields.io/npm/dm/@lumirelle/code-style?style=flat&colorA=18181B&colorB=F0DB4F
+[npm-downloads-href]: https://npmjs.com/package/@lumirelle/code-style
+[bundle-src]: https://img.shields.io/bundlephobia/minzip/@lumirelle/code-style?style=flat&colorA=18181B&colorB=F0DB4F&label=minzip
+[bundle-href]: https://bundlephobia.com/result?p=@lumirelle/code-style
 [jsdocs-src]: https://img.shields.io/badge/jsdocs-reference-080f12?style=flat&colorA=18181B&colorB=F0DB4F
-[jsdocs-href]: https://www.jsdocs.io/package/@lumirelle/linter-config
-[codecov-src]: https://img.shields.io/codecov/c/gh/lumirelle/linter-config/main?style=flat&colorA=18181B&colorB=F0DB4F
-[codecov-href]: https://codecov.io/gh/lumirelle/linter-config
-[license-src]: https://img.shields.io/github/license/lumirelle/linter-config.svg?style=flat&colorA=18181B&colorB=F0DB4F
-[license-href]: https://github.com/lumirelle/linter-config/blob/main/LICENSE.md
+[jsdocs-href]: https://www.jsdocs.io/package/@lumirelle/code-style
+[codecov-src]: https://img.shields.io/codecov/c/gh/lumirelle/code-style/main?style=flat&colorA=18181B&colorB=F0DB4F
+[codecov-href]: https://codecov.io/gh/lumirelle/code-style
+[license-src]: https://img.shields.io/github/license/lumirelle/code-style.svg?style=flat&colorA=18181B&colorB=F0DB4F
+[license-href]: https://github.com/lumirelle/code-style/blob/main/LICENSE.md
 
 <!-- Repository links: absolute, so this README resolves from both the repository root and packages/config/ -->
 
-[playground]: https://github.com/lumirelle/linter-config/blob/main/playground/README.md
-[docs-configuration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/configuration.md
-[docs-components]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/components.md
-[docs-usage]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/usage.md
-[docs-migration]: https://github.com/lumirelle/linter-config/blob/main/docs/guide/migration.md
+[playground]: https://github.com/lumirelle/code-style/blob/main/playground/README.md
+[docs-configuration]: https://github.com/lumirelle/code-style/blob/main/docs/guide/configuration.md
+[docs-components]: https://github.com/lumirelle/code-style/blob/main/docs/guide/components.md
+[docs-usage]: https://github.com/lumirelle/code-style/blob/main/docs/guide/usage.md
+[docs-migration]: https://github.com/lumirelle/code-style/blob/main/docs/guide/migration.md
 [oxlint-nested]: https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect

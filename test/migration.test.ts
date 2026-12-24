@@ -12,7 +12,7 @@ import { isJsonObject, parseJsonChecked } from '../scripts/json'
 
 const MIGRATION = readFileSync(join(import.meta.dirname, '..', 'docs', 'guide', 'migration.md'), 'utf8')
 const TSRS_ENV = nativeBackendEnvironment('tsrs')
-const ROOT_IMPORT = "from '@lumirelle/linter-config'"
+const ROOT_IMPORT = "from '@lumirelle/code-style'"
 const BUILT_IMPORT = `from ${JSON.stringify(PACKAGE_ENTRY_URL)}`
 
 interface MigrationConfigSnippet {

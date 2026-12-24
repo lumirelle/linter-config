@@ -88,9 +88,9 @@ export function assertNoInheritedConfigs(directory: string): void {
   }
 }
 
-/** Resolves the built public Root entry of `@lumirelle/linter-config`. */
+/** Resolves the built public Root entry of `@lumirelle/code-style`. */
 export function resolveBuiltProject(): BuiltProject {
-  const { directory, manifest } = packageLocation('@lumirelle/linter-config')
+  const { directory, manifest } = packageLocation('@lumirelle/code-style')
   const entryPath = join(directory, 'dist', 'index.mjs')
   if (!existsSync(entryPath)) {
     throw new Error(`Missing built public Root entry at ${entryPath}; run \`mise run build\` before the benchmark.`)
@@ -140,11 +140,7 @@ export function createCorpusFixture(
   }
   const scopeDirectory = join(directory, 'node_modules', '@lumirelle')
   mkdirSync(scopeDirectory, { recursive: true })
-  symlinkSync(
-    packageDirectory,
-    join(scopeDirectory, 'linter-config'),
-    process.platform === 'win32' ? 'junction' : 'dir',
-  )
+  symlinkSync(packageDirectory, join(scopeDirectory, 'code-style'), process.platform === 'win32' ? 'junction' : 'dir')
   return {
     directory,
     remove: (): void => {

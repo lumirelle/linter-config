@@ -24,7 +24,7 @@ mise run play       # Lint all examples
 mise run play react # Lint the React example
 ```
 
-The task builds `@lumirelle/linter-config` and the monorepo's package declarations before
+The task builds `@lumirelle/code-style` and the monorepo's package declarations before
 running Oxlint from each example's directory. It treats warnings as errors.
 
 To see which mistakes the rules catch, browse the [test fixtures](../test/fixtures/stacks/).

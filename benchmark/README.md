@@ -1,6 +1,6 @@
 # Reproducible Oxlint Benchmark
 
-How much time does `@lumirelle/linter-config` add to an Oxlint run? This benchmark runs
+How much time does `@lumirelle/code-style` add to an Oxlint run? This benchmark runs
 Oxlint against the same 1,000 files with three different configs. It measures the entire
 CLI process, including startup, and reports the differences without imposing a fixed
 performance threshold.
@@ -24,11 +24,11 @@ untouched unless you specify that path with `--output`.
 
 ## What the Benchmark Compares
 
-| Config    | Contents of `oxlint.config.ts`                                                    |
-| --------- | --------------------------------------------------------------------------------- |
-| `default` | The file doesn't exist.                                                           |
-| `empty`   | The file contains `export default {}`.                                            |
-| `project` | The file imports `oxlint` from `@lumirelle/linter-config` and exports `oxlint()`. |
+| Config    | Contents of `oxlint.config.ts`                                                 |
+| --------- | ------------------------------------------------------------------------------ |
+| `default` | The file doesn't exist.                                                        |
+| `empty`   | The file contains `export default {}`.                                         |
+| `project` | The file imports `oxlint` from `@lumirelle/code-style` and exports `oxlint()`. |
 
 Compare `project` with `default` to measure the overall difference. Compare `project` with
 `empty` to account for the time Oxlint spends loading a TypeScript config even when it

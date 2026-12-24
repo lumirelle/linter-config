@@ -19,5 +19,5 @@ jobs:
     permissions:
       id-token: write
     with:
-      repository: lumirelle/linter-config
+      repository: lumirelle/code-style
       cache-preset: nub

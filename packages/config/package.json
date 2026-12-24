@@ -1,5 +1,5 @@
 {
-  "name": "@lumirelle/linter-config",
+  "name": "@lumirelle/code-style",
   "version": "0.2.0-beta.1",
   "description": "Lumirelle's opinionated Oxlint and Oxfmt configurations.",
   "keywords": [
@@ -11,13 +11,13 @@
     "oxlint-config",
     "typescript"
   ],
-  "homepage": "https://github.com/lumirelle/linter-config#readme",
-  "bugs": "https://github.com/lumirelle/linter-config/issues",
+  "homepage": "https://github.com/lumirelle/code-style#readme",
+  "bugs": "https://github.com/lumirelle/code-style/issues",
   "license": "MIT",
   "author": "Lumirelle <lumirelle@outlook.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lumirelle/linter-config.git"
+    "url": "git+https://github.com/lumirelle/code-style.git"
   },
   "funding": "https://github.com/sponsors/lumirelle",
   "files": [

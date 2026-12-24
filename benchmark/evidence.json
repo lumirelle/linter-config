@@ -62,7 +62,7 @@
     "configs": {
       "default": null,
       "empty": "export default {}",
-      "project": "import oxlint from '@lumirelle/linter-config'\nexport default oxlint()"
+      "project": "import oxlint from '@lumirelle/code-style'\nexport default oxlint()"
     }
   },
   "repetitions": {

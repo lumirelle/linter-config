@@ -1,5 +1,5 @@
 // Approved native Oxlint rules from the completed questionnaire in
-// [Select Native Oxlint Rules Across All 15 Plugins](https://github.com/lumirelle/linter-config/issues/55).
+// [Select Native Oxlint Rules Across All 15 Plugins](https://github.com/lumirelle/code-style/issues/55).
 // Unannotated selections use `'error'`; inline severities and options are preserved.
 //
 // `base` starts from no rules and enables all 15 built-in plugins. `rules` holds the

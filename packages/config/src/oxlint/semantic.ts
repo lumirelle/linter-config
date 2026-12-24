@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { getCallSites } from 'node:util'
 
 /** Shared-symbol protocol version for root type-aware coordination across package copies. */
-const TYPE_AWARE_PROTOCOL = 'lumirelle.linter-config.type-aware.v1'
+const TYPE_AWARE_PROTOCOL = 'lumirelle.code-style.type-aware.v1'
 
 const REGISTRY_SYMBOL = Symbol.for(TYPE_AWARE_PROTOCOL)
 const INTERNAL_DIRECTORY = normalizeConfigLocation(import.meta.dirname)

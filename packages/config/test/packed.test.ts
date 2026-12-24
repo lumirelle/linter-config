@@ -142,7 +142,7 @@ describe('the packed package artifact', () => {
     mkdirSync(join(consumer, 'src'), { recursive: true })
     writeFileSync(
       join(consumer, 'oxlint.config.ts'),
-      `import { oxlint } from '@lumirelle/linter-config'
+      `import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint()
 `,
@@ -151,7 +151,7 @@ export default oxlint()
     writeFileSync(join(consumer, 'src/clean.js'), 'export const value = 1\n')
     writeFileSync(
       join(consumer, 'oxfmt.config.ts'),
-      `import { oxfmt } from '@lumirelle/linter-config'
+      `import { oxfmt } from '@lumirelle/code-style'
 
 export default oxfmt()
 `,
@@ -180,7 +180,7 @@ export default oxfmt()
   it('publishes the resolved manifest through nub publish --dry-run', () => {
     const stdout = runNub(['publish', '--dry-run', '--no-git-checks', '--ignore-scripts', '--json'], PACKAGE_ROOT)
     const report = parseJsonChecked(stdout, isPublishReport)
-    expect(report.name).toBe('@lumirelle/linter-config')
+    expect(report.name).toBe('@lumirelle/code-style')
     expect(report.status).toBe('dry-run')
     expect(report.files.map((file) => file.path)).toStrictEqual(
       expect.arrayContaining(['LICENSE.md', 'README.md', 'dist/index.d.mts', 'dist/index.mjs', 'package.json']),

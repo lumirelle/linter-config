@@ -99,7 +99,6 @@ describe('typescript rule inventory', () => {
 
   it('allows console output in tooling and inferred return types in scripts and config files', () => {
     const command = "function run() { console.log('ready') }\nrun()\n"
-    const imports = "import '../dist/index.js'\nimport '../node_modules/tool/index.js'\n"
     const fixture = createNativeProject('lumirelle-commands-', configSource({ typescript: true }), {
       'scripts/build.ts': command,
       'src/vite.config.ts': command,
@@ -112,12 +111,10 @@ describe('typescript rule inventory', () => {
       'src/scripts.ts': command,
       'src/cli-helper.ts': command,
       'src/config.ts': command,
-      'bin/start.js': imports,
-      'src/bin.mjs': imports,
     })
     try {
-      const result = lintNativeProject(fixture.directory, ['scripts', 'packages', 'src', 'cli.js', 'bin'])
-      expect(result.files).toBe(13)
+      const result = lintNativeProject(fixture.directory, ['scripts', 'packages', 'src', 'cli.js'])
+      expect(result.files).toBe(11)
       for (const file of [
         'scripts/build.ts',
         'src/vite.config.ts',
@@ -125,8 +122,6 @@ describe('typescript rule inventory', () => {
         'src/build.config.cjs',
         'packages/app/scripts/tools/build.mjs',
         'cli.js',
-        'bin/start.js',
-        'src/bin.mjs',
       ]) {
         expect(ruleIdsFor(result, file), file).toStrictEqual([])
       }

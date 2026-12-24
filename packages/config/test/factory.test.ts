@@ -186,7 +186,7 @@ describe('native Oxlint factory', () => {
         rules: { 'no-console': 'warn' },
       })
       .prepend({ name: 'consumer/prepend', files: ['src/**'], rules: { 'no-var': 'error' } })
-      .append({ name: 'consumer/append', files: ['src/**'], rules: { 'no-call': 'error' } })
+      .append({ name: 'consumer/append', files: ['src/**'], rules: { 'no-plusplus': 'error' } })
 
     const rules = rulesOf(config)
     expect(rules['no-alert']).toBe('error')
@@ -196,14 +196,14 @@ describe('native Oxlint factory', () => {
     expect(rules['consumer/before-rule']).toBe('error')
     expect(rules['consumer/after-rule']).toBe('error')
     expect(rules['no-var']).toBe('error')
-    expect(rules['no-call']).toBe('error')
+    expect(rules['no-plusplus']).toBe('error')
 
     const overrides = config.overrides!
     const indexOfRule = (ruleId: string) => overrides.findIndex((override) => override.rules?.[ruleId] !== undefined)
     expect(indexOfRule('consumer/before-rule')).toBeLessThan(indexOfRule('node/no-path-concat'))
     expect(indexOfRule('consumer/after-rule')).toBeGreaterThan(indexOfRule('node/no-path-concat'))
     expect(indexOfRule('no-var')).toBe(0)
-    expect(indexOfRule('no-call')).toBe(overrides.length - 1)
+    expect(indexOfRule('no-plusplus')).toBe(overrides.length - 1)
   })
 
   it('removes a named block and replaces its old contents', async () => {

@@ -1,5 +1,5 @@
 {
-  "extends": "@lumirelle/tsconfig/react",
+  "extends": "@lumirelle/code-style/react",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     // Next compiles JSX itself, so keep the transform for Next to handle.

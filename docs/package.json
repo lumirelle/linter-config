@@ -4,7 +4,7 @@
   "type": "module",
   "devDependencies": {
     "@iconify-json/svg-spinners": "catalog:docs",
-    "@lumirelle/tsconfig": "catalog:types",
+    "@lumirelle/code-style": "workspace:*",
     "@shikijs/vitepress-twoslash": "catalog:docs",
     "@unocss/reset": "catalog:docs",
     "@vueuse/core": "catalog:docs",

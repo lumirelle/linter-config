@@ -7,7 +7,6 @@
   },
   "devDependencies": {
     "@lumirelle/code-style": "workspace:*",
-    "@lumirelle/tsconfig": "catalog:types",
     "oxfmt": "catalog:check",
     "oxlint": "catalog:check",
     "typescript": "catalog:types",

@@ -9,7 +9,7 @@
     }
   },
   "devDependencies": {
-    "@lumirelle/tsconfig": "catalog:types",
+    "@lumirelle/code-style": "workspace:*",
     "tsdown": "catalog:build",
     "typescript": "catalog:types",
     "vitest": "catalog:test"

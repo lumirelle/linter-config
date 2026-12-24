@@ -96,7 +96,7 @@ describe('the TypeScript Stack example', () => {
     expect(tsconfig.references?.map((reference) => reference.path)).toStrictEqual(
       expect.arrayContaining(['./tsconfig.lib.json', './tsconfig.test.json', './tsconfig.node.json']),
     )
-    expect(lib.extends).toBe('@lumirelle/tsconfig/ts')
+    expect(lib.extends).toBe('@lumirelle/code-style/ts')
     expect(lib.include).toContain('src/**/*')
     expect(lib.exclude).toContain('src/**/*.test.*')
     expect(test.include).toContain('src/**/*.test.*')
@@ -229,7 +229,7 @@ describe('the monorepo Stack example', () => {
     )
     for (const packageName of ['core', 'cli']) {
       const lib = readStackJson(join(example.directory, `packages/${packageName}/tsconfig.lib.json`))
-      expect(lib.extends).toBe('@lumirelle/tsconfig/ts')
+      expect(lib.extends).toBe('@lumirelle/code-style/ts')
       expect(lib.include).toContain('src/**/*')
       expect(lib.exclude).toContain('src/**/*.test.*')
     }

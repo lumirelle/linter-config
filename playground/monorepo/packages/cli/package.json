@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@jest/globals": "catalog:test",
-    "@lumirelle/tsconfig": "catalog:types",
+    "@lumirelle/code-style": "workspace:*",
     "jest": "catalog:test",
     "tsdown": "catalog:build",
     "typescript": "catalog:types"

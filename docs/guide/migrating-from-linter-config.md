@@ -95,7 +95,6 @@ you still need into `oxlint.config.ts`. For example, your old config might have 
 import type { Options } from '@lumirelle/linter-config'
 
 export const options = {
-  type: 'lib',
   typescript: { tsconfigPath: 'tsconfig.json' },
   oxlint: { typeAware: true, typeCheck: true },
   overrides: {
@@ -106,7 +105,7 @@ export const options = {
 } satisfies Options
 ```
 
-Move `type` to the top level (it defaults to `'lib'`), move `typeAware` and `typeCheck` to the top level, and use the `typescript/` rule prefix.
+Move `typeAware` and `typeCheck` to the top level and use the `typescript/` rule prefix.
 You can drop `tsconfigPath`:
 
 ```ts
@@ -114,7 +113,6 @@ You can drop `tsconfigPath`:
 import { oxlint } from '@lumirelle/code-style'
 
 export default oxlint({
-  type: 'lib',
   typeAware: true,
   typeCheck: true,
   typescript: {
@@ -133,7 +131,6 @@ for each file without merging in the parent config.
 
 | Previous option                                      | How to migrate                                                                                                                                                                            |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type: 'lib' \| 'app'`                               | Keep `type`. It defaults to `'lib'`; `'app'` disables `typescript/explicit-function-return-type` and `typescript/explicit-module-boundary-types` by default.                              |
 | `javascript`                                         | Use `javascript.overrides` to customize individual rules. You can't disable JavaScript rules as a group.                                                                                  |
 | `typescript: true \| false`                          | Keep the boolean. With `false`, the factory applies JavaScript rules to TypeScript and component files.                                                                                   |
 | `typescript.tsconfigPath`, `typescript.erasableOnly` | Remove both options. Keep your `tsconfig.json` and project references. The backend resolves the project automatically.                                                                    |

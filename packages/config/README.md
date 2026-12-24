@@ -7,7 +7,7 @@
 [![Codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-Lumirelle's shared Oxlint and Oxfmt configurations.
+Lumirelle's opinionated Oxlint and Oxfmt configurations.
 
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default rules may change.

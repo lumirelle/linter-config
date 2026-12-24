@@ -56,7 +56,7 @@ const VERSIONS: (DefaultTheme.NavItemWithLink | DefaultTheme.NavItemChildren)[] 
 
 export default defineConfig({
   title: '@lumirelle/linter-config',
-  description: 'Shared Oxlint and Oxfmt configurations.',
+  description: 'Opinionated Oxlint and Oxfmt configurations.',
   head: [
     ['meta', { name: 'author', content: 'Lumirelle' }],
     ['meta', { name: 'viewport', content: 'width=device-width, initial-scale=1.0, viewport-fit=cover' }],

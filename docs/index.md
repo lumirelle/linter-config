@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: '@lumirelle/linter-config'
-  text: Shared Oxlint and Oxfmt configurations
+  text: Opinionated Oxlint and Oxfmt configurations
   tagline: Start with rules that match your dependencies, then customize them for each package or file.
   actions:
     - theme: brand

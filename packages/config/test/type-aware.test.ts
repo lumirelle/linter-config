@@ -98,13 +98,12 @@ function installFactoryCopy(
   const traceFile = join(workspace, 'trace.log')
   writeFileSync(
     join(packageDirectory, 'index.mjs'),
-    `import factory from './dist/index.mjs'
+    `import { oxlint as factory } from './dist/index.mjs'
 import { appendFileSync } from 'node:fs'
 function oxlint(...args) {
   appendFileSync(${JSON.stringify(traceFile)}, ${JSON.stringify(id)} + '\\n')
   return factory(...args)
 }
-export default oxlint
 export { oxlint }
 `,
   )

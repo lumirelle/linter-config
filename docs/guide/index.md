@@ -1,6 +1,6 @@
 # Getting Started
 
-Lumirelle's Oxlint and Oxfmt configurations.
+Lumirelle's Oxlint, Oxfmt and TypeScript configurations.
 
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default options may change.
@@ -47,16 +47,33 @@ import { oxfmt } from '@lumirelle/code-style'
 export default oxfmt()
 ```
 
+### TypeScript Setup
+
+Extend one of the shared TypeScript configs in your `tsconfig.json`:
+
+```json
+{
+  "extends": "@lumirelle/code-style/ts"
+}
+```
+
+Use `@lumirelle/code-style/vue` for Vue applications or `@lumirelle/code-style/react` for React
+applications. The TypeScript configs require `typescript >=6.0.2`.
+
 ## Next Steps
 
 - [Configuration](./configuration.md) shows how to override individual rules, change file patterns,
   and ignore generated files.
+- [TypeScript Config](./typescript.md) explains the shared `tsconfig.json` fragments.
 - [Type-Aware Linting](./type-aware.md) explains how to enable checks that need type information
   and how to share that setting across a workspace.
 - [Components](./components.md) covers which parts of Vue, Svelte, and Astro files Oxlint checks.
 - [CLI and Editors](./usage.md) explains how to run Oxlint from different directories, configure
   your editor, and use Oxfmt alongside Oxlint.
-- [Migration](./migration.md) walks you through upgrading from the previous major version.
+- [Migrating from `@lumirelle/linter-config`](./migrating-from-linter-config.md) walks you through
+  upgrading from the previous linter configuration.
+- [Migrating from `@lumirelle/tsconfig`](./migrating-from-tsconfig.md) explains how to move from the
+  standalone TypeScript config package.
 
 For complete projects you can run locally, browse the
 [playground](https://github.com/lumirelle/code-style/blob/main/playground/README.md).

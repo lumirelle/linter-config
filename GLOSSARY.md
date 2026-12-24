@@ -20,6 +20,10 @@ The `oxlint` **Factory** that detects project **Targets** and returns a **Compos
 **Oxfmt factory**:
 The `oxfmt` **Factory** that applies shared formatting defaults and returns a native Oxfmt configuration.
 
+**TypeScript config**:
+A shared `tsconfig.json` fragment exported as a package subpath and referenced through a project's
+`extends` field. The package provides the `ts`, `vue` and `react` **TypeScript configs**.
+
 **Oxlint options**:
 The flat options that select **Targets** and customize the **Oxlint factory**'s shared defaults.
 _Avoid_: Source options, shared config

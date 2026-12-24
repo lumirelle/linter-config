@@ -17,6 +17,10 @@ const GUIDE: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [
     link: '/guide/configuration',
   },
   {
+    text: 'TypeScript Config',
+    link: '/guide/typescript',
+  },
+  {
     text: 'Type-Aware Linting',
     link: '/guide/type-aware',
   },
@@ -29,8 +33,12 @@ const GUIDE: DefaultTheme.NavItemWithLink[] & DefaultTheme.SidebarItem[] = [
     link: '/guide/usage',
   },
   {
-    text: 'Migration',
-    link: '/guide/migration',
+    text: 'Migrating from @lumirelle/linter-config',
+    link: '/guide/migrating-from-linter-config',
+  },
+  {
+    text: 'Migrating from @lumirelle/tsconfig',
+    link: '/guide/migrating-from-tsconfig',
   },
 ]
 
@@ -60,7 +68,7 @@ const unoConfig = fileURLToPath(new URL('uno.config.ts', import.meta.url))
 
 export default defineConfig({
   title: '@lumirelle/code-style',
-  description: 'Opinionated code style configuration for Oxlint and Oxfmt.',
+  description: 'Opinionated code style configuration for Oxlint, Oxfmt and TypeScript.',
   base: '/code-style/',
   head: [
     ['meta', { name: 'author', content: 'Lumirelle' }],

@@ -7,7 +7,7 @@
 [![Codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-Lumirelle's opinionated code style configuration for Oxlint and Oxfmt.
+Lumirelle's opinionated code style configuration for Oxlint, Oxfmt and TypeScript.
 
 > [!CAUTION]
 > This major version is still in alpha testing. Its API and default options may change.
@@ -16,7 +16,8 @@ Lumirelle's opinionated code style configuration for Oxlint and Oxfmt.
 
 ## Install
 
-This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`.
+This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`. The TypeScript configs require
+`typescript >=6.0.2`.
 
 ```sh
 nub add -D @lumirelle/code-style oxlint oxfmt
@@ -76,6 +77,20 @@ Run `oxfmt --check` or `oxfmt` from the project root.
 
 If you use both these two tools, it's highly recommended to run `oxlint --fix` before `oxfmt`.
 
+### TypeScript
+
+Extend one of the shared TypeScript configs from your `tsconfig.json`:
+
+```json
+{
+  "extends": "@lumirelle/code-style/ts"
+}
+```
+
+See [TypeScript Configuration](#typescript-configuration), the
+[examples](https://github.com/lumirelle/code-style/tree/main/packages/config/examples), and the
+[TypeScript Config guide][docs-typescript].
+
 ## Oxlint Configuration
 
 The factory looks for the nearest `package.json` starting in the directory that contains
@@ -102,7 +117,8 @@ the entire set.
 See the [configuration guide][docs-configuration] for file patterns, ignores, and overrides.
 The [components guide][docs-components] explains which parts of Vue, Svelte, and Astro files
 Oxlint checks. For workspace and editor setup, see [CLI and Editors][docs-usage].
-If you're upgrading from the previous major version (`@lumirelle/linter-config@0.1.x`), start with the [migration guide][docs-migration].
+If you're upgrading from the previous major version (`@lumirelle/linter-config@0.1.x`), start with
+[Migrating from `@lumirelle/linter-config`][docs-migration].
 
 ### Type-Aware Linting
 
@@ -154,6 +170,42 @@ See the [configuration guide][docs-configuration] for file patterns, ignores, an
 The [components guide][docs-components] explains which parts of Vue, Svelte, and Astro files
 Oxlint checks. For workspace and editor setup, see [CLI and Editors][docs-usage].
 
+## TypeScript Configuration
+
+| Config                        | Use For                            | Notes                                                                                         |
+| ----------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| `@lumirelle/code-style/ts`    | TypeScript projects                | Shared strict defaults.                                                                       |
+| `@lumirelle/code-style/vue`   | Vue applications built with Vite   | Sets `jsx` to `preserve`, `jsxImportSource` to `vue`, and limits `lib` to `ES2022` and `DOM`. |
+| `@lumirelle/code-style/react` | React applications built with Vite | Sets `jsx` to `react-jsx` and limits `lib` to `ES2022` and `DOM`.                             |
+
+The `vue` and `react` configs assume [Vite](https://vitejs.dev/) to build applications, so they
+align the language level with [Vite's default build target](https://vite.dev/config/build-options.html#build-target).
+
+### Migrating from `@lumirelle/tsconfig`
+
+The standalone `@lumirelle/tsconfig` package has been merged into `@lumirelle/code-style`.
+Replace the dependency:
+
+```sh
+nub remove -D @lumirelle/tsconfig
+nub add -D @lumirelle/code-style
+```
+
+If you use pnpm, run `pnpm remove` and `pnpm add` with the same package names. For npm, use
+`npm uninstall` and `npm install`.
+
+Then update each `extends` field:
+
+| Previous                    | Replace With                  |
+| --------------------------- | ----------------------------- |
+| `@lumirelle/tsconfig/ts`    | `@lumirelle/code-style/ts`    |
+| `@lumirelle/tsconfig/vue`   | `@lumirelle/code-style/vue`   |
+| `@lumirelle/tsconfig/react` | `@lumirelle/code-style/react` |
+
+Keep the rest of each `tsconfig.json`, such as `compilerOptions`, `include`, `exclude` and project
+references. See [Migrating from `@lumirelle/tsconfig`][docs-migration-tsconfig] for the full
+instructions.
+
 ## Credits
 
 - [`@oxlint-flat-config/composer`](https://github.com/liangmiQwQ/oxlint-flat-config/tree/main/packages/composer):
@@ -192,8 +244,10 @@ Oxlint checks. For workspace and editor setup, see [CLI and Editors][docs-usage]
 <!-- Repository links: absolute, so this README resolves from both the repository root and packages/config/ -->
 
 [playground]: https://github.com/lumirelle/code-style/blob/main/playground/README.md
-[docs-configuration]: https://github.com/lumirelle/code-style/blob/main/docs/guide/configuration.md
-[docs-components]: https://github.com/lumirelle/code-style/blob/main/docs/guide/components.md
-[docs-usage]: https://github.com/lumirelle/code-style/blob/main/docs/guide/usage.md
-[docs-migration]: https://github.com/lumirelle/code-style/blob/main/docs/guide/migration.md
+[docs-configuration]: https://lumirelle.github.io/code-style/guide/configuration
+[docs-components]: https://lumirelle.github.io/code-style/guide/components
+[docs-usage]: https://lumirelle.github.io/code-style/guide/usage
+[docs-migration]: https://lumirelle.github.io/code-style/guide/migrating-from-linter-config
+[docs-migration-tsconfig]: https://lumirelle.github.io/code-style/guide/migrating-from-tsconfig
+[docs-typescript]: https://lumirelle.github.io/code-style/guide/typescript
 [oxlint-nested]: https://oxc.rs/docs/guide/usage/linter/nested-config.html#what-to-expect

@@ -1,8 +1,8 @@
-# Migrating to Oxlint
+# Migrating from `@lumirelle/linter-config`
 
-The previous major version (`@lumirelle/linter-config@0.1.x`) shared a config between ESLint and Oxlint. This version uses
-Oxlint for linting and Oxfmt for formatting. There is no compatibility layer or codemod, so update your dependencies, imports,
-and config together.
+`@lumirelle/linter-config@0.1.x` shared a config between ESLint and Oxlint. `@lumirelle/code-style`
+uses Oxlint for linting and Oxfmt for formatting. There is no compatibility layer or codemod, so
+update your dependencies, imports, and config together.
 
 If you used the defaults, start with [Dependency Changes](#dependency-changes) and
 [Root Entry Imports](#root-entry-imports). If you customized the old config, use the

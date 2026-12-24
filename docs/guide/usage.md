@@ -41,7 +41,7 @@ To use the same type-aware rules in your editor and on the command line, set `ty
 the root config and leave `oxc.typeAware` unset in VS Code. An editor setting can change how
 Oxlint runs without changing which rules the factory selects for nested configs.
 
-See [Editor and LSP Setup](./migration.md#editor-and-lsp-setup) for VS Code settings and
+See [Editor and LSP Setup](./migrating-from-linter-config.md#editor-and-lsp-setup) for VS Code settings and
 [Known Limits](./type-aware.md#known-limits) for details about config reloads.
 
 ## Scripts and Wrappers

@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: '@lumirelle/code-style'
-  text: Opinionated code style configuration for Oxlint and Oxfmt
+  text: Opinionated code style configuration for Oxlint, Oxfmt and TypeScript
   tagline: Opnionated, but out-of-box.
   actions:
     - theme: brand
@@ -24,5 +24,6 @@ features:
 >
 > If you run into a problem, please [open an issue](https://github.com/lumirelle/code-style/issues/new/choose) or submit a pull request.
 
-Upgrading from the previous major version (`@lumirelle/linter-config`)? Follow the [migration guide](/guide/migration)
-to update your imports, options, and rule IDs.
+Upgrading from `@lumirelle/linter-config`? Follow [Migrating from `@lumirelle/linter-config`](/guide/migrating-from-linter-config)
+to update your imports, options, and rule IDs. Upgrading from `@lumirelle/tsconfig`? See
+[Migrating from `@lumirelle/tsconfig`](/guide/migrating-from-tsconfig).

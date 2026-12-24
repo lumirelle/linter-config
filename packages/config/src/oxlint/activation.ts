@@ -7,6 +7,22 @@ function resolvedToggle(value: boolean | object | undefined, detected: boolean):
 }
 
 /**
+ * Resolves JSX accessibility activation.
+ *
+ * An omitted `jsx` option follows React or Vue. A boolean or option object enables it,
+ * unless the nested `a11y` toggle is explicitly false.
+ */
+function resolvedJsxToggle(jsx: OxlintOptions['jsx'], detected: boolean): boolean {
+  if (jsx === undefined) {
+    return detected
+  }
+  if (typeof jsx === 'boolean') {
+    return jsx
+  }
+  return jsx.a11y !== false
+}
+
+/**
  * Resolves block activation from explicit options first and the owning manifest second.
  *
  * Semantic backends and TypeScript project settings do not participate here.
@@ -18,7 +34,7 @@ export function resolveActivation(options: OxlintOptions, manifest: PackageManif
   return {
     javascript: true,
     typescript: resolvedToggle(options.typescript, declared('typescript') || declared('@typescript/native-preview')),
-    jsx: typeof options.jsx === 'boolean' ? options.jsx : resolvedToggle(options.jsx?.a11y, react || vue),
+    jsx: resolvedJsxToggle(options.jsx, react || vue),
     react,
     nextjs: resolvedToggle(options.nextjs, declared('next')),
     vue,

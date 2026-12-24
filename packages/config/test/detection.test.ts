@@ -255,8 +255,11 @@ describe('project-relative target detection', () => {
     )
     expect(activeBlocks(objects)).toStrictEqual(BLOCK_ORDER)
 
-    const forcedJsx = resolveConfig({ jsx: { a11y: {} } }, {})
+    const forcedJsx = resolveConfig({ jsx: {} }, {})
     expect(activeBlocks(forcedJsx)).toStrictEqual(['javascript', 'jsx', 'node'])
+
+    const forcedA11yObject = resolveConfig({ jsx: { a11y: {} } }, {})
+    expect(activeBlocks(forcedA11yObject)).toStrictEqual(['javascript', 'jsx', 'node'])
   })
 
   it('keeps JavaScript active even when given false at runtime', () => {

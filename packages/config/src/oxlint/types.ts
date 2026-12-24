@@ -40,7 +40,8 @@ export interface OxlintOptions {
   typescript?: boolean | TypeScriptOptions
   /**
    * JSX block. `false` disables accessibility; omitted accessibility follows active React or Vue.
-   * `jsx.a11y` controls activation, files and overrides, and an option object enables it.
+   * `true` or an option object enables accessibility unless `jsx.a11y` is `false`.
+   * `jsx.a11y` also controls files and overrides, and an option object there enables it.
    */
   jsx?: boolean | JsxOptions
   /** Detect direct `react` or `react-dom`; a boolean overrides detection and an object enables. */

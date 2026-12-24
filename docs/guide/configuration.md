@@ -119,7 +119,8 @@ React and Node.js rules but still checks JSX accessibility in `apps/web/**/*.tsx
 - `react`, `nextjs`, `vue`, `jest`, and `vitest` each accept a boolean or `TargetOptions`
   with `files` and `overrides`.
 - `jsx` accepts a boolean or `JsxOptions`. Use `jsx.a11y` to pass a boolean or `TargetOptions`.
-  Both `jsx: false` and `jsx: { a11y: false }` disable accessibility rules.
+  Passing `true` or an option object enables accessibility rules unless `jsx.a11y` is `false`;
+  both `jsx: false` and `jsx: { a11y: false }` disable them.
 
 ## Type-Aware Options
 

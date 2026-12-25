@@ -22,11 +22,21 @@ steps {
   ["tsrs"] = (Builtins.tsc) {
     check = new CommandSpec {
       command = new Command {
-        argv = List("tsrs", "--build", "--noEmit", "{{workspace_indicator}}")
+        argv = List("tsrs", "--build", "--noEmit", "--runExternalCode", "{{workspace_indicator}}")
       }
       effect = "write"
     }
-    exclude = List("playground/**")
+    exclude =
+      List(
+        "playground/astro/**",
+        "playground/javascript/**",
+        "playground/monorepo/**",
+        "playground/next/**",
+        "playground/node/**",
+        "playground/react/**",
+        "playground/svelte/**",
+        "playground/typescript/**",
+      )
   }
   // Unused
   ["knip"] = (Builtins.knip) {

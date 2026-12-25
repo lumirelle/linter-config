@@ -27,6 +27,7 @@ lockfile = true
 
 [env]
 _.path = ['{{config_root}}/node_modules/.bin']
+TSRS_LINT_RUN_EXTERNAL_CODE = "1"
 
 [tasks.dev]
 description = "Run the development build with hot reloading."

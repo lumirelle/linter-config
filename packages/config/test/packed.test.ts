@@ -134,7 +134,7 @@ describe('the packed package artifact', () => {
         2,
       ),
     )
-    runNub(['install', '--prefer-offline', '--ignore-scripts', '--dir', consumer], consumer)
+    runNub(['install', '--prefer-offline', '--ignore-scripts', '--minimum-release-age=0', '--dir', consumer], consumer)
 
     const consumerRequire = createRequire(join(consumer, 'package.json'))
     const consumerBin = (tool: 'oxlint' | 'oxfmt') =>

@@ -46,6 +46,19 @@ describe('vue tsconfig', () => {
     expect(readConfig('tsconfig.vue.json')).toMatchInlineSnapshot(`
       "{
         "extends": "./tsconfig.ts.json",
+        "contentMappers": [
+          {
+            "package": "@vue/content-mapper",
+            "extensions": [".vue"]
+          },
+          {
+            "package": "@vue/content-mapper",
+            "extensions": [".vue.md"],
+            "options": {
+              "format": "vitepress"
+            }
+          }
+        ],
         "compilerOptions": {
           "jsx": "preserve",
           "jsxImportSource": "vue",

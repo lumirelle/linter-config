@@ -47,6 +47,7 @@
   },
   "dependencies": {
     "@oxlint-flat-config/composer": "catalog:lint",
+    "@vue/content-mapper": "catalog:types",
     "oxlint-flat-config": "catalog:lint"
   },
   "devDependencies": {
@@ -62,7 +63,7 @@
   "peerDependencies": {
     "oxfmt": ">=0.64.0",
     "oxlint": ">=1.98.0",
-    "typescript": ">=6.0.2"
+    "typescript": ">=7.1.0"
   },
   "peerDependenciesMeta": {
     "typescript": {

@@ -166,7 +166,7 @@ The factory also disables `typescript/explicit-function-return-type` for scripts
 
 ### Declaration and CommonJS Files
 
-Declaration files (`.d.ts`, `.d.mts`, `.d.cts`) always skip `no-unused-vars`. `typescript/no-require-imports` only applies to TypeScript ES modules, so `.js`, `.cjs`, and `.cts` files can use `require()`.
+Declaration files (`.d.ts`, `.d.mts`, `.d.cts`) always skip `no-unused-vars` and `no-underscore-dangle`. `typescript/no-require-imports` only applies to TypeScript ES modules, so `.js`, `.cjs`, and `.cts` files can use `require()`.
 
 ### Next.js Route Exports
 
@@ -256,20 +256,20 @@ export default oxlint({
 
 Use the full block name when you call a Composer method:
 
-| Settings                                | Block names                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| Project defaults                        | `lumirelle/ignores`, `lumirelle/base`, `lumirelle/type-aware`                         |
-| JavaScript                              | `lumirelle/javascript`, `lumirelle/javascript/esm`                                    |
-| TypeScript                              | `lumirelle/typescript`, `lumirelle/typescript/esm`, `lumirelle/typescript/vue`        |
-| Scripts                                 | `lumirelle/javascript/scripts`, `lumirelle/typescript/scripts`                        |
-| CLI                                     | `lumirelle/javascript/cli`, `lumirelle/typescript/cli`                                |
-| Configuration files                     | `lumirelle/javascript/config`, `lumirelle/typescript/config`                          |
-| Declaration files (JavaScript fallback) | `lumirelle/javascript/declarations`                                                   |
-| Node.js                                 | `lumirelle/node`, `lumirelle/node/commonjs`                                           |
-| JSX accessibility                       | `lumirelle/jsx-a11y`                                                                  |
-| React and Next.js                       | `lumirelle/react`, `lumirelle/nextjs`, `lumirelle/react/routes`                       |
-| Vue                                     | `lumirelle/vue`                                                                       |
-| Tests                                   | `lumirelle/tests`, `lumirelle/typescript/tests`, `lumirelle/jest`, `lumirelle/vitest` |
+| Settings            | Block names                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| Project defaults    | `lumirelle/ignores`, `lumirelle/base`, `lumirelle/type-aware`                         |
+| JavaScript          | `lumirelle/javascript`, `lumirelle/javascript/esm`                                    |
+| TypeScript          | `lumirelle/typescript`, `lumirelle/typescript/esm`, `lumirelle/typescript/vue`        |
+| Scripts             | `lumirelle/javascript/scripts`, `lumirelle/typescript/scripts`                        |
+| CLI                 | `lumirelle/javascript/cli`, `lumirelle/typescript/cli`                                |
+| Configuration files | `lumirelle/javascript/config`, `lumirelle/typescript/config`                          |
+| Declaration files   | `lumirelle/javascript/declarations`, `lumirelle/typescript/declarations`              |
+| Node.js             | `lumirelle/node`, `lumirelle/node/commonjs`                                           |
+| JSX accessibility   | `lumirelle/jsx-a11y`                                                                  |
+| React and Next.js   | `lumirelle/react`, `lumirelle/nextjs`, `lumirelle/react/routes`                       |
+| Vue                 | `lumirelle/vue`                                                                       |
+| Tests               | `lumirelle/tests`, `lumirelle/typescript/tests`, `lumirelle/jest`, `lumirelle/vitest` |
 
 The factory includes `lumirelle/type-aware` only when you explicitly set `typeAware` or
 `typeCheck`, including when you set either option to `false`.

@@ -214,6 +214,7 @@ describe('typescript rule inventory', () => {
     const fallback = await oxlint({ typescript: false })
     for (const file of ['src/types.d.ts', 'src/types.d.mts', 'src/types.d.cts']) {
       expect(effectiveRules(fallback, file)['no-unused-vars'], file).toBe('off')
+      expect(effectiveRules(fallback, file)['no-underscore-dangle'], file).toBe('off')
     }
     expect(effectiveRules(fallback, 'src/types.ts')['no-unused-vars']).toStrictEqual(
       inventory.javascript['no-unused-vars'],
@@ -229,9 +230,14 @@ describe('typescript rule inventory', () => {
   it('applies the exact reviewed TypeScript inventory on typed files when type-aware is off', async () => {
     const config = await oxlint({ typescript: true })
 
-    for (const file of ['src/index.ts', 'src/component.tsx', 'src/module.mts', 'src/types.d.ts']) {
+    for (const file of ['src/index.ts', 'src/component.tsx', 'src/module.mts']) {
       expect(effectiveRules(config, file), file).toStrictEqual({ ...TYPESCRIPT_ESM_RULES, ...NODE_RULES })
     }
+    expect(effectiveRules(config, 'src/types.d.ts')).toStrictEqual({
+      ...TYPESCRIPT_ESM_RULES,
+      ...NODE_RULES,
+      ...conditions.typescript.declarations,
+    })
     for (const file of ['src/component.svelte', 'src/page.astro', 'components/Card.vue']) {
       expect(effectiveRules(config, file), file).toStrictEqual({ ...TYPESCRIPT_MODULE_RULES, ...NODE_RULES })
     }
@@ -714,7 +720,7 @@ export default oxlint({ typescript: true, typeAware: ${typeAware} })
       configSource(),
       {
         'src/types.d.ts': 'declare const value: any\n',
-        'src/clean-types.d.ts': 'declare const cleanValue: string\n',
+        'src/clean-types.d.ts': 'declare const cleanValue: string\ndeclare const _privateValue: string\n',
         'src/sample.test.ts':
           'export const value: any = 1\nexport const nested = a(() => b(() => c(() => d(() => 1))))\n',
         'src/production.ts': 'export const nested = a(() => b(() => c(() => d(() => 1))))\n',
@@ -732,6 +738,7 @@ export default oxlint({ typescript: true, typeAware: ${typeAware} })
       const result = lintNativeProject(fixture.directory, ['src', 'scripts', 'config'])
       expect(ruleIdsFor(result, 'src/types.d.ts')).toContain('typescript/no-explicit-any')
       expect(ruleIdsFor(result, 'src/clean-types.d.ts')).not.toContain('typescript/no-explicit-any')
+      expect(ruleIdsFor(result, 'src/clean-types.d.ts')).not.toContain('no-underscore-dangle')
       expect(ruleIdsFor(result, 'src/sample.test.ts')).toContain('typescript/no-explicit-any')
       expect(ruleIdsFor(result, 'src/sample.test.ts')).not.toContain('max-nested-callbacks')
       expect(ruleIdsFor(result, 'src/production.ts')).toContain('max-nested-callbacks')

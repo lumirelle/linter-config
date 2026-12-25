@@ -184,6 +184,11 @@ export function createBlocks(
         tsEsmFiles,
         mergedRules(options, 'typescript', typescriptOptions, conditions.typescript.esmOnly, tsOverrides),
       ),
+      scopedBlock(
+        'lumirelle/typescript/declarations',
+        DECLARATION_FILES,
+        mergedRules(options, 'typescript', typescriptOptions, conditions.typescript.declarations, tsOverrides),
+      ),
     )
   }
 

@@ -1126,7 +1126,7 @@ export const rules = {
 
 export const conditions = {
   javascript: {
-    declarations: { 'no-unused-vars': 'off' },
+    declarations: { 'no-underscore-dangle': 'off', 'no-unused-vars': 'off' },
     esmOnly: { 'unicorn/prefer-module': 'error' },
     typeAware: {
       off: { 'no-throw-literal': 'error', 'prefer-promise-reject-errors': 'error' },
@@ -1143,6 +1143,7 @@ export const conditions = {
       'typescript/explicit-function-return-type': 'off',
       'typescript/explicit-module-boundary-types': 'off',
     },
+    declarations: { 'no-underscore-dangle': 'off' },
     esmOnly: { 'unicorn/prefer-module': 'error', 'typescript/no-require-imports': 'error' },
     typeAware: {
       off: {

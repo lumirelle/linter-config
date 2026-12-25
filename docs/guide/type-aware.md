@@ -1,5 +1,9 @@
 # Type-Aware Linting
 
+> [!NOTE]
+> If you use this package's `tsconfig` configs and enable Oxlint's type-aware linting, see
+> [Content Mappers](#content-mappers) for the required external-code setting.
+
 To catch mistakes that require type information, such as an unhandled promise, install
 `tsrs` (recommended) or `oxlint-tsgolint` alongside Oxlint. Then enable `typeAware` in
 your root config:
@@ -70,6 +74,14 @@ the project's compiler options, ambient declarations, and type information neede
 imports. See [Type-Aware Linting](https://oxc.rs/docs/guide/usage/linter/type-aware.html),
 [tsgolint #1605](https://github.com/oxc-project/tsgolint/issues/1605), and
 [tsgolint #1242](https://github.com/oxc-project/tsgolint/issues/1242).
+
+### Content Mappers
+
+If your `tsconfig.json` declares `contentMappers` (for example, the Vue config in this package
+uses `@vue/content-mapper`), you should run `tsc` or `tsrs` with `--runExternalCode`.
+
+Oxlint does not yet expose that flag for its type-aware backend, so you may need to set `TSRS_LINT_RUN_EXTERNAL_CODE=1` in the environment
+until Oxlint supports `--run-external-code`. Without it, Oxlint reports `typescript(tsconfig-error): Content mappers require the '--runExternalCode' command line flag to be enabled.`
 
 ## Nested Configs and the Shared Registry
 

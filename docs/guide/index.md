@@ -10,7 +10,7 @@ Lumirelle's Oxlint, Oxfmt and TypeScript configurations.
 ## Quick Start
 
 This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`. The TypeScript configs require
-optional `typescript >=6.0.2`.
+optional `typescript >=7.1.0`.
 
 Install the package, Oxlint, and Oxfmt as development dependencies:
 
@@ -62,7 +62,7 @@ Extend one of the shared TypeScript configs in your `tsconfig.json`:
 ```
 
 Use `@lumirelle/code-style/vue` for Vue applications or `@lumirelle/code-style/react` for React
-applications. The TypeScript configs require `typescript >=6.0.2`.
+applications. The TypeScript configs require `typescript >=7.1.0`.
 
 ## Next Steps
 

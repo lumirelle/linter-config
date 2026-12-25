@@ -17,7 +17,7 @@ Lumirelle's opinionated code style configuration for Oxlint, Oxfmt and TypeScrip
 ## Install
 
 This package requires `oxlint >=1.98.0` and `oxfmt >=0.64.0`. The TypeScript configs require
-optional `typescript >=6.0.2`.
+optional `typescript >=7.1.0`.
 
 ```sh
 nub add -D @lumirelle/code-style oxlint oxfmt
@@ -172,14 +172,17 @@ Oxlint checks. For workspace and editor setup, see [CLI and Editors][docs-usage]
 
 ## TypeScript Configuration
 
-| Config                        | Use For                            | Notes                                                                                         |
-| ----------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------- |
-| `@lumirelle/code-style/ts`    | TypeScript projects                | Shared strict defaults.                                                                       |
-| `@lumirelle/code-style/vue`   | Vue applications built with Vite   | Sets `jsx` to `preserve`, `jsxImportSource` to `vue`, and limits `lib` to `ES2022` and `DOM`. |
-| `@lumirelle/code-style/react` | React applications built with Vite | Sets `jsx` to `react-jsx` and limits `lib` to `ES2022` and `DOM`.                             |
+| Config                        | Use For                            | Notes                                                                                                                                                                    |
+| ----------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@lumirelle/code-style/ts`    | TypeScript projects                | Shared strict defaults.                                                                                                                                                  |
+| `@lumirelle/code-style/vue`   | Vue applications built with Vite   | Sets `jsx` to `preserve`, `jsxImportSource` to `vue`, limits `lib` to `ES2022` and `DOM`, and configures `@vue/content-mapper` for `.vue` and VitePress `.vue.md` files. |
+| `@lumirelle/code-style/react` | React applications built with Vite | Sets `jsx` to `react-jsx` and limits `lib` to `ES2022` and `DOM`.                                                                                                        |
 
 The `vue` and `react` configs assume [Vite](https://vitejs.dev/) to build applications, so they
 align the language level with [Vite's default build target](https://vite.dev/config/build-options.html#build-target).
+
+The `vue` config enables `@vue/content-mapper` for `.vue` files. Run `tsc` or `tsrs` with
+`--runExternalCode` to enable content mappers.
 
 ### Migrating from `@lumirelle/tsconfig`
 

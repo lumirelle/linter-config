@@ -4,7 +4,7 @@
 projects through subpath exports.
 
 > [!NOTE]
-> The TypeScript configs require `typescript >=6.0.2`.
+> The TypeScript configs require `typescript >=7.1.0`.
 
 ## Configuration
 
@@ -14,8 +14,9 @@ For TypeScript projects.
 
 ### `@lumirelle/code-style/vue`
 
-For Vue projects. Sets `jsx` to `preserve`, `jsxImportSource` to `vue`, and limits `lib` to
-`ES2022` and `DOM`.
+For Vue projects. Sets `jsx` to `preserve`, `jsxImportSource` to `vue`, limits `lib` to
+`ES2022` and `DOM`, and configures `@vue/content-mapper` for `.vue` files and VitePress `.vue.md`
+files. Run TypeScript or `tsrs` with `--runExternalCode` to enable the content mapper.
 
 ### `@lumirelle/code-style/react`
 
